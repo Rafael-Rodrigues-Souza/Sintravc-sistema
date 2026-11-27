@@ -4,6 +4,7 @@ import { registrarAtividade } from "@/lib/atividade";
 import { banco, type Transacao } from "@/lib/db";
 import { destaqueHome, midia, midiaUso, paginaInicial, pessoaEquipe } from "@/lib/db/schema";
 import { lerParametro } from "@/lib/parametros";
+import { parceirosNoSite } from "@/lib/parceiros/site";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 import type { Fila } from "@/lib/tarefas/fila";
 
@@ -44,7 +45,14 @@ export function itemDaLinha(l: Linha): ItemDoCarrossel {
     fraseChamada: l.fraseChamada,
     chamada:
       l.itemTipo === "chamada"
-        ? { fotoMidiaId: l.fotoMidiaId!, fotoAlt: l.fotoAlt ?? "", textoApoio: l.textoApoio ?? "", botaoTexto: l.botaoTexto, destino: l.destino! }
+        ? {
+            fotoMidiaId: l.fotoMidiaId!,
+            fotoAlt: l.fotoAlt ?? "",
+            textoApoio: l.textoApoio ?? "",
+            botaoTexto: l.botaoTexto,
+            destino: l.destino!,
+            alvo: l.servicoSlug ?? l.parceiroId ?? null,
+          }
         : null,
   };
 }
@@ -87,6 +95,8 @@ async function gravarVersao(tx: Transacao, versao: Versao, dados: DadosDaHome, a
     textoApoio: item.chamada?.textoApoio ?? null,
     botaoTexto: item.chamada?.botaoTexto ?? null,
     destino: item.chamada?.destino ?? null,
+    servicoSlug: item.chamada?.destino === "servico" ? item.chamada.alvo : null,
+    parceiroId: item.chamada?.destino === "parceiro" ? item.chamada.alvo : null,
     escolhidoPor: quemEscolheu(chaveDoItem(item)),
   }));
   if (linhas.length) await tx.insert(destaqueHome).values(linhas);
@@ -121,6 +131,15 @@ async function conferirItensNovos(tx: Transacao, dados: DadosDaHome, anterior: D
   if (fotosNovas.length) {
     const imagens = await tx.select({ id: midia.id }).from(midia).where(and(inArray(midia.id, fotosNovas), eq(midia.tipo, "imagem")));
     if (imagens.length !== fotosNovas.length) throw new ErroPaginaInicial("A foto da Chamada tem de ser uma imagem da Mídia.", "foto");
+  }
+  // A Chamada para um parceiro (E64): o parceiro escolhido (ou trocado) tem de estar no site agora.
+  const parceirosAntes = new Set(anterior.carrossel.flatMap((i) => (i.chamada?.destino === "parceiro" && i.chamada.alvo ? [i.chamada.alvo] : [])));
+  const parceirosNovos = [
+    ...new Set(dados.carrossel.flatMap((i) => (i.chamada?.destino === "parceiro" && i.chamada.alvo && !parceirosAntes.has(i.chamada.alvo) ? [i.chamada.alvo] : []))),
+  ];
+  if (parceirosNovos.length) {
+    const noSite = await parceirosNoSite(parceirosNovos, agora);
+    if (noSite.size !== parceirosNovos.length) throw new ErroPaginaInicial("Este parceiro não está no site. Escolha um parceiro da lista.", "alvo");
   }
   const site = await detalhesDosItens(novosCarrossel, agora);
   const naoEstaNoSite = (tipo: "noticia" | "episodio") =>
@@ -162,7 +181,7 @@ function resumo(dados: DadosDaHome) {
       sai_em: i.saiEm?.toISOString() ?? null,
       frase_chamada: i.fraseChamada,
       ...(i.chamada
-        ? { foto_midia_id: i.chamada.fotoMidiaId, foto_alt: i.chamada.fotoAlt, texto_apoio: i.chamada.textoApoio, botao_texto: i.chamada.botaoTexto, destino: i.chamada.destino }
+        ? { foto_midia_id: i.chamada.fotoMidiaId, foto_alt: i.chamada.fotoAlt, texto_apoio: i.chamada.textoApoio, botao_texto: i.chamada.botaoTexto, destino: i.chamada.destino, alvo: i.chamada.alvo }
         : {}),
     })),
   };

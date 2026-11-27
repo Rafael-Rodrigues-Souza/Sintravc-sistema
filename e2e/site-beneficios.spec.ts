@@ -1,10 +1,17 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { RESPONSIVO } from "../playwright.config";
+import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
+import { adicionarChamadaPelaTela, esperarSalvo, limparHome } from "./pagina-inicial";
 import { CATEGORIA, diaDaqui, limparBeneficios, OUTRA_CATEGORIA, parceiroNoBanco, prepararBeneficios } from "./parceiros";
-import { semAnimacao, semRolagemLateral } from "./responsivo";
+import { consultar } from "./radio";
+import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
+
+const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "atd", PessoaDeTeste>;
 
 // Sindicato › Benefícios no site (US07, CA-US07.1, CA-US07.2, RN40, RN57, E64), como o visitante
 // usaria: lê a carteirinha, escolhe a categoria no seletor, abre as perguntas pelo teclado e cai no
@@ -96,6 +103,50 @@ test("perguntas frequentes pelo teclado e o cartão de destino pela âncora", as
   const cartao = page.locator(`#parceiro-${id}`);
   await expect(cartao).toBeInViewport();
   expect(await cartao.evaluate((el) => el.matches(":target"))).toBe(true);
+});
+
+test("Chamada da Home para um parceiro (E64): o botão leva ao cartão; se o parceiro sair do site, leva à página", async ({ page }) => {
+  await limparHome();
+  try {
+    const id = await parceiroNoBanco({ nome: "Farmácia da Chamada", desconto: 15 });
+    await parceiroNoBanco({ nome: "Rascunho Fora da Lista", estado: "rascunho" });
+    const frase = `Chamada parceiro ${Date.now()}`;
+    await entrarComo(page, pessoas.com, "/painel/pagina-inicial");
+
+    // Só os parceiros no site aparecem no seletor; o texto do botão vira o padrão do destino.
+    await page.getByRole("button", { name: "Adicionar destaque" }).click();
+    const janela = page.getByRole("dialog", { name: "Adicionar destaque" });
+    await janela.getByText("Chamada", { exact: true }).click();
+    await janela.getByText("Um parceiro", { exact: true }).click();
+    await expect(janela.getByLabel("Texto do botão")).toHaveValue("Ver parceiro");
+    await expect(janela.getByLabel("Parceiro", { exact: true }).locator("option")).toHaveText(["Escolha o parceiro", "Farmácia da Chamada"]);
+    await janela.getByRole("button", { name: "Cancelar" }).click();
+
+    await adicionarChamadaPelaTela(page, { frase, apoio: "Desconto para associados.", alt: "Ilustração de teste", destino: "Um parceiro", alvo: "Farmácia da Chamada" });
+    await expect(page.getByText("Chamada · Parceiro")).toBeVisible();
+    await esperarSalvo(page);
+    await page.getByRole("button", { name: "Publicar alterações" }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Publicar agora" }).click();
+    await expect(page.getByText("Alterações publicadas.", { exact: false })).toBeVisible();
+
+    await page.goto("/");
+    await page.getByTestId("carrossel-home").getByRole("button", { name: "Próximo destaque" }).click();
+    const slide = page.locator("[data-testid=slide-home][data-ativo]");
+    await expect(slide.getByRole("heading", { level: 2 })).toHaveText(frase);
+    const botao = slide.getByRole("link", { name: "Ver parceiro" });
+    await expect(botao).toHaveAttribute("href", `/sindicato/beneficios#parceiro-${id}`);
+    await botao.click();
+    await expect(page).toHaveURL(new RegExp(`/sindicato/beneficios#parceiro-${id}$`));
+    await expect(page.locator(`#parceiro-${id}`)).toBeInViewport();
+
+    // O parceiro sai do site (arquivado): o slide continua e o botão leva à página inteira.
+    await consultar((sql) => sql`update parceiro set estado = 'arquivado' where id = ${id} returning id`);
+    await page.goto("/");
+    await page.getByTestId("carrossel-home").getByRole("button", { name: "Próximo destaque" }).click();
+    await expect(page.locator("[data-testid=slide-home][data-ativo]").getByRole("link", { name: "Ver parceiro" })).toHaveAttribute("href", "/sindicato/beneficios");
+  } finally {
+    await limparHome();
+  }
 });
 
 test("sem parceiro no site: o vazio com ícone e frase, sem o seletor", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { episodiosNoArPorIds, type EpisodioDoSite } from "@/lib/episodios/site";
 import { noticiasNoArPorIds, type NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { lerParametro } from "@/lib/parametros";
+import { parceirosNoSite } from "@/lib/parceiros/site";
 
 import { urlsDasFotos } from "./itens";
 import { lerDadosDaHome } from "./rascunho";
@@ -14,6 +15,8 @@ export type DestaquesDaHome = {
   fotos: Record<string, string>;
   /** `home.carrossel_alternar_segundos`. */
   intervaloSegundos: number;
+  /** Os parceiros das Chamadas que estão no site agora (o botão leva ao cartão; fora do site, à página, E64). */
+  parceirosNoSite: Set<string>;
 };
 
 /**
@@ -32,5 +35,7 @@ export async function destaquesDaHome(agora: Date = new Date(), versao: "publica
     agora,
   });
   const idsFotos = [...new Set(slides.flatMap((s) => (s.tipo === "chamada" ? [s.chamada.fotoMidiaId] : [])))];
-  return { slides, fotos: await urlsDasFotos(idsFotos), intervaloSegundos };
+  const idsParceiros = [...new Set(slides.flatMap((s) => (s.tipo === "chamada" && s.chamada.destino === "parceiro" && s.chamada.alvo ? [s.chamada.alvo] : [])))];
+  const [fotos, noSite] = await Promise.all([urlsDasFotos(idsFotos), parceirosNoSite(idsParceiros, agora)]);
+  return { slides, fotos, intervaloSegundos, parceirosNoSite: noSite };
 }

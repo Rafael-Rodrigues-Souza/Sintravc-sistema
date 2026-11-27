@@ -4,11 +4,12 @@ import { check, integer, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzl
 import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
 import { midia } from "./midia";
+import { parceiro } from "./parceiro";
 
 export const versaoDestaque = pgEnum("versao_destaque", ["rascunho", "publicado"]);
 export const tipoItemDestaque = pgEnum("tipo_item_destaque", ["noticia", "episodio", "programa", "chamada"]);
-/** Para onde vai o botão da Chamada (E63): lista fechada de endereços do site. A #19 acrescenta o benefício ou parceiro. */
-export const destinoChamada = pgEnum("destino_chamada", ["filie_se", "beneficios"]);
+/** Para onde vai o botão da Chamada (E63, E64): lista fechada de endereços do site. */
+export const destinoChamada = pgEnum("destino_chamada", ["filie_se", "beneficios", "servico", "parceiro"]);
 
 /**
  * Destaques da Home (spec §2.2, RF46, R8, E13, E62). Só a área Página inicial controla.
@@ -21,6 +22,9 @@ export const destinoChamada = pgEnum("destino_chamada", ["filie_se", "beneficios
  *   a frase (`frase_chamada`), o texto de apoio, o texto do botão (vazio = o padrão do destino) e o
  *   destino. O `item_id` é gerado no painel e identifica a Chamada no rascunho e no publicado; a foto
  *   fica presa pelo MidiaUso (`dono_tipo = 'destaque'`, `dono_id` = esse `item_id`).
+ * - Destino `servico` (E64): `servico_slug` é o serviço do sindicato (texto fixo da página Benefícios).
+ *   Destino `parceiro`: `parceiro_id`; o parceiro nunca é apagado depois de ir ao site (E07), por isso
+ *   a chave estrangeira restringe. Se ele sai do site, o botão leva à página Benefícios inteira.
  * - `programa` é o slide do programa Rádio Chofer, sem `item_id`.
  * - `frase_chamada`: frase opcional do carrossel, escrita pela Comunicação; no site, aparece no lugar da
  *   linha fina. O limite vem de `home.frase_chamada_maximo` (E62, #75).
@@ -41,6 +45,8 @@ export const destaqueHome = pgTable(
     textoApoio: text(),
     botaoTexto: text(),
     destino: destinoChamada(),
+    servicoSlug: text(),
+    parceiroId: uuid().references(() => parceiro.id, { onDelete: "restrict" }),
     escolhidoPor: uuid().references(() => pessoaEquipe.id),
     ...datas,
   },
@@ -56,6 +62,11 @@ export const destaqueHome = pgTable(
       sql`(${t.itemTipo}::text = 'chamada') = (${t.fotoMidiaId} IS NOT NULL)
         AND (${t.itemTipo}::text <> 'chamada' OR (${t.fraseChamada} IS NOT NULL AND btrim(coalesce(${t.fotoAlt}, '')) <> '' AND btrim(coalesce(${t.textoApoio}, '')) <> '' AND ${t.destino} IS NOT NULL))
         AND (${t.itemTipo}::text = 'chamada' OR (${t.fotoAlt} IS NULL AND ${t.textoApoio} IS NULL AND ${t.botaoTexto} IS NULL AND ${t.destino} IS NULL))`,
+    ),
+    check(
+      "destaque_home_alvo_do_destino",
+      sql`(coalesce(${t.destino}::text, '') = 'servico') = (${t.servicoSlug} IS NOT NULL)
+        AND (coalesce(${t.destino}::text, '') = 'parceiro') = (${t.parceiroId} IS NOT NULL)`,
     ),
     check("destaque_home_frase_nao_vazia", sql`${t.fraseChamada} IS NULL OR btrim(${t.fraseChamada}) <> ''`),
     check("destaque_home_sai_depois_de_entrar", sql`${t.entraEm} IS NULL OR ${t.saiEm} IS NULL OR ${t.saiEm} > ${t.entraEm}`),

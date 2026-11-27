@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { urlPublica } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
@@ -7,7 +7,7 @@ import { categoria, midia, parceiro } from "@/lib/db/schema";
 import { lerEnvArmazenamento } from "@/lib/env";
 
 import { filtroNoSite } from "./comum";
-import { linkDoSite, NOME_DO_PUBLICO, validoAteEmTexto, type Publico } from "./regras";
+import { linkDoSite, NOME_DO_PUBLICO, situacaoDo, validoAteEmTexto, type Publico } from "./regras";
 
 /** O parceiro como o cartão do site mostra (CA-US07.1). Só o que está no site agora (E64). */
 export type ParceiroDoSite = {
@@ -94,9 +94,33 @@ export async function parceirosDoSite(
   return { itens: itens.map(paraOSite), categorias, total: linhas.length };
 }
 
-/** Os parceiros destes ids que estão no site agora (a Chamada da Home para um parceiro, E64). */
+/** Quais destes parceiros estão no site agora: a Chamada da Home para um parceiro (E64). */
+export async function parceirosNoSite(ids: string[], agora: Date = new Date()): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const linhas = await banco().select({ id: parceiro.id }).from(parceiro).where(and(inArray(parceiro.id, ids), filtroNoSite(agora)));
+  return new Set(linhas.map((l) => l.id));
+}
+
+/** Os parceiros destes ids que estão no site agora, como o cartão os mostra. */
 export async function parceirosNoSitePorIds(ids: string[], agora: Date = new Date()): Promise<Map<string, ParceiroDoSite>> {
   if (ids.length === 0) return new Map();
   const linhas = await selecionar().where(and(inArray(parceiro.id, ids), filtroNoSite(agora)));
   return new Map(linhas.map((l) => [l.id, paraOSite(l)]));
+}
+
+/** Um parceiro na janela da Chamada: os que estão no site e os que uma Chamada já usa (E64). */
+export type ParceiroDaChamada = { id: string; nome: string; noSite: boolean };
+
+/**
+ * Os parceiros que a janela da Chamada oferece: os que estão no site agora, mais os que alguma
+ * Chamada já aponta (mesmo fora do site, para a janela dizer o nome e avisar), em ordem de nome.
+ */
+export async function parceirosParaAChamada(idsUsados: string[], agora: Date = new Date()): Promise<ParceiroDaChamada[]> {
+  const usados = idsUsados.length ? inArray(parceiro.id, idsUsados) : undefined;
+  const linhas = await banco()
+    .select({ id: parceiro.id, nome: parceiro.nome, estado: parceiro.estado, comecaEm: parceiro.comecaEm, venceEm: parceiro.venceEm })
+    .from(parceiro)
+    .where(usados ? or(filtroNoSite(agora), usados) : filtroNoSite(agora))
+    .orderBy(asc(sql`lower(${parceiro.nome})`), asc(parceiro.id));
+  return linhas.map((l) => ({ id: l.id, nome: l.nome, noSite: situacaoDo(l, agora) === "no_site" }));
 }

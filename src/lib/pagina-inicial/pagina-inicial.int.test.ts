@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { ocultarConteudos } from "@/lib/conteudos/ciclo-de-vida";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
-import { atividade, destaqueHome, episodio, midiaUso, paginaInicial } from "@/lib/db/schema";
+import { atividade, destaqueHome, episodio, midiaUso, paginaInicial, parceiro } from "@/lib/db/schema";
 import { enviarMidia } from "@/lib/midia/enviar";
 import { SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 import { lerParametro } from "@/lib/parametros";
@@ -113,7 +113,7 @@ const chamada = (fotoMidiaId: string, mais: Partial<ItemDoCarrossel> = {}, id = 
   entraEm: null,
   saiEm: null,
   fraseChamada: "Junto, o rodoviário pesa mais.",
-  chamada: { fotoMidiaId, fotoAlt: "Ônibus na avenida", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se" },
+  chamada: { fotoMidiaId, fotoAlt: "Ônibus na avenida", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se", alvo: null },
   ...mais,
 });
 const dados = (carrossel: ItemDoCarrossel[]): DadosDaHome => ({ carrossel });
@@ -457,6 +457,42 @@ describe("Página inicial: Chamada (E63, #75)", () => {
   const usosDaFoto = (midiaId: string) =>
     banco().select({ donoTipo: midiaUso.donoTipo, donoId: midiaUso.donoId }).from(midiaUso).where(eq(midiaUso.midiaId, midiaId)).orderBy(asc(midiaUso.donoId));
 
+  it("para um parceiro (E64): só o que está no site entra; se ele sair do site, o slide fica e o botão leva à página", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const adm = await pessoaDaEquipe("ADM");
+    const f = await foto(quem);
+    const agora = agoraDepois();
+    const novoParceiro = async (estado: "publicado" | "rascunho") =>
+      (
+        await banco()
+          .insert(parceiro)
+          .values({ nome: `Parceiro Home ${randomUUID().slice(0, 6)}`, logoMidiaId: f, descontoPct: 10, estado, jaPublicado: estado === "publicado", criadoPor: adm.id, atualizadoPor: adm.id })
+          .returning({ id: parceiro.id })
+      )[0]!.id;
+    const noSite = await novoParceiro("publicado");
+    const rascunho = await novoParceiro("rascunho");
+    try {
+      const paraParceiro = (alvo: string, id = randomUUID()) => chamada(f, { chamada: { ...chamada(f).chamada!, destino: "parceiro", alvo } }, id);
+      await expect(salvar(quem, dados([paraParceiro(rascunho)]), agora)).rejects.toThrow("Este parceiro não está no site.");
+
+      const id = randomUUID();
+      await salvar(quem, dados([paraParceiro(noSite, id), programa]), agora);
+      await publicarAlteracoes({ revisaoBase: await revisaoAtual() }, { quem, fila: filaEmMemoria().fila, agora });
+      const home = await destaquesDaHome(agora);
+      expect(home.slides[0]).toMatchObject({ tipo: "chamada", chamada: { destino: "parceiro", alvo: noSite } });
+      expect([...home.parceirosNoSite]).toEqual([noSite]);
+
+      // O parceiro sai do site: o slide continua, e o parceiro deixa de contar como no site.
+      await banco().update(parceiro).set({ estado: "arquivado" }).where(eq(parceiro.id, noSite));
+      const depois = await destaquesDaHome(agora);
+      expect(depois.slides[0]).toMatchObject({ tipo: "chamada", chamada: { alvo: noSite } });
+      expect(depois.parceirosNoSite.size).toBe(0);
+    } finally {
+      await voltarAoInicio();
+      await banco().delete(parceiro).where(inArray(parceiro.id, [noSite, rascunho]));
+    }
+  });
+
   it("publicada, vira slide com os textos e o destino; acima dos limites do Parametro, recusa", async () => {
     const quem = await pessoaDaEquipe("COM");
     const f = await foto(quem);
@@ -473,7 +509,7 @@ describe("Página inicial: Chamada (E63, #75)", () => {
     expect(slides[0]).toEqual({
       tipo: "chamada",
       frase: "Junto, o rodoviário pesa mais.",
-      chamada: { itemId: id, fotoMidiaId: f, fotoAlt: "Ônibus na avenida", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se" },
+      chamada: { itemId: id, fotoMidiaId: f, fotoAlt: "Ônibus na avenida", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se", alvo: null },
     });
     // O resumo da Atividade guarda os campos da Chamada.
     const publicacao = (await atividadesDaHome("pagina_inicial.publicar")).at(-1);

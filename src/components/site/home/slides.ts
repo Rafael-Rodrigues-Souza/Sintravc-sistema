@@ -27,7 +27,7 @@ export function slidesNaTela(
   slides: SlideDaHome[],
   programa: ProgramaAoVivo,
   agora: Date,
-  chamadas: { fotos: Record<string, string>; linkFiliacao: string },
+  chamadas: { fotos: Record<string, string>; linkFiliacao: string; parceirosNoSite: ReadonlySet<string> },
 ): SlideNaTela[] {
   const t = HOME_PAGINA;
   return slides.map((s) => {
@@ -40,7 +40,7 @@ export function slidesNaTela(
         titulo: s.frase ?? "",
         resumo: c.textoApoio,
         imagem: { url: chamadas.fotos[c.fotoMidiaId] ?? CAPA_DO_PROGRAMA, alt: c.fotoAlt },
-        acoes: [{ rotulo: textoDoBotao(c), href: destino.endereco(chamadas), principal: true, externo: destino.externo }],
+        acoes: [{ rotulo: textoDoBotao(c), href: destino.endereco({ ...chamadas, alvo: c.alvo }), principal: true, externo: destino.externo }],
       };
     }
     if (s.tipo === "noticia") {
