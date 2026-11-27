@@ -248,7 +248,7 @@ Os campos vêm dos rótulos e dados de exemplo das telas. Onde a tela não diz s
 - Campos: logo* (PNG ou SVG até 2 MB), nome*, categoria*, desconto* (0–100 %), como usar, quem pode usar* (associado ou associado e dependentes), válido até (vazio = sem prazo) e endereço ou site.
 - Também: estado (Rascunho, Agendado, Publicado). Para o Agendado, ver o item C10.
 
-**Serviço do sindicato em Benefícios** (Jurídico, Salões, Exames, Passe Livre): é texto fixo da página ou vem do cadastro de Serviço de agendamento? **[NÃO CONFIRMADO]**
+**Serviço do sindicato em Benefícios** (Jurídico, Salões, Exames, Passe Livre): é texto fixo da página ou vem do cadastro de Serviço de agendamento? **Resolvido no E64:** texto fixo em `src/conteudo/site.ts`.
 
 **Categoria** **[FATO]** (117:3453)
 - Campos: nome*, onde aparece* (Notícias e/ou Documentos), cor da etiqueta, ordem e contagem de conteúdos.
