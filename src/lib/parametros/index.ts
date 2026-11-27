@@ -65,6 +65,10 @@ export const CATALOGO = {
   "home.chamada_apoio_maximo": z.number().int().positive(),
   "home.chamada_botao_maximo": z.number().int().positive(),
   "noticias.mais_lidas_quantidade": z.number().int().positive(),
+  "beneficios.descricao_maximo": z.number().int().positive(),
+  "beneficios.como_usar_maximo": z.number().int().positive(),
+  "beneficios.logo_maximo_bytes": z.number().int().positive(),
+  "alerta.parceria_vence_dias": inteiro,
 } satisfies Record<string, z.ZodType>;
 
 export type ChaveParametro = keyof typeof CATALOGO;

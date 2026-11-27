@@ -10,3 +10,4 @@ export * from "./config-site";
 export * from "./comunicado";
 export * from "./episodio";
 export * from "./pagina-inicial";
+export * from "./parceiro";

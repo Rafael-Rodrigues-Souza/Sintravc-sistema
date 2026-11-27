@@ -169,6 +169,13 @@
       "when": 1795783537413,
       "tag": "0023_chamada_na_home",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795800742021,
+      "tag": "0024_beneficios",
+      "breakpoints": true
     }
   ]
 }
