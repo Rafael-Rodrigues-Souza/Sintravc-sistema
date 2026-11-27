@@ -54,20 +54,17 @@ async function conferirCategoria(tx: Transacao, categoriaId: string | null) {
 }
 
 /**
- * O logo é uma imagem da Mídia de até `beneficios.logo_maximo_bytes` (R7, E64). Para publicar, a
- * imagem precisa do texto alternativo (RN15).
+ * O logo é uma imagem da Mídia de até `beneficios.logo_maximo_bytes` (R7, E64). O texto alternativo
+ * no site é “Logo de <nome>”, porque o nome já é obrigatório (RN15).
  */
-async function conferirLogo(tx: Transacao, logoMidiaId: string | null, modo: ModoDeSalvar) {
+async function conferirLogo(tx: Transacao, logoMidiaId: string | null) {
   if (!logoMidiaId) return;
-  const [arquivo] = await tx.select({ tipo: midia.tipo, bytes: midia.bytes, alt: midia.alt }).from(midia).where(eq(midia.id, logoMidiaId));
+  const [arquivo] = await tx.select({ tipo: midia.tipo, bytes: midia.bytes }).from(midia).where(eq(midia.id, logoMidiaId));
   if (arquivo?.tipo !== "imagem") throw new ErroParceiro("Escolha uma imagem da Mídia para o logo.", "logo");
   const maximo = await lerParametro("beneficios.logo_maximo_bytes");
   if (arquivo.bytes > maximo) {
     const mb = (maximo / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
     throw new ErroParceiro(`O logo pode ter até ${mb} MB. Escolha um arquivo menor.`, "logo");
-  }
-  if (modo === "publicar" && !arquivo.alt?.trim()) {
-    throw new ErroParceiro("O logo está sem texto alternativo. Preencha na Mídia antes de publicar.", "logo");
   }
 }
 
@@ -123,7 +120,7 @@ export async function salvarParceiro(
     }
 
     await conferirCategoria(tx, dados.categoriaId);
-    await conferirLogo(tx, dados.logoMidiaId, entrada.modo);
+    await conferirLogo(tx, dados.logoMidiaId);
 
     let estado: EstadoParceiro = "rascunho";
     let situacao: Situacao = "rascunho";

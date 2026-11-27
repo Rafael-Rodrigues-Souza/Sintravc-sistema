@@ -158,7 +158,7 @@ describe("salvar (CA-US28.1)", () => {
     await expect(salvar(await campos(quem.id, { categoriaId: deNoticia }), "rascunho")).rejects.toMatchObject({ campo: "categoria" });
   });
 
-  it("o logo é imagem de até 2 MB, com texto alternativo para publicar", async () => {
+  it("o logo é imagem de até 2 MB", async () => {
     const quem = await adm();
     const grande = await novoLogo(quem.id, { bytes: DOIS_MB + 1 });
     await expect(salvar(await campos(quem.id, { logoMidiaId: grande }), "rascunho")).rejects.toMatchObject({
@@ -171,9 +171,9 @@ describe("salvar (CA-US28.1)", () => {
     const pdf = await novoLogo(quem.id, { tipo: "pdf", mime: "application/pdf" });
     await expect(salvar(await campos(quem.id, { logoMidiaId: pdf }), "rascunho")).rejects.toMatchObject({ campo: "logo" });
 
+    // O texto alternativo no site é “Logo de <nome>”: o logo sem alt na Mídia também publica.
     const semAlt = await novoLogo(quem.id, { alt: null });
-    await expect(salvar(await campos(quem.id, { logoMidiaId: semAlt }), "publicar")).rejects.toMatchObject({ campo: "logo" });
-    await expect(salvar(await campos(quem.id, { logoMidiaId: semAlt }), "rascunho")).resolves.toMatchObject({ situacao: "rascunho" });
+    await expect(salvar(await campos(quem.id, { logoMidiaId: semAlt }), "publicar")).resolves.toMatchObject({ situacao: "no_site" });
   });
 
   it("no site, “Salvar rascunho” não vale; editar salva na hora e registra o que mudou", async () => {
