@@ -11,6 +11,10 @@ export const FILA_DESAFIXAR = "noticia-desafixar";
 export const FILA_EPISODIO = "episodio-entrar-no-ar";
 /** Fila da T04 (spec §6): o destaque entra e sai do carrossel da Home (E62). */
 export const FILA_DESTAQUE = "destaque-home-virada";
+/** Fila da T06 (spec §6): o parceiro entra no site no “Começa em” e vence depois do “Válido até” (E64). */
+export const FILA_PARCEIRO = "parceiro-virada";
+/** Varredura diária da T06 às 00h05 da Bahia, a rede de segurança dos pedidos no horário (E64). */
+export const FILA_PARCEIROS_DIARIO = "parceiros-diario";
 
 /**
  * O pedido guardado na fila: a notícia e a hora marcada, em texto ISO (UTC). A hora vai junto
@@ -45,6 +49,12 @@ export type PedidoEpisodio = { episodioId: string; para: string };
 export type PedidoDestaque = { chave: string; virada: "entrar" | "sair"; para: string };
 
 /**
+ * T06: o parceiro, a virada (entrar no site ou vencer) e a hora, em ISO (UTC). Se as datas mudaram,
+ * o parceiro foi arquivado ou voltou a rascunho, o pedido não faz nada (E64).
+ */
+export type PedidoParceiro = { parceiroId: string; virada: "entrar" | "vencer"; para: string };
+
+/**
  * A fila de tarefas (pg-boss, E44). O pedido entra **na mesma transação** da ação que agendou:
  * se a ação falhar, o pedido também não fica na fila.
  */
@@ -54,6 +64,7 @@ export interface Fila {
   agendarDesafixar(tx: Transacao, pedido: { conteudoId: string; para: Date }): Promise<void>;
   agendarEpisodio(tx: Transacao, pedido: { episodioId: string; para: Date }): Promise<void>;
   agendarDestaque(tx: Transacao, pedido: { chave: string; virada: PedidoDestaque["virada"]; para: Date }): Promise<void>;
+  agendarParceiro(tx: Transacao, pedido: { parceiroId: string; virada: PedidoParceiro["virada"]; para: Date }): Promise<void>;
 }
 
 /** Fila em memória, para os testes das regras (sem o pg-boss). */
@@ -63,6 +74,7 @@ export function filaEmMemoria() {
   const pedidosDesafixar: PedidoDesafixar[] = [];
   const pedidosEpisodio: PedidoEpisodio[] = [];
   const pedidosDestaque: PedidoDestaque[] = [];
+  const pedidosParceiro: PedidoParceiro[] = [];
   const fila: Fila = {
     async agendarPublicacao(_tx, { conteudoId, para }) {
       pedidos.push({ conteudoId, para: para.toISOString() });
@@ -79,6 +91,9 @@ export function filaEmMemoria() {
     async agendarDestaque(_tx, { chave, virada, para }) {
       pedidosDestaque.push({ chave, virada, para: para.toISOString() });
     },
+    async agendarParceiro(_tx, { parceiroId, virada, para }) {
+      pedidosParceiro.push({ parceiroId, virada, para: para.toISOString() });
+    },
   };
-  return { fila, pedidos, pedidosComunicado, pedidosDesafixar, pedidosEpisodio, pedidosDestaque };
+  return { fila, pedidos, pedidosComunicado, pedidosDesafixar, pedidosEpisodio, pedidosDestaque, pedidosParceiro };
 }
