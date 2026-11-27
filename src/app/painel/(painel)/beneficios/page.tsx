@@ -14,7 +14,7 @@ import {
   listarParceiros,
   parceriasVencendo,
 } from "@/lib/parceiros/parceiros";
-import { ABAS, diaDoComeco, diaDoValidoAte, NOME_DO_PUBLICO, textoDoPrazo, type Aba } from "@/lib/parceiros/regras";
+import { ABAS, diaDoComeco, diaDoValidoAte, NOME_DO_PUBLICO, textoDoPrazo, validoAteEmTexto, type Aba } from "@/lib/parceiros/regras";
 import { ehUuid } from "@/lib/uuid";
 
 import { AreaBeneficios, type ParceiroNaTela } from "./area-beneficios";
@@ -33,8 +33,8 @@ export default async function PaginaBeneficios({
   searchParams: Promise<{ aba?: string; categoria?: string; novo?: string; parceiro?: string }>;
 }) {
   const pessoa = await exigirArea("beneficios");
-  const p = await searchParams;
-  const aba = (ABAS as readonly string[]).includes(p.aba ?? "") ? (p.aba as Aba) : "todos";
+  const pedido = await searchParams;
+  const aba = (ABAS as readonly string[]).includes(pedido.aba ?? "") ? (pedido.aba as Aba) : "todos";
   const agora = new Date();
   const deps = { quem: pessoa.quem, agora };
 
@@ -47,7 +47,7 @@ export default async function PaginaBeneficios({
     lerParametro("beneficios.como_usar_maximo"),
     lerParametro("beneficios.logo_maximo_bytes"),
   ]);
-  const categoriaId = ehUuid(p.categoria) && categorias.some((c) => c.id === p.categoria) ? p.categoria : null;
+  const categoriaId = ehUuid(pedido.categoria) && categorias.some((c) => c.id === pedido.categoria) ? pedido.categoria : null;
   const env = lerEnvArmazenamento();
 
   const paraTela = (c: (typeof todos)[number]): ParceiroNaTela => ({
@@ -58,7 +58,7 @@ export default async function PaginaBeneficios({
     publicoNome: NOME_DO_PUBLICO[c.publico],
     descontoPct: c.descontoPct,
     logoUrl: c.logoChave ? urlPublica(c.logoChave, env) : null,
-    validoAte: c.venceEm ? dataNaBahia(new Date(c.venceEm.getTime() - 1)) : null,
+    validoAte: c.venceEm ? validoAteEmTexto(c.venceEm) : null,
     comecaEm: c.comecaEm ? dataNaBahia(c.comecaEm) : null,
     situacao: c.situacao,
     podeExcluir: c.situacao === "rascunho" && !c.jaPublicado,
@@ -81,7 +81,7 @@ export default async function PaginaBeneficios({
     },
   });
   const itens = filtrarParceiros(todos, aba, categoriaId).map(paraTela);
-  const abrir = ehUuid(p.parceiro) ? todos.find((c) => c.id === p.parceiro) : undefined;
+  const abrir = ehUuid(pedido.parceiro) ? todos.find((c) => c.id === pedido.parceiro) : undefined;
 
   const tamanhoDoLogo = Math.min(midia.tamanhoMaximoBytes, logoMax);
   return (
@@ -91,12 +91,12 @@ export default async function PaginaBeneficios({
       contagem={contarPorAba(todos, categoriaId)}
       itens={itens}
       categorias={categorias}
-      vencendo={vencendo.map((v) => ({ id: v.id, nome: v.nome, quando: `${textoDoPrazo(v.dias)} (${dataNaBahia(new Date(v.venceEm.getTime() - 1))})` }))}
+      vencendo={vencendo.map((v) => ({ id: v.id, nome: v.nome, quando: `${textoDoPrazo(v.dias)} (${validoAteEmTexto(v.venceEm)})` }))}
       limites={{
         textos: { descricaoMax, comoUsarMax },
         logo: { tamanhoMaximoBytes: tamanhoDoLogo, mensagemDeTamanho: erroDeTamanho(tamanhoDoLogo).message },
       }}
-      novo={p.novo === "1"}
+      novo={pedido.novo === "1"}
       abrir={abrir ? paraTela(abrir).formulario : undefined}
     />
   );

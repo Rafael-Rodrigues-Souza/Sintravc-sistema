@@ -1,10 +1,25 @@
 import { bahiaEmCampos, bahiaParaUtc, diaNaBahia, somarDias } from "@/lib/datas";
 
-/** Limites fixos dos campos (os que mudam com o tempo vêm do Parametro, E64). */
+/**
+ * Limites técnicos de tamanho, fora do Parametro, como no Rádio Chofer (E64). Os limites de regra
+ * (descrição, “Como usar”, logo) vêm do Parametro.
+ */
 export const NOME_MAX = 80;
 export const ENDERECO_MAX = 200;
 
 export type EstadoParceiro = "rascunho" | "agendado" | "publicado" | "arquivado";
+
+/** Os estados que valem para o site: o relógio decide se está no ar, vencido ou ainda por entrar. */
+export const ESTADOS_PROGRAMADOS = ["agendado", "publicado"] as const;
+export type EstadoProgramado = (typeof ESTADOS_PROGRAMADOS)[number];
+export const estaProgramado = (estado: EstadoParceiro): estado is EstadoProgramado =>
+  (ESTADOS_PROGRAMADOS as readonly string[]).includes(estado);
+
+/** O “Começa em” ainda não chegou. */
+export const comecaNoFuturo = (comecaEm: Date | null, agora: Date) => !!comecaEm && comecaEm.getTime() > agora.getTime();
+
+/** O “Válido até” já passou (o vencimento é exclusivo: 00h00 do dia seguinte). */
+export const jaVenceu = (venceEm: Date | null, agora: Date) => !!venceEm && venceEm.getTime() <= agora.getTime();
 export type Publico = "associado" | "associado_dependentes";
 export const PUBLICOS: readonly Publico[] = ["associado", "associado_dependentes"];
 
@@ -23,9 +38,9 @@ export type Situacao = "rascunho" | "agendado" | "no_site" | "arquivado";
 export type ComPeriodo = { estado: EstadoParceiro; comecaEm: Date | null; venceEm: Date | null };
 
 export function situacaoDo(p: ComPeriodo, agora: Date): Situacao {
-  if (p.estado === "rascunho" || p.estado === "arquivado") return p.estado;
-  if (p.venceEm && p.venceEm.getTime() <= agora.getTime()) return "arquivado";
-  if (p.comecaEm && p.comecaEm.getTime() > agora.getTime()) return "agendado";
+  if (!estaProgramado(p.estado)) return p.estado;
+  if (jaVenceu(p.venceEm, agora)) return "arquivado";
+  if (comecaNoFuturo(p.comecaEm, agora)) return "agendado";
   return "no_site";
 }
 
@@ -69,6 +84,11 @@ export function diaEmTexto(dia: string): string {
   return `${d}/${mes}/${ano}`;
 }
 
+/** O “Válido até” como a tela mostra ("31/12/2026"), a partir do vencimento exclusivo. */
+export function validoAteEmTexto(venceEm: Date): string {
+  return diaEmTexto(diaDoValidoAte(venceEm));
+}
+
 /** Quantos dias faltam para o último dia de validade: 0 = vence hoje (às 23h59). */
 export function diasParaVencer(venceEm: Date, agora: Date): number {
   return diaNaBahia(new Date(venceEm.getTime() - 1)) - diaNaBahia(agora);
@@ -109,7 +129,7 @@ export function linkDoSite(enderecoOuSite: string | null): string | null {
 
 /** O botão principal do formulário (E64). */
 export function botaoPrincipal(situacaoAntes: Situacao, comecaEm: Date | null, agora: Date): string {
-  const futuro = !!comecaEm && comecaEm.getTime() > agora.getTime();
+  const futuro = comecaNoFuturo(comecaEm, agora);
   if ((situacaoAntes === "no_site" && !futuro) || (situacaoAntes === "agendado" && futuro)) return "Salvar alterações";
   return futuro ? "Agendar parceiro" : "Publicar parceiro";
 }

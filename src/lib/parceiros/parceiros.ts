@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { banco, type Transacao } from "@/lib/db";
 import { categoria, midia, midiaUso, parceiro } from "@/lib/db/schema";
@@ -8,8 +8,11 @@ import type { Fila } from "@/lib/tarefas/fila";
 
 import { registrar } from "./comum";
 import {
+  comecaNoFuturo,
   conferirCampos,
   diasParaVencer,
+  ESTADOS_PROGRAMADOS,
+  estaProgramado,
   ErroParceiro,
   parceiroNaoEncontrado,
   situacaoDo,
@@ -125,7 +128,7 @@ export async function salvarParceiro(
     let estado: EstadoParceiro = "rascunho";
     let situacao: Situacao = "rascunho";
     if (entrada.modo === "publicar") {
-      const futuro = !!dados.comecaEm && dados.comecaEm.getTime() > agora.getTime();
+      const futuro = comecaNoFuturo(dados.comecaEm, agora);
       estado = futuro ? "agendado" : "publicado";
       situacao = futuro ? "agendado" : "no_site";
     }
@@ -183,36 +186,40 @@ export async function salvarParceiro(
   });
 }
 
-/** O que mudou, para a Atividade (só os campos alterados). */
+/**
+ * O que mudou, para a Atividade (só os campos alterados, com o nome da coluna). Percorre os campos
+ * de `DadosParceiro`: um campo novo entra sozinho.
+ */
 function mudancas(atual: LinhaParceiro, novo: DadosParceiro): Record<string, unknown> {
   const saida: Record<string, unknown> = {};
-  const comparar = (nome: string, de: unknown, para: unknown) => {
-    if (de !== para) saida[nome] = { de, para };
-  };
-  comparar("nome", atual.nome, novo.nome);
-  comparar("descricao", atual.descricao, novo.descricao);
-  comparar("logo_midia_id", atual.logoMidiaId, novo.logoMidiaId);
-  comparar("categoria_id", atual.categoriaId, novo.categoriaId);
-  comparar("desconto_pct", atual.descontoPct, novo.descontoPct);
-  comparar("como_usar", atual.comoUsar, novo.comoUsar);
-  comparar("publico", atual.publico, novo.publico);
-  comparar("comeca_em", iso(atual.comecaEm), iso(novo.comecaEm));
-  comparar("vence_em", iso(atual.venceEm), iso(novo.venceEm));
-  comparar("endereco_ou_site", atual.enderecoOuSite, novo.enderecoOuSite);
+  const comoTexto = (v: unknown) => (v instanceof Date ? v.toISOString() : v);
+  for (const campo of Object.keys(novo) as (keyof DadosParceiro)[]) {
+    const de = comoTexto(atual[campo]);
+    const para = comoTexto(novo[campo]);
+    if (de !== para) saida[campo.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)] = { de, para };
+  }
   return saida;
 }
 
 // --- Ações do menu ----------------------------------------------------------------------------
 
-/** “Arquivar” (E07, E64): o agendado ou no site sai do site e vai para Arquivado. */
+/**
+ * “Arquivar” (E07, E64): o agendado ou no site sai do site e vai para Arquivado. Vale a situação
+ * pelo relógio: o vencido (mesmo com a T06 atrasada) não se arquiva à mão, porque quem o arquiva é
+ * a T06, com a data do vencimento e o ator “sistema”.
+ */
 export async function arquivarParceiro(entrada: { id: string }, deps: Deps): Promise<void> {
   exigir(deps.quem, "gerenciar", RECURSO);
   const agora = deps.agora ?? new Date();
   await banco().transaction(async (tx) => {
     const atual = await travar(tx, entrada.id);
     const situacao = situacaoDo(atual, agora);
-    if (atual.estado === "rascunho" || atual.estado === "arquivado") {
-      throw new ErroParceiro("Só dá para arquivar o parceiro agendado ou no site. Atualize a página.");
+    if (situacao !== "agendado" && situacao !== "no_site") {
+      throw new ErroParceiro(
+        estaProgramado(atual.estado)
+          ? "Este parceiro já venceu e saiu do site. Ele vai para Arquivados sozinho. Atualize a página."
+          : "Só dá para arquivar o parceiro agendado ou no site. Atualize a página.",
+      );
     }
     await tx
       .update(parceiro)
@@ -220,14 +227,17 @@ export async function arquivarParceiro(entrada: { id: string }, deps: Deps): Pro
         estado: "arquivado",
         arquivadoEm: agora,
         atualizadoPor: deps.quem.id,
-        ...(situacao !== "agendado" && !atual.jaPublicado ? { jaPublicado: true, publicadoEm: atual.comecaEm ?? agora } : {}),
+        ...(situacao === "no_site" && !atual.jaPublicado ? { jaPublicado: true, publicadoEm: atual.comecaEm ?? agora } : {}),
       })
       .where(eq(parceiro.id, atual.id));
     await registrar(tx, deps.quem, atual, "arquivar", { situacao_antes: situacao });
   });
 }
 
-/** “Restaurar como rascunho”: o arquivado (ou vencido) volta a rascunho, para mudar e publicar de novo. */
+/**
+ * “Restaurar como rascunho”: o arquivado (ou vencido) volta a rascunho, para mudar e publicar de novo.
+ * Quem nunca foi ao site (o agendado arquivado antes de entrar) continua podendo ser excluído (E07).
+ */
 export async function restaurarParceiro(entrada: { id: string }, deps: Deps): Promise<void> {
   exigir(deps.quem, "gerenciar", RECURSO);
   const agora = deps.agora ?? new Date();
@@ -236,7 +246,8 @@ export async function restaurarParceiro(entrada: { id: string }, deps: Deps): Pr
     if (situacaoDo(atual, agora) !== "arquivado") throw new ErroParceiro("Este parceiro não está arquivado. Atualize a página.");
     await tx
       .update(parceiro)
-      .set({ estado: "rascunho", arquivadoEm: null, jaPublicado: true, atualizadoPor: deps.quem.id })
+      // O vencido pelo relógio, com o estado ainda agendado ou publicado, esteve no site.
+      .set({ estado: "rascunho", arquivadoEm: null, jaPublicado: atual.jaPublicado || estaProgramado(atual.estado), atualizadoPor: deps.quem.id })
       .where(eq(parceiro.id, atual.id));
     await registrar(tx, deps.quem, atual, "restaurar");
   });
@@ -346,7 +357,7 @@ export async function parceriasVencendo(deps: Deps): Promise<ParceriaVencendo[]>
   const linhas = await banco()
     .select({ id: parceiro.id, nome: parceiro.nome, estado: parceiro.estado, comecaEm: parceiro.comecaEm, venceEm: parceiro.venceEm })
     .from(parceiro)
-    .where(sql`${parceiro.venceEm} IS NOT NULL AND ${parceiro.estado} IN ('agendado', 'publicado')`)
+    .where(and(isNotNull(parceiro.venceEm), inArray(parceiro.estado, [...ESTADOS_PROGRAMADOS])))
     .orderBy(asc(parceiro.venceEm), asc(parceiro.id));
   return linhas
     .filter((p) => venceEmBreve(p, agora, limite))

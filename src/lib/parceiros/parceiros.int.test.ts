@@ -278,6 +278,25 @@ describe("ações do menu (E07)", () => {
     expect((await atividadesDe(id)).map((a) => a.acao)).toEqual(["parceiro.criar", "parceiro.excluir"]);
   });
 
+  it("o agendado arquivado antes de ir ao site, restaurado, ainda pode ser excluído (E07)", async () => {
+    const quem = await adm();
+    const { id } = await salvar(await campos(quem.id, { comecaEm: "2026-11-25" }), "publicar");
+    await arquivarParceiro({ id }, { quem, agora: AGORA });
+    await restaurarParceiro({ id }, { quem, agora: AGORA });
+    expect(await linha(id)).toMatchObject({ estado: "rascunho", jaPublicado: false });
+    await excluirParceiro({ id }, { quem });
+    expect(await banco().select().from(parceiro).where(eq(parceiro.id, id))).toEqual([]);
+  });
+
+  it("o vencido pelo relógio não se arquiva à mão: quem arquiva é a T06, com a data do vencimento", async () => {
+    const quem = await adm();
+    const { id } = await salvar(await campos(quem.id, { validoAte: "2026-11-30" }), "publicar");
+    const depois = new Date("2026-12-02T12:00:00Z");
+    await expect(arquivarParceiro({ id }, { quem, agora: depois })).rejects.toBeInstanceOf(ErroParceiro);
+    expect(await linha(id)).toMatchObject({ estado: "publicado", arquivadoEm: null });
+    expect((await atividadesDe(id)).map((a) => a.acao)).not.toContain("parceiro.arquivar");
+  });
+
   it("o arquivado não se edita: restaure antes", async () => {
     const quem = await adm();
     const c = await campos(quem.id);

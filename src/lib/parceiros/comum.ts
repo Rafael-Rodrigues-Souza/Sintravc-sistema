@@ -5,13 +5,15 @@ import type { Transacao } from "@/lib/db";
 import { parceiro } from "@/lib/db/schema";
 import type { QuemDaEquipe } from "@/lib/permissoes";
 
+import { ESTADOS_PROGRAMADOS } from "./regras";
+
 /**
  * No site agora, no banco: agendado ou publicado, com `comeca_em ≤ agora` (ou vazio) e
  * `agora < vence_em` (ou vazio) (E64). É o mesmo que `situacaoDo() === "no_site"`.
  */
 export function filtroNoSite(agora: Date) {
   return and(
-    inArray(parceiro.estado, ["agendado", "publicado"]),
+    inArray(parceiro.estado, [...ESTADOS_PROGRAMADOS]),
     or(isNull(parceiro.comecaEm), lte(parceiro.comecaEm, agora)),
     or(isNull(parceiro.venceEm), gt(parceiro.venceEm, agora)),
   );
