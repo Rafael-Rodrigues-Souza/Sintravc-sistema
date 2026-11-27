@@ -69,6 +69,14 @@ test("CA-US28.1 · novo parceiro com o logo da Mídia: publica e aparece na list
   const p = await parceiroPeloNome("Farmácia Teste");
   expect(p).toMatchObject({ estado: "publicado", desconto_pct: 20, publico: "associado_dependentes", como_usar: "Apresente o passe físico no caixa." });
   expect(await acoesNaAtividade(p.id)).toEqual(["parceiro.criar", "parceiro.publicar"]);
+
+  // E aparece em Sindicato › Benefícios, com o logo, o desconto e as regras de uso.
+  await page.goto("/sindicato/beneficios");
+  const cartao = page.locator(`#parceiro-${p.id}`);
+  await expect(cartao.getByRole("heading", { name: "Farmácia Teste" })).toBeVisible();
+  await expect(cartao.getByRole("img", { name: "Logo de Farmácia Teste" })).toBeVisible();
+  await expect(cartao).toContainText("20% de desconto");
+  await expect(cartao).toContainText("Apresente o passe físico no caixa.");
 });
 
 test("CA-US28.2 · com “Começa em” no futuro, o botão vira Agendar e o parceiro fica Agendado", async ({ page }) => {

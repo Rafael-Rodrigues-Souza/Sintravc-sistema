@@ -101,6 +101,7 @@ export function TopoComFoto({
   texto,
   complemento,
   destaqueDaFoto,
+  ilustracao,
   acoes,
 }: {
   migalhas: { rotulo: string; href?: string }[];
@@ -111,6 +112,8 @@ export function TopoComFoto({
   complemento?: ReactNode;
   /** O conteúdo do quadro amarelo sobre a foto; sem ele, a foto fica sem quadro. */
   destaqueDaFoto?: ReactNode;
+  /** No lugar da foto, como a carteirinha de Benefícios. */
+  ilustracao?: ReactNode;
   acoes: ReactNode;
 }) {
   return (
@@ -128,7 +131,7 @@ export function TopoComFoto({
           {complemento}
         </div>
         <div className="relative lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-center">
-          <FotoPendente className="aspect-[358/250] w-full justify-start rounded-[24px] pt-8 lg:aspect-[4/3]" />
+          {ilustracao ?? <FotoPendente className="aspect-[358/250] w-full justify-start rounded-[24px] pt-8 lg:aspect-[4/3]" />}
           {destaqueDaFoto ? (
             <div className="absolute right-5 bottom-5 left-5 max-w-[300px] rounded-[16px] bg-destaque-amarelo p-4 text-destaque-amarelo-texto">{destaqueDaFoto}</div>
           ) : null}

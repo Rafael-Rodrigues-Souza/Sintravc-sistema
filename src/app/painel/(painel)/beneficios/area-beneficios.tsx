@@ -371,7 +371,13 @@ function iniciais(nome: string): string {
 
 function Logo({ item }: { item: ParceiroNaTela }) {
   return (
-    <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-borda-padrao bg-fundo-superficie-alt texto-titulo-card-pequeno text-texto-secundario">
+    // Com logo, a placa fica branca nos dois temas: logos de terceiros são feitos para fundo claro.
+    <span
+      className={cn(
+        "flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-borda-padrao texto-titulo-card-pequeno text-texto-secundario",
+        item.logoUrl ? "bg-white" : "bg-fundo-superficie-alt",
+      )}
+    >
       {item.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- logo da Mídia (R2/MinIO)
         <img src={item.logoUrl} alt="" loading="lazy" className="size-full object-contain p-1" />

@@ -423,3 +423,78 @@ export const HOME_PAGINA = {
     },
   },
 } as const;
+
+const A_DEFINIR = "[Conteúdo a definir pelo sindicato]";
+
+/**
+ * Sindicato › Benefícios (Figma 59:1455 / 59:2002; RF03, US07, E64). Os nomes dos serviços, os
+ * títulos das seções, dos passos e das perguntas vêm do Figma. Descrições, horários, regras, o texto
+ * dos passos e as respostas são do sindicato: ficam com o marcador até ele mandar (decisão do Rafael
+ * em 27/11/2026, D5). A Marcação de exames aparece como indisponível (escopo, RN22). A legenda da
+ * carteirinha vem da RN40.
+ */
+export const BENEFICIOS_PAGINA = {
+  hero: {
+    eyebrow: "Para associados",
+    titulo: "Benefícios do associado",
+    texto: "Os serviços do sindicato e os descontos em empresas parceiras para quem é associado.",
+    tirarDuvidas: "Tirar dúvidas",
+  },
+  carteirinha: {
+    selo: "Associado",
+    nome: "[Nome do associado]",
+    matricula: "Matrícula 000000",
+    legenda: "Imagem ilustrativa. O documento válido continua sendo o passe físico.",
+  },
+  servicos: {
+    eyebrow: "Serviços",
+    titulo: "Benefícios do SINTRAVC",
+    texto: "O que o próprio sindicato oferece aos associados.",
+    comoUsar: "Como usar",
+    indisponivel: "Indisponível",
+    itens: [
+      { slug: "juridico", nome: "Assessoria jurídica", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
+      { slug: "exames", nome: "Marcação de exames", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: true },
+      { slug: "salao-feminino", nome: "Salão feminino", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
+      { slug: "salao-masculino", nome: "Salão masculino", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
+      { slug: "passe-livre", nome: "Passe Livre", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
+    ],
+  },
+  parceiros: {
+    eyebrow: "Parcerias",
+    titulo: "Descontos e promoções",
+    texto: "Empresas parceiras com desconto para associados.",
+    categoriaRotulo: "Categoria",
+    todasAsCategorias: "Todas as categorias",
+    comoUsar: "Como usar",
+    validoAte: "Válido até",
+    semParceirosTitulo: "Nenhum parceiro no momento",
+    semParceirosTexto: "Quando o sindicato fechar uma parceria, ela aparece aqui.",
+    semParceirosNaCategoria: "Nenhum parceiro nesta categoria.",
+    verTodas: "Ver todas as categorias",
+    filtrar: "Filtrar",
+  },
+  passos: {
+    eyebrow: "Passo a passo",
+    titulo: "Como usar seus benefícios",
+    itens: [
+      { titulo: "Seja associado", texto: A_DEFINIR },
+      { titulo: "Tenha sua identificação", texto: A_DEFINIR },
+      { titulo: "Aproveite", texto: A_DEFINIR },
+    ],
+  },
+  duvidas: {
+    eyebrow: "Dúvidas frequentes",
+    titulo: "Ficou com alguma dúvida?",
+    texto: "Fale com a recepção pelo WhatsApp ou vá à sede.",
+    acao: "Fale no WhatsApp",
+    perguntas: [
+      { pergunta: "Quem pode usar os benefícios?", resposta: A_DEFINIR },
+      { pergunta: "Dependentes também têm direito?", resposta: A_DEFINIR },
+      { pergunta: "Preciso pagar algo a mais?", resposta: A_DEFINIR },
+      { pergunta: "Como agendar a assessoria jurídica?", resposta: A_DEFINIR },
+    ],
+  },
+} as const;
+
+export type ServicoDoSindicato = (typeof BENEFICIOS_PAGINA.servicos.itens)[number];

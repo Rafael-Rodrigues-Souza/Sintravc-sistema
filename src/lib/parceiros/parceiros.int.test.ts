@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { banco } from "@/lib/db";
 import { categoria, midia, midiaUso, parceiro } from "@/lib/db/schema";
@@ -21,6 +21,7 @@ import {
   salvarParceiro,
 } from "./parceiros";
 import { ErroParceiro, type CamposParceiro } from "./regras";
+import { parceirosDoSite, parceirosNoSitePorIds, slugDaCategoria } from "./site";
 import { executarViradaDoParceiro, varrerParceiros } from "./tarefa";
 
 /** 15/11/2026 às 10h00 na Bahia. */
@@ -29,7 +30,17 @@ const DOIS_MB = 2 * 1024 * 1024;
 
 const criados = { parceiros: [] as string[], midias: [] as string[], categorias: [] as string[] };
 
+// O endereço público dos logos (a página Benefícios mostra a imagem pela URL do armazenamento).
+beforeAll(() => {
+  vi.stubEnv("S3_ENDPOINT", "http://localhost:9000");
+  vi.stubEnv("S3_BUCKET", "sintravc-teste");
+  vi.stubEnv("S3_CHAVE_ACESSO", "teste");
+  vi.stubEnv("S3_CHAVE_SECRETA", "teste-secreta");
+  vi.stubEnv("S3_URL_PUBLICA", "http://localhost:9000/sintravc-teste");
+});
+
 afterAll(async () => {
+  vi.unstubAllEnvs();
   if (criados.parceiros.length) {
     await banco().delete(midiaUso).where(and(eq(midiaUso.donoTipo, "parceiro"), inArray(midiaUso.donoId, criados.parceiros)));
     await banco().delete(parceiro).where(inArray(parceiro.id, criados.parceiros));
@@ -320,5 +331,36 @@ describe("alerta P5", () => {
     expect(ids).not.toContain(fora.id);
     expect(ids).not.toContain(rascunho.id);
     expect((await parceriasVencendo({ quem, agora: AGORA })).find((p) => p.id === perto.id)?.dias).toBe(18);
+  });
+});
+
+describe("página Benefícios (CA-US07.1, E64)", () => {
+  it("mostra só os parceiros no site agora, com o filtro de categoria pelo slug", async () => {
+    const quem = await adm();
+    const nomeDaCategoria = `Ótica Site ${randomUUID().slice(0, 6)}`;
+    const [cat] = await banco().insert(categoria).values({ nome: nomeDaCategoria, cor: "azul", ordem: 71, escopos: ["beneficios"] }).returning({ id: categoria.id });
+    criados.categorias.push(cat!.id);
+    const noSite = await salvar(await campos(quem.id, { categoriaId: cat!.id, enderecoOuSite: "https://exemplo.com.br" }), "publicar");
+    const agendado = await salvar(await campos(quem.id, { categoriaId: cat!.id, comecaEm: "2026-11-20" }), "publicar");
+    const rascunho = await salvar(await campos(quem.id, { categoriaId: cat!.id }), "rascunho");
+
+    const slug = slugDaCategoria(nomeDaCategoria);
+    const { itens, categorias } = await parceirosDoSite(slug, AGORA);
+    expect(itens.map((p) => p.id)).toEqual([noSite.id]);
+    expect(itens[0]).toMatchObject({ descontoPct: 20, publico: "Associado e dependentes", site: "https://exemplo.com.br/" });
+    expect(itens[0]?.logoUrl).toMatch(/^https?:\/\//);
+    expect(categorias.find((c) => c.slug === slug)?.total).toBe(1);
+
+    // No dia 20, o agendado aparece sozinho, sem a tarefa.
+    const dia20 = await parceirosDoSite(slug, new Date("2026-11-20T03:00:00Z"));
+    expect(dia20.itens.map((p) => p.id).sort()).toEqual([noSite.id, agendado.id].sort());
+    expect(dia20.itens.map((p) => p.id)).not.toContain(rascunho.id);
+
+    // Categoria que não existe: lista vazia.
+    expect((await parceirosDoSite("nao-existe", AGORA)).itens).toEqual([]);
+
+    // Por ids (a Chamada da Home): só os que estão no site.
+    const porIds = await parceirosNoSitePorIds([noSite.id, agendado.id, rascunho.id], AGORA);
+    expect([...porIds.keys()]).toEqual([noSite.id]);
   });
 });
