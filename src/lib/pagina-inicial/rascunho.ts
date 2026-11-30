@@ -12,9 +12,11 @@ import { detalhesDosItens, type DetalheDoItem } from "./itens";
 import {
   alteracoesNaoPublicadas,
   chaveDoItem,
+  colunasDoAlvo,
   conferirDados,
   ErroPaginaInicial,
   estadoDoItem,
+  idsDosParceiros,
   type DadosDaHome,
   type ItemDoCarrossel,
   type LimitesDaHome,
@@ -95,8 +97,7 @@ async function gravarVersao(tx: Transacao, versao: Versao, dados: DadosDaHome, a
     textoApoio: item.chamada?.textoApoio ?? null,
     botaoTexto: item.chamada?.botaoTexto ?? null,
     destino: item.chamada?.destino ?? null,
-    servicoSlug: item.chamada?.destino === "servico" ? item.chamada.alvo : null,
-    parceiroId: item.chamada?.destino === "parceiro" ? item.chamada.alvo : null,
+    ...colunasDoAlvo(item.chamada),
     escolhidoPor: quemEscolheu(chaveDoItem(item)),
   }));
   if (linhas.length) await tx.insert(destaqueHome).values(linhas);
@@ -133,10 +134,8 @@ async function conferirItensNovos(tx: Transacao, dados: DadosDaHome, anterior: D
     if (imagens.length !== fotosNovas.length) throw new ErroPaginaInicial("A foto da Chamada tem de ser uma imagem da Mídia.", "foto");
   }
   // A Chamada para um parceiro (E64): o parceiro escolhido (ou trocado) tem de estar no site agora.
-  const parceirosAntes = new Set(anterior.carrossel.flatMap((i) => (i.chamada?.destino === "parceiro" && i.chamada.alvo ? [i.chamada.alvo] : [])));
-  const parceirosNovos = [
-    ...new Set(dados.carrossel.flatMap((i) => (i.chamada?.destino === "parceiro" && i.chamada.alvo && !parceirosAntes.has(i.chamada.alvo) ? [i.chamada.alvo] : []))),
-  ];
+  const parceirosAntes = new Set(idsDosParceiros(anterior.carrossel.map((i) => i.chamada)));
+  const parceirosNovos = idsDosParceiros(dados.carrossel.map((i) => i.chamada)).filter((id) => !parceirosAntes.has(id));
   if (parceirosNovos.length) {
     const noSite = await parceirosNoSite(parceirosNovos, agora);
     if (noSite.size !== parceirosNovos.length) throw new ErroPaginaInicial("Este parceiro não está no site. Escolha um parceiro da lista.", "alvo");

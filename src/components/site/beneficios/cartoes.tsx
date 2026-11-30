@@ -32,15 +32,14 @@ function Cartao({ id, children }: { id: string; children: React.ReactNode }) {
   );
 }
 
-function ComoUsar({ texto }: { texto: string }) {
+/** “Como usar”, embaixo do serviço e do parceiro: o mesmo bloco nos dois cartões. */
+function ComoUsar({ children }: { children: React.ReactNode }) {
   return (
     <div className="mt-auto flex gap-2.5 border-t border-borda-padrao pt-4">
       <CircleCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-destaque-azul" />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="texto-etiqueta text-texto-terciario uppercase">{BENEFICIOS_PAGINA.servicos.comoUsar}</p>
-        <p className="texto-pequeno break-words text-texto-primario">
-          <TextoDoSite texto={texto} />
-        </p>
+        <p className="texto-pequeno break-words text-texto-primario">{children}</p>
       </div>
     </div>
   );
@@ -65,14 +64,15 @@ export function CartaoServico({ servico }: { servico: ServicoDoSindicato }) {
       <p className="texto-pequeno text-texto-secundario">
         <TextoDoSite texto={servico.descricao} />
       </p>
-      <ComoUsar texto={servico.comoUsar} />
+      <ComoUsar>
+        <TextoDoSite texto={servico.comoUsar} />
+      </ComoUsar>
     </Cartao>
   );
 }
 
 /** Parceiro com desconto (CA-US07.1: logo, desconto e regras de uso). */
 export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
-  const t = BENEFICIOS_PAGINA.parceiros;
   return (
     <Cartao id={`parceiro-${parceiro.id}`}>
       <div className="flex items-start justify-between gap-3">
@@ -85,9 +85,11 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
             <BadgeCheck aria-hidden className="size-6 text-destaque-azul" />
           )}
         </span>
-        <span className="rounded-full bg-destaque-amarelo px-3 py-1 text-right texto-etiqueta text-destaque-amarelo-texto uppercase">
-          {parceiro.desconto}
-        </span>
+        {parceiro.desconto ? (
+          <span className="rounded-full bg-destaque-amarelo px-3 py-1 text-right texto-etiqueta text-destaque-amarelo-texto uppercase">
+            {parceiro.desconto}
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-col gap-1">
         <h3 className="texto-titulo-card break-words text-texto-primario">{parceiro.nome}</h3>
@@ -115,15 +117,7 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
           )}
         </p>
       ) : null}
-      {parceiro.comoUsar ? (
-        <div className="mt-auto flex gap-2.5 border-t border-borda-padrao pt-4">
-          <CircleCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-destaque-azul" />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="texto-etiqueta text-texto-terciario uppercase">{t.comoUsar}</p>
-            <p className="texto-pequeno break-words text-texto-primario">{parceiro.comoUsar}</p>
-          </div>
-        </div>
-      ) : null}
+      {parceiro.comoUsar ? <ComoUsar>{parceiro.comoUsar}</ComoUsar> : null}
     </Cartao>
   );
 }

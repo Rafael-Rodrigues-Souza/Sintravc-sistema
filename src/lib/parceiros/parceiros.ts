@@ -6,7 +6,7 @@ import { lerParametro } from "@/lib/parametros";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 import type { Fila } from "@/lib/tarefas/fila";
 
-import { registrar } from "./comum";
+import { filtroCategoriaDeBeneficios, marcarPublicado, registrarAtividadeDoParceiro, travarParceiro, type LinhaParceiro } from "./comum";
 import {
   comecaNoFuturo,
   conferirCampos,
@@ -26,7 +26,7 @@ import {
   type Situacao,
 } from "./regras";
 
-export type LinhaParceiro = typeof parceiro.$inferSelect;
+export type { LinhaParceiro };
 
 export type Deps = {
   quem: QuemDaEquipe;
@@ -41,7 +41,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null;
 // --- Peças internas -------------------------------------------------------------------------
 
 async function travar(tx: Transacao, id: string): Promise<LinhaParceiro> {
-  const [atual] = await tx.select().from(parceiro).where(eq(parceiro.id, id)).for("update");
+  const atual = await travarParceiro(tx, id);
   if (!atual) throw parceiroNaoEncontrado();
   return atual;
 }
@@ -52,7 +52,7 @@ async function conferirCategoria(tx: Transacao, categoriaId: string | null) {
   const [achada] = await tx
     .select({ id: categoria.id })
     .from(categoria)
-    .where(and(eq(categoria.id, categoriaId), sql`'beneficios' = any(${categoria.escopos})`));
+    .where(and(eq(categoria.id, categoriaId), filtroCategoriaDeBeneficios()));
   if (!achada) throw new ErroParceiro("Escolha uma categoria da lista.", "categoria");
 }
 
@@ -149,8 +149,8 @@ export async function salvarParceiro(
       atualizadoPor: deps.quem.id,
       // No site pelo relógio, mesmo que a T06 ainda não tenha rodado: conta como já publicado (E07).
       // Se já estava no site pelo relógio, a data é a do começo (que já passou).
-      ...((situacao === "no_site" || situacaoAntes === "no_site") && !atual?.jaPublicado
-        ? { jaPublicado: true, publicadoEm: situacaoAntes === "no_site" ? (atual!.comecaEm ?? agora) : agora }
+      ...(situacao === "no_site" || situacaoAntes === "no_site"
+        ? marcarPublicado(atual, situacaoAntes === "no_site" ? (atual!.comecaEm ?? agora) : agora)
         : {}),
     };
 
@@ -161,25 +161,25 @@ export async function salvarParceiro(
         .values({ ...valores, criadoPor: deps.quem.id })
         .returning({ id: parceiro.id });
       id = novo!.id;
-      await registrar(tx, deps.quem, { id, nome: dados.nome }, "criar", { situacao });
+      await registrarAtividadeDoParceiro(tx, deps.quem, { id, nome: dados.nome }, "criar", { situacao });
     } else {
       id = atual.id;
       await tx.update(parceiro).set(valores).where(eq(parceiro.id, id));
       const mudou = mudancas(atual, dados);
-      if (Object.keys(mudou).length > 0) await registrar(tx, deps.quem, { id, nome: dados.nome }, "editar", mudou);
+      if (Object.keys(mudou).length > 0) await registrarAtividadeDoParceiro(tx, deps.quem, { id, nome: dados.nome }, "editar", mudou);
     }
     await gravarUsoDoLogo(tx, id, dados.logoMidiaId);
 
     const alvo = { id, nome: dados.nome };
     if (situacao === "no_site" && situacaoAntes !== "no_site") {
-      await registrar(tx, deps.quem, alvo, "publicar", { vence_em: iso(dados.venceEm) });
+      await registrarAtividadeDoParceiro(tx, deps.quem, alvo, "publicar", { vence_em: iso(dados.venceEm) });
     } else if (situacao === "agendado" && situacaoAntes !== "agendado") {
-      await registrar(tx, deps.quem, alvo, "agendar", {
+      await registrarAtividadeDoParceiro(tx, deps.quem, alvo, "agendar", {
         comeca_em: iso(dados.comecaEm),
         ...(situacaoAntes === "no_site" ? { saiu_do_site: true } : {}),
       });
     } else if (situacao === "rascunho" && situacaoAntes === "agendado") {
-      await registrar(tx, deps.quem, alvo, "cancelar_agendamento", { comeca_em: iso(atual!.comecaEm) });
+      await registrarAtividadeDoParceiro(tx, deps.quem, alvo, "cancelar_agendamento", { comeca_em: iso(atual!.comecaEm) });
     }
 
     await agendarViradas(tx, deps.fila, id, estado, dados);
@@ -228,10 +228,10 @@ export async function arquivarParceiro(entrada: { id: string }, deps: Deps): Pro
         estado: "arquivado",
         arquivadoEm: agora,
         atualizadoPor: deps.quem.id,
-        ...(situacao === "no_site" && !atual.jaPublicado ? { jaPublicado: true, publicadoEm: atual.comecaEm ?? agora } : {}),
+        ...(situacao === "no_site" ? marcarPublicado(atual, atual.comecaEm ?? agora) : {}),
       })
       .where(eq(parceiro.id, atual.id));
-    await registrar(tx, deps.quem, atual, "arquivar", { situacao_antes: situacao });
+    await registrarAtividadeDoParceiro(tx, deps.quem, atual, "arquivar", { situacao_antes: situacao });
   });
 }
 
@@ -250,7 +250,7 @@ export async function restaurarParceiro(entrada: { id: string }, deps: Deps): Pr
       // O vencido pelo relógio, com o estado ainda agendado ou publicado, esteve no site.
       .set({ estado: "rascunho", arquivadoEm: null, jaPublicado: atual.jaPublicado || estaProgramado(atual.estado), atualizadoPor: deps.quem.id })
       .where(eq(parceiro.id, atual.id));
-    await registrar(tx, deps.quem, atual, "restaurar");
+    await registrarAtividadeDoParceiro(tx, deps.quem, atual, "restaurar");
   });
 }
 
@@ -264,7 +264,7 @@ export async function excluirParceiro(entrada: { id: string }, deps: Deps): Prom
     }
     await tx.delete(midiaUso).where(and(eq(midiaUso.donoTipo, "parceiro"), eq(midiaUso.donoId, atual.id)));
     await tx.delete(parceiro).where(eq(parceiro.id, atual.id));
-    await registrar(tx, deps.quem, atual, "excluir");
+    await registrarAtividadeDoParceiro(tx, deps.quem, atual, "excluir");
   });
 }
 
@@ -373,6 +373,6 @@ export async function categoriasDeBeneficios(deps: Deps): Promise<{ id: string; 
   return banco()
     .select({ id: categoria.id, nome: categoria.nome })
     .from(categoria)
-    .where(sql`'beneficios' = any(${categoria.escopos})`)
+    .where(filtroCategoriaDeBeneficios())
     .orderBy(asc(categoria.ordem), asc(categoria.nome));
 }

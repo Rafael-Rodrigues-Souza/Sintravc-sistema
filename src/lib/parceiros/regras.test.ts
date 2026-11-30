@@ -9,6 +9,7 @@ import {
   inicioDoDia,
   linkDoSite,
   situacaoDo,
+  textoDoDesconto,
   textoDoPrazo,
   vencimentoDoDia,
   venceEmBreve,
@@ -181,5 +182,13 @@ describe("textos e botões", () => {
     expect(botaoPrincipal("agendado", amanha, AGORA)).toBe("Salvar alterações");
     expect(botaoPrincipal("agendado", null, AGORA)).toBe("Publicar parceiro");
     expect(botaoPrincipal("no_site", amanha, AGORA)).toBe("Agendar parceiro");
+  });
+});
+
+describe("selo do desconto no site (E64)", () => {
+  it("segue a opção “Não divulgar o valor”, não o percentual vazio", () => {
+    expect(textoDoDesconto({ descontoPct: 15, descontoNaoDivulgado: true })).toBe("Desconto para associados");
+    expect(textoDoDesconto({ descontoPct: null, descontoNaoDivulgado: false })).toBeNull();
+    expect(textoDoDesconto({ descontoPct: 20, descontoNaoDivulgado: false })).toBe("20% de desconto");
   });
 });

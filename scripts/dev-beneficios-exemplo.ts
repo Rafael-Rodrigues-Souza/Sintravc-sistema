@@ -161,7 +161,7 @@ async function categoriaDeBeneficios(nome: string, cor: string) {
 }
 
 /** Datas e estado de cada cenário, a partir de hoje (no horário da Bahia). */
-function periodo(cenario: Cenario, hoje: string, agora: Date) {
+function periodo(cenario: Cenario, hoje: string) {
   const dia = (n: number) => somarDias(hoje, n);
   const base = { comecaEm: null as Date | null, venceEm: null as Date | null, estado: "publicado" as EstadoParceiro, arquivadoEm: null as Date | null };
   switch (cenario) {
@@ -171,8 +171,11 @@ function periodo(cenario: Cenario, hoje: string, agora: Date) {
       return { ...base, estado: "agendado" as const, comecaEm: inicioDoDia(dia(5)), venceEm: vencimentoDoDia(dia(365)) };
     case "vencendo":
       return { ...base, venceEm: vencimentoDoDia(dia(12)) };
-    case "arquivado":
-      return { ...base, estado: "arquivado" as const, venceEm: vencimentoDoDia(dia(-30)), arquivadoEm: agora };
+    case "arquivado": {
+      // Arquivado pela T06 ao vencer: a data do arquivamento é a do vencimento (E64).
+      const venceEm = vencimentoDoDia(dia(-30));
+      return { ...base, estado: "arquivado" as const, venceEm, arquivadoEm: venceEm };
+    }
     case "vencido":
       // Venceu ontem e ainda está como Publicado: o site já não mostra; a varredura arquiva.
       return { ...base, venceEm: vencimentoDoDia(dia(-1)) };
@@ -224,7 +227,7 @@ async function main() {
           { quem, fila },
         )
       ).id;
-    const datas = periodo(p.cenario, hoje, agora);
+    const datas = periodo(p.cenario, hoje);
     const foiAoSite = p.cenario !== "agendado";
     await banco()
       .update(parceiro)

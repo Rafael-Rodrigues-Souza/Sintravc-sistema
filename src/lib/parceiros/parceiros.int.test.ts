@@ -21,7 +21,7 @@ import {
   salvarParceiro,
 } from "./parceiros";
 import { ErroParceiro, type CamposParceiro } from "./regras";
-import { parceirosDoSite, parceirosNoSitePorIds, slugDaCategoria } from "./site";
+import { parceirosDoSite, parceirosNoSite, slugDaCategoria } from "./site";
 import { executarViradaDoParceiro, varrerParceiros } from "./tarefa";
 
 /** 15/11/2026 às 10h00 na Bahia. */
@@ -364,8 +364,8 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     expect(itens[0]).not.toHaveProperty("validoAte");
 
     // Por ids (a Chamada da Home): só os que estão no site.
-    const porIds = await parceirosNoSitePorIds([noSite.id, agendado.id, rascunho.id], AGORA);
-    expect([...porIds.keys()]).toEqual([noSite.id]);
+    const porIds = await parceirosNoSite([noSite.id, agendado.id, rascunho.id], AGORA);
+    expect([...porIds]).toEqual([noSite.id]);
   });
 
   it("desconto não divulgado: publica sem percentual e o site mostra “Desconto para associados” (E64)", async () => {
@@ -373,8 +373,8 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     const { id } = await salvar(await campos(quem.id, { desconto: "", descontoNaoDivulgado: true }), "publicar");
     expect(await linha(id)).toMatchObject({ estado: "publicado", descontoPct: null, descontoNaoDivulgado: true });
 
-    const porIds = await parceirosNoSitePorIds([id], AGORA);
-    expect(porIds.get(id)).toMatchObject({ desconto: "Desconto para associados" });
+    const { itens } = await parceirosDoSite(null, AGORA);
+    expect(itens.find((p) => p.id === id)).toMatchObject({ desconto: "Desconto para associados" });
 
     // Desligar a opção sem informar o percentual não publica.
     await expect(salvar({ ...(await campos(quem.id)), desconto: "", descontoNaoDivulgado: false }, "publicar", AGORA, id)).rejects.toMatchObject({

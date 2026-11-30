@@ -1,14 +1,13 @@
-import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import { banco, type Transacao } from "@/lib/db";
 import { parceiro } from "@/lib/db/schema";
 import type { PedidoParceiro } from "@/lib/tarefas/fila";
 
-import { registrar } from "./comum";
+import { marcarPublicado, registrarAtividadeDoParceiro, travarParceiro, type LinhaParceiro } from "./comum";
 import { ESTADOS_PROGRAMADOS, estaProgramado, jaVenceu } from "./regras";
 
 export type ResultadoVirada = { tipo: "feita" } | { tipo: "ignorada" };
-type LinhaParceiro = typeof parceiro.$inferSelect;
 
 const atrasoDesde = (marcadoPara: Date, agora: Date) => ({
   marcado_para: marcadoPara.toISOString(),
@@ -35,23 +34,23 @@ function podeVencer(atual: LinhaParceiro, agora: Date, marcadoPara?: Date): atua
 async function entrar(tx: Transacao, atual: LinhaParceiro & { comecaEm: Date }, agora: Date, detalhe: Record<string, unknown> = {}) {
   await tx
     .update(parceiro)
-    .set({ estado: "publicado", jaPublicado: true, publicadoEm: atual.publicadoEm ?? atual.comecaEm })
+    .set({ estado: "publicado", ...marcarPublicado(atual, atual.comecaEm) })
     .where(eq(parceiro.id, atual.id));
-  await registrar(tx, null, atual, "entrar_no_site", { ...atrasoDesde(atual.comecaEm, agora), ...detalhe });
+  await registrarAtividadeDoParceiro(tx, null, atual, "entrar_no_site", { ...atrasoDesde(atual.comecaEm, agora), ...detalhe });
 }
 
 async function vencer(tx: Transacao, atual: LinhaParceiro & { venceEm: Date }, agora: Date, detalhe: Record<string, unknown> = {}) {
   await tx
     .update(parceiro)
-    .set({ estado: "arquivado", arquivadoEm: atual.venceEm, jaPublicado: true, publicadoEm: atual.publicadoEm ?? atual.comecaEm ?? atual.venceEm })
+    .set({ estado: "arquivado", arquivadoEm: atual.venceEm, ...marcarPublicado(atual, atual.comecaEm ?? atual.venceEm) })
     .where(eq(parceiro.id, atual.id));
-  await registrar(tx, null, atual, "vencer", { ...atrasoDesde(atual.venceEm, agora), ...detalhe });
+  await registrarAtividadeDoParceiro(tx, null, atual, "vencer", { ...atrasoDesde(atual.venceEm, agora), ...detalhe });
 }
 
 /** Trava a linha e faz a virada, se ela ainda vale. Devolve se fez. */
 async function virar(id: string, virada: PedidoParceiro["virada"], agora: Date, marcadoPara?: Date, detalhe?: Record<string, unknown>) {
   return banco().transaction(async (tx) => {
-    const [atual] = await tx.select().from(parceiro).where(eq(parceiro.id, id)).for("update");
+    const atual = await travarParceiro(tx, id);
     if (!atual) return false;
     if (virada === "entrar") {
       if (!podeEntrar(atual, agora, marcadoPara)) return false;
@@ -81,20 +80,18 @@ export type ResultadoVarredura = { entraram: number; venceram: number };
 /**
  * T06 · varredura diária às 00h05 da Bahia (E64): a rede de segurança dos pedidos no horário. Acerta
  * o estado de todo parceiro que já devia ter entrado no site ou vencido, um por vez, cada um na sua
- * transação, com as mesmas conferências do pedido no horário. Rodar de novo não faz nada.
+ * transação, com as mesmas conferências do pedido no horário (`podeVencer` e `podeEntrar`, que
+ * também escolhem quem entra na lista). Rodar de novo não faz nada.
  */
 export async function varrerParceiros(deps: { agora?: Date } = {}): Promise<ResultadoVarredura> {
   const agora = deps.agora ?? new Date();
-  const vencidos = await banco()
-    .select({ id: parceiro.id })
+  const programados = await banco()
+    .select()
     .from(parceiro)
-    .where(and(inArray(parceiro.estado, [...ESTADOS_PROGRAMADOS]), lte(parceiro.venceEm, agora)))
+    .where(inArray(parceiro.estado, [...ESTADOS_PROGRAMADOS]))
     .orderBy(asc(parceiro.id));
-  const paraEntrar = await banco()
-    .select({ id: parceiro.id })
-    .from(parceiro)
-    .where(and(eq(parceiro.estado, "agendado"), lte(parceiro.comecaEm, agora), or(isNull(parceiro.venceEm), gt(parceiro.venceEm, agora))))
-    .orderBy(asc(parceiro.id));
+  const vencidos = programados.filter((p) => podeVencer(p, agora));
+  const paraEntrar = programados.filter((p) => podeEntrar(p, agora));
 
   const resultado: ResultadoVarredura = { entraram: 0, venceram: 0 };
   for (const { id } of vencidos) if (await virar(id, "vencer", agora, undefined, { pela: "varredura" })) resultado.venceram++;

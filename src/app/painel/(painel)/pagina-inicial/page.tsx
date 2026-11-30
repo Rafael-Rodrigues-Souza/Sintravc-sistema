@@ -6,7 +6,7 @@ import { erroDeTamanho } from "@/lib/midia/erros";
 import { lerParametro } from "@/lib/parametros";
 import { detalhesDosItens, type OpcaoDeDestaque } from "@/lib/pagina-inicial/itens";
 import { lerPainel } from "@/lib/pagina-inicial/rascunho";
-import { chaveDoItem } from "@/lib/pagina-inicial/regras";
+import { chaveDoItem, idsDosParceiros } from "@/lib/pagina-inicial/regras";
 import { ultimoPrograma } from "@/lib/episodios/site";
 import { parceirosParaAChamada } from "@/lib/parceiros/site";
 import { ehUuid } from "@/lib/uuid";
@@ -32,10 +32,8 @@ export default async function PaginaPaginaInicial({ searchParams }: { searchPara
     limitesDaMidia(),
   ]);
   // Os parceiros da janela da Chamada (E64): os do site e os que uma Chamada já usa.
-  const idsUsados = [...painel.rascunho.carrossel, ...painel.publicado.carrossel].flatMap((i) =>
-    i.chamada?.destino === "parceiro" && i.chamada.alvo ? [i.chamada.alvo] : [],
-  );
-  const parceiros = await parceirosParaAChamada([...new Set(idsUsados)]);
+  const idsUsados = idsDosParceiros([...painel.rascunho.carrossel, ...painel.publicado.carrossel].map((i) => i.chamada));
+  const parceiros = await parceirosParaAChamada(idsUsados);
   // A notícia sugerida só vale publicada (E43); fora do ar, a tela avisa.
   let sugerida: { opcao: OpcaoDeDestaque | null } | null = null;
   if (ehUuid(sugerir)) {

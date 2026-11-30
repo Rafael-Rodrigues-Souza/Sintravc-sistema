@@ -6,7 +6,7 @@ import { banco } from "@/lib/db";
 import { categoria, midia, parceiro } from "@/lib/db/schema";
 import { lerEnvArmazenamento } from "@/lib/env";
 
-import { filtroNoSite } from "./comum";
+import { filtroCategoriaDeBeneficios, filtroNoSite } from "./comum";
 import { linkDoSite, NOME_DO_PUBLICO, situacaoDo, textoDoDesconto, type Publico } from "./regras";
 
 /**
@@ -20,7 +20,7 @@ export type ParceiroDoSite = {
   logoUrl: string | null;
   categoriaNome: string | null;
   /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto para associados”. */
-  desconto: string;
+  desconto: string | null;
   comoUsar: string | null;
   publico: string;
   enderecoOuSite: string | null;
@@ -42,6 +42,7 @@ function selecionar() {
       logoChave: midia.chaveR2,
       categoriaNome: categoria.nome,
       descontoPct: parceiro.descontoPct,
+      descontoNaoDivulgado: parceiro.descontoNaoDivulgado,
       comoUsar: parceiro.comoUsar,
       publico: parceiro.publico,
       enderecoOuSite: parceiro.enderecoOuSite,
@@ -61,7 +62,7 @@ function paraOSite(l: Linha): ParceiroDoSite {
     descricao: l.descricao,
     logoUrl: l.logoChave ? urlPublica(l.logoChave, env) : null,
     categoriaNome: l.categoriaNome,
-    desconto: textoDoDesconto(l.descontoPct),
+    desconto: textoDoDesconto(l),
     comoUsar: l.comoUsar,
     publico: NOME_DO_PUBLICO[l.publico as Publico],
     enderecoOuSite: l.enderecoOuSite,
@@ -85,7 +86,7 @@ export async function parceirosDoSite(
     .select({ nome: categoria.nome, total: sql<number>`count(${parceiro.id})::int` })
     .from(categoria)
     .innerJoin(parceiro, eq(parceiro.categoriaId, categoria.id))
-    .where(and(filtroNoSite(agora), sql`'beneficios' = any(${categoria.escopos})`))
+    .where(and(filtroNoSite(agora), filtroCategoriaDeBeneficios()))
     .groupBy(categoria.id)
     .orderBy(asc(categoria.ordem), asc(categoria.nome));
   const categorias = porCategoria.map((c) => ({ ...c, slug: slugDaCategoria(c.nome) }));
@@ -99,13 +100,6 @@ export async function parceirosNoSite(ids: string[], agora: Date = new Date()): 
   if (ids.length === 0) return new Set();
   const linhas = await banco().select({ id: parceiro.id }).from(parceiro).where(and(inArray(parceiro.id, ids), filtroNoSite(agora)));
   return new Set(linhas.map((l) => l.id));
-}
-
-/** Os parceiros destes ids que estão no site agora, como o cartão os mostra. */
-export async function parceirosNoSitePorIds(ids: string[], agora: Date = new Date()): Promise<Map<string, ParceiroDoSite>> {
-  if (ids.length === 0) return new Map();
-  const linhas = await selecionar().where(and(inArray(parceiro.id, ids), filtroNoSite(agora)));
-  return new Map(linhas.map((l) => [l.id, paraOSite(l)]));
 }
 
 /** Um parceiro na janela da Chamada: os que estão no site e os que uma Chamada já usa (E64). */
