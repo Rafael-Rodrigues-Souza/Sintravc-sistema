@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 
 import { enviarSemFalhar } from "@/lib/acesso/avisos";
 import { banco, type Transacao } from "@/lib/db";
@@ -77,7 +77,7 @@ export function aindaAgendada(atual: { estado: string; agendadoPara: Date | null
 /**
  * Esgotadas as tentativas (RNF13), registra a falha (CA-US21.11, E21, E44):
  * - a notícia volta a Rascunho, sem data, e a Atividade guarda o motivo (ator sistema);
- * - quem agendou (se ainda estiver ativo) e os administradores gerais ativos, sem repetir,
+ * - quem agendou (se ainda estiver ativo) e os administradores ativos da Comunicação (geral e ADM Comunicação, E65), sem repetir,
  *   recebem a notificação do painel e, depois do commit, o e-mail M06.
  * Idempotente: se a notícia não está mais agendada para esta hora, não faz nada.
  */
@@ -102,13 +102,15 @@ export async function registrarFalhaDaPublicacao(
       detalhe: { agendado_por: atual.agendadoPor, marcado_para: marcadoPara.toISOString() },
     });
 
+    const ehAdmDaComunicacao = inArray(pessoaEquipe.perfil, ["ADM", "ADM_COM"]);
     const destinatarios = await tx
       .select({ id: pessoaEquipe.id, email: pessoaEquipe.email })
       .from(pessoaEquipe)
       .where(
         and(
           eq(pessoaEquipe.situacao, "ativa"),
-          atual.agendadoPor ? or(eq(pessoaEquipe.perfil, "ADM"), eq(pessoaEquipe.id, atual.agendadoPor)) : eq(pessoaEquipe.perfil, "ADM"),
+          // Os ADMs que cuidam de conteúdo (o geral e o da Comunicação, E65) e quem agendou.
+          atual.agendadoPor ? or(ehAdmDaComunicacao, eq(pessoaEquipe.id, atual.agendadoPor)) : ehAdmDaComunicacao,
         ),
       );
     const link = editorDo(atual.tipo, atual.id);

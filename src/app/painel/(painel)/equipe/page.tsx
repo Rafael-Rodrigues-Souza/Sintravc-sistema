@@ -27,7 +27,7 @@ export default async function PaginaEquipe() {
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="texto-titulo-card-grande text-texto-primario">Equipe e perfis</h1>
           <p className="texto-corpo text-texto-secundario">
-            Quem acessa o painel e o que cada perfil pode fazer. Somente administradores gerenciam a equipe.
+            Quem acessa o painel e o que cada perfil pode fazer. Somente o Administrador geral gerencia a equipe.
           </p>
         </div>
         {podeConvidar ? <ConvidarPessoa perfis={perfisConvidaveis()} validadeHoras={await lerParametro("convite.validade_horas")} /> : null}
@@ -123,6 +123,8 @@ function iniciais(nome: string) {
 
 const COR_DO_PERFIL: Record<Perfil, string> = {
   ADM: "bg-destaque-azul-suave text-destaque-azul",
+  ADM_COM: "bg-destaque-azul-suave text-destaque-azul",
+  ADM_ATD: "bg-destaque-azul-suave text-destaque-azul",
   COM: "bg-status-neutro-fundo text-status-neutro-texto",
   ATD: "bg-status-neutro-fundo text-status-neutro-texto",
 };

@@ -1,5 +1,6 @@
-import { matriz, type Perfil, type Quem, type Recurso, type TipoRecurso } from "./matriz";
+import { matriz, PERFIS, type Perfil, type Quem, type Recurso, type TipoRecurso } from "./matriz";
 
+export { PERFIS } from "./matriz";
 export type { DoServico, Perfil, Quem, QuemDaEquipe, Recurso, TipoRecurso } from "./matriz";
 
 type RegraSolta = (quem: Quem, recurso: Recurso) => boolean;
@@ -45,16 +46,19 @@ export const FASE_ATUAL = 1;
 /** Nome de cada perfil, como aparece nas telas e nos e-mails. */
 export const NOME_DO_PERFIL: Record<Perfil, string> = {
   ADM: "Administrador geral",
+  ADM_COM: "ADM Comunicação",
+  ADM_ATD: "ADM Atendimento",
   COM: "Comunicação",
   ATD: "Atendimento",
 };
 
 /**
- * Perfis que o Administrador geral pode dar no convite. O Atendimento só existe com a Fase 2
- * (CA-US29.3). A server action do convite também confere: esconder a opção não basta.
+ * Perfis que o Administrador geral pode dar no convite: os que abrem pelo menos uma área do painel
+ * na fase atual (E65). O Atendimento e o ADM Atendimento só aparecem quando as áreas de atendimento
+ * entram (CA-US29.3). A server action do convite também confere: esconder a opção não basta.
  */
 export function perfisConvidaveis(fase: number = FASE_ATUAL): Perfil[] {
-  return fase >= 2 ? ["ADM", "COM", "ATD"] : ["ADM", "COM"];
+  return PERFIS.filter((perfil) => areasDoPainel({ tipo: "equipe", id: "", perfil }, { fase }).length > 0);
 }
 
 const AREAS = [

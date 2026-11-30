@@ -101,6 +101,22 @@ describe("registrarFalhaDaPublicacao (CA-US21.11, RN59, E21, E44)", () => {
     expect(await notificacoesDe(admDesativado)).toHaveLength(0);
   });
 
+  it("o ADM Comunicação também recebe; o ADM Atendimento, não (E65)", async () => {
+    const com = await pessoaDaEquipe("COM");
+    const admCom = await pessoaDaEquipe("ADM_COM");
+    const admAtd = await pessoaDaEquipe("ADM_ATD");
+    const id = await agendadaPor(com);
+    const { enviar, enviadas } = caixaDeSaida();
+
+    await registrarFalhaDaPublicacao({ conteudoId: id, para: PARA.toISOString() }, { ...FALHA, enviar, agora: DEPOIS });
+
+    const para = enviadas.map((m) => m.para);
+    expect(para).toContain(await emailDe(admCom));
+    expect(para).not.toContain(await emailDe(admAtd));
+    expect(await notificacoesDe(admCom)).toHaveLength(1);
+    expect(await notificacoesDe(admAtd)).toHaveLength(0);
+  });
+
   it("ADM que agendou recebe uma vez só", async () => {
     const adm = await pessoaDaEquipe("ADM");
     const id = await agendadaPor(adm);

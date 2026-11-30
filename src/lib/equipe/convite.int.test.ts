@@ -195,15 +195,42 @@ describe("convidarPessoa (RF51, RN46; CA-US29.2)", () => {
     expect(mensagem.html).toContain(link);
   });
 
-  it("recusa o perfil Atendimento enquanto a Fase 2 não está ativa (CA-US29.3) e não cria nada", async () => {
+  it.each(["ATD", "ADM_ATD"])(
+    "recusa o perfil %s enquanto as áreas de atendimento não abrem (CA-US29.3, E65) e não cria nada",
+    async (perfil) => {
+      const adm = await umAdm();
+      const antes = await contarLinhas();
+
+      await expect(
+        convidarPessoa({ nome: "Rita", email: "rita@sintravc.local", perfil }, { quem: adm, urlSite: URL_SITE }),
+      ).rejects.toMatchObject({ name: "ErroConvite", campo: "perfil" });
+
+      expect(await contarLinhas()).toEqual(antes);
+    },
+  );
+
+  it("convida como ADM Comunicação, com o nome do perfil no e-mail (E65)", async () => {
     const adm = await umAdm();
-    const antes = await contarLinhas();
+    const enviar = enviarFalso();
+    const { pessoaId } = await convidarPessoa(
+      { nome: "Renata Alves", email: "renata.convite@sintravc.local", perfil: "ADM_COM" },
+      { quem: adm, urlSite: URL_SITE, enviar },
+    );
 
-    await expect(
-      convidarPessoa({ nome: "Rita", email: "rita@sintravc.local", perfil: "ATD" }, { quem: adm, urlSite: URL_SITE }),
-    ).rejects.toMatchObject({ name: "ErroConvite", campo: "perfil" });
+    const [pessoa] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
+    expect(pessoa?.perfil).toBe("ADM_COM");
+    expect(enviar.mock.calls[0]![0].texto).toContain("ADM Comunicação");
+  });
 
-    expect(await contarLinhas()).toEqual(antes);
+  it("com as áreas de atendimento abertas, convida como ADM Atendimento (E65)", async () => {
+    const adm = await umAdm();
+    const { pessoaId } = await convidarPessoa(
+      { nome: "Tânia Prado", email: "tania.convite@sintravc.local", perfil: "ADM_ATD" },
+      { quem: adm, urlSite: URL_SITE, enviar: enviarFalso(), fase: 2 },
+    );
+
+    const [pessoa] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
+    expect(pessoa?.perfil).toBe("ADM_ATD");
   });
 
   it.each([
