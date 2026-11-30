@@ -86,7 +86,8 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
           )}
         </span>
         {parceiro.desconto ? (
-          <span className="rounded-full bg-destaque-amarelo px-3 py-1 text-right texto-etiqueta text-destaque-amarelo-texto uppercase">
+          // Os dois selos (“20% de desconto” e “Desconto exclusivo”) iguais: caixa normal, uma linha (E64).
+          <span className="shrink-0 rounded-full bg-destaque-amarelo px-4 py-1.5 texto-rotulo whitespace-nowrap text-destaque-amarelo-texto">
             {parceiro.desconto}
           </span>
         ) : null}

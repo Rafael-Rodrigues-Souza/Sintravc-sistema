@@ -19,7 +19,7 @@ export type ParceiroDoSite = {
   descricao: string | null;
   logoUrl: string | null;
   categoriaNome: string | null;
-  /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto para associados”. */
+  /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto exclusivo”. */
   desconto: string | null;
   comoUsar: string | null;
   publico: string;

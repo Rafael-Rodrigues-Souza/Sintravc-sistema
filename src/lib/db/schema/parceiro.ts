@@ -17,7 +17,7 @@ export const publicoParceiro = pgEnum("publico_parceiro", ["associado", "associa
  *   A T06 só acerta o `estado` (agendado → publicado; vencido → arquivado) e grava a Atividade.
  * - Logo, categoria e desconto podem faltar só no rascunho (a regra de publicar é do servidor).
  * - `desconto_nao_divulgado`: a empresa não deixa divulgar o valor. O percentual fica vazio e o site
- *   mostra “Desconto para associados” (E64).
+ *   mostra “Desconto exclusivo” (E64).
  * - O logo fica preso pelo MidiaUso (`dono_tipo = 'parceiro'`).
  * - `ja_publicado`: esteve no site alguma vez; daí em diante não se exclui, só se arquiva (E07).
  */

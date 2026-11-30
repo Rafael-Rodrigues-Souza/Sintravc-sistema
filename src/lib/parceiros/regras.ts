@@ -110,11 +110,11 @@ export function textoDoPrazo(dias: number): string {
 // --- Textos ---------------------------------------------------------------------------------
 
 /**
- * O selo do cartão (E64): segue a opção “Não divulgar o valor”. Com ela, “Desconto para associados”;
+ * O selo do cartão (E64): segue a opção “Não divulgar o valor”. Com ela, “Desconto exclusivo”;
  * sem ela, “20% de desconto”. Sem percentual e sem a opção (só no rascunho), não há selo.
  */
 export function textoDoDesconto(p: { descontoPct: number | null; descontoNaoDivulgado: boolean }): string | null {
-  if (p.descontoNaoDivulgado) return "Desconto para associados";
+  if (p.descontoNaoDivulgado) return "Desconto exclusivo";
   return p.descontoPct === null ? null : `${p.descontoPct}% de desconto`;
 }
 

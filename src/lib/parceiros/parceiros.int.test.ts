@@ -368,13 +368,13 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     expect([...porIds]).toEqual([noSite.id]);
   });
 
-  it("desconto não divulgado: publica sem percentual e o site mostra “Desconto para associados” (E64)", async () => {
+  it("desconto não divulgado: publica sem percentual e o site mostra “Desconto exclusivo” (E64)", async () => {
     const quem = await adm();
     const { id } = await salvar(await campos(quem.id, { desconto: "", descontoNaoDivulgado: true }), "publicar");
     expect(await linha(id)).toMatchObject({ estado: "publicado", descontoPct: null, descontoNaoDivulgado: true });
 
     const { itens } = await parceirosDoSite(null, AGORA);
-    expect(itens.find((p) => p.id === id)).toMatchObject({ desconto: "Desconto para associados" });
+    expect(itens.find((p) => p.id === id)).toMatchObject({ desconto: "Desconto exclusivo" });
 
     // Desligar a opção sem informar o percentual não publica.
     await expect(salvar({ ...(await campos(quem.id)), desconto: "", descontoNaoDivulgado: false }, "publicar", AGORA, id)).rejects.toMatchObject({

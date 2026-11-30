@@ -314,7 +314,7 @@ function Corpo({
           </div>
           {ajuda(
             "desconto",
-            campos.descontoNaoDivulgado ? "O site mostra “Desconto para associados”, sem o valor." : "Use 0 a 100.",
+            campos.descontoNaoDivulgado ? "O site mostra “Desconto exclusivo”, sem o valor." : "Use 0 a 100.",
           )}
           {/* A empresa que não deixa divulgar o valor (E64): o rótulo inteiro é a área de toque. */}
           <label htmlFor="parceiro-desconto-nao-divulgado" className="flex min-h-11 cursor-pointer items-center gap-2.5 texto-pequeno text-texto-primario">

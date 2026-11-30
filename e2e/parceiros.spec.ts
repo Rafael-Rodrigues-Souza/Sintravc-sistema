@@ -79,7 +79,7 @@ test("CA-US28.1 · novo parceiro com o logo da Mídia: publica e aparece na list
   await expect(cartao).toContainText("Apresente o passe físico no caixa.");
 });
 
-test("desconto não divulgado (E64): publica sem o valor; o painel mostra “Não divulgado” e o site, “Desconto para associados”", async ({ page }) => {
+test("desconto não divulgado (E64): publica sem o valor; o painel mostra “Não divulgado” e o site, “Desconto exclusivo”", async ({ page }) => {
   await entrarComo(page, pessoas.adm, "/painel/beneficios");
   await cadastrarParceiroPelaTela(page, { nome: "Ótica Sem Valor", desconto: "não divulgar", validoAte: diaDaqui(120) });
   await expect(page.getByText("Parceiro publicado: já está na página Benefícios")).toBeVisible();
@@ -91,7 +91,7 @@ test("desconto não divulgado (E64): publica sem o valor; o painel mostra “Nã
   // No site: o selo sem o valor e nenhuma data de validade (E64).
   await page.goto("/sindicato/beneficios");
   const cartao = page.locator(`#parceiro-${p.id}`);
-  await expect(cartao).toContainText("Desconto para associados");
+  await expect(cartao).toContainText("Desconto exclusivo");
   await expect(cartao).not.toContainText("%");
   await expect(cartao).not.toContainText(diaNaTela(diaDaqui(120)));
 });

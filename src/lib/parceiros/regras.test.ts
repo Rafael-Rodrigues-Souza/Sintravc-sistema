@@ -187,7 +187,7 @@ describe("textos e botões", () => {
 
 describe("selo do desconto no site (E64)", () => {
   it("segue a opção “Não divulgar o valor”, não o percentual vazio", () => {
-    expect(textoDoDesconto({ descontoPct: 15, descontoNaoDivulgado: true })).toBe("Desconto para associados");
+    expect(textoDoDesconto({ descontoPct: 15, descontoNaoDivulgado: true })).toBe("Desconto exclusivo");
     expect(textoDoDesconto({ descontoPct: null, descontoNaoDivulgado: false })).toBeNull();
     expect(textoDoDesconto({ descontoPct: 20, descontoNaoDivulgado: false })).toBe("20% de desconto");
   });
