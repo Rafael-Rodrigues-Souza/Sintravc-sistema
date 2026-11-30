@@ -93,8 +93,10 @@ test.describe.serial("convite de uma pessoa da Comunicação, do e-mail ao paine
 
     await page.getByRole("button", { name: "Convidar pessoa" }).click();
     const modal = page.getByRole("dialog", { name: "Convidar pessoa" });
-    await expect(modal.getByRole("radio")).toHaveCount(2);
+    // Na Fase 1, só os perfis com área aberta: sem Atendimento nem ADM Atendimento (E65).
+    await expect(modal.getByRole("radio")).toHaveCount(3);
     await expect(modal.getByText("Administrador geral", { exact: true })).toBeVisible();
+    await expect(modal.getByText("ADM Comunicação", { exact: true })).toBeVisible();
     await expect(modal.getByText("Comunicação", { exact: true })).toBeVisible();
     await expect(modal.getByText("Atendimento")).toHaveCount(0);
     await expect(modal.getByText(/Serviços sob responsabilidade/)).toHaveCount(0);
