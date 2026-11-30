@@ -5,6 +5,8 @@ import type { Quem } from ".";
 
 const adm: Quem = { tipo: "equipe", id: "adm-1", perfil: "ADM" };
 const com: Quem = { tipo: "equipe", id: "com-1", perfil: "COM" };
+const admCom: Quem = { tipo: "equipe", id: "admcom-1", perfil: "ADM_COM" };
+const admAtd: Quem = { tipo: "equipe", id: "admatd-1", perfil: "ADM_ATD" };
 
 /** Só os títulos e rótulos, para comparar com o Figma. */
 function resumo(quem: Quem) {
@@ -26,6 +28,22 @@ describe("itensDoMenu (RN06, RF31)", () => {
       ["Publicações", ["Conteúdos", "Comunicados", "Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
+    ]);
+  });
+
+  it("ADM Comunicação: o menu da Comunicação, mais Benefícios, Atividade e Configurações, sem Equipe (E65)", () => {
+    expect(resumo(admCom)).toEqual([
+      [null, ["Visão geral"]],
+      ["Publicações", ["Conteúdos", "Comunicados", "Rádio Chofer"]],
+      ["Site", ["Página inicial", "Benefícios", "Mídia"]],
+      ["Administração", ["Atividade", "Configurações"]],
+    ]);
+  });
+
+  it("ADM Atendimento: só o grupo Atendimento, quando ele abre (E65)", () => {
+    expect(resumo(admAtd)).toEqual([]);
+    expect(itensDoMenu(admAtd, { fase: 2 }).map((g) => [g.titulo, g.itens.map((i) => i.rotulo)])).toEqual([
+      ["Atendimento", ["Agendamentos", "Serviços", "Relatórios"]],
     ]);
   });
 
@@ -86,6 +104,14 @@ describe("menuDoCelular (E49; Figma M 119:3528)", () => {
       ["Publicações", ["Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
+    ]);
+  });
+
+  it("ADM Comunicação: Benefícios no grupo Site e a Administração sem Equipe no “Mais” (E65)", () => {
+    expect(rotulos(menuDoCelular(itensDoMenu(admCom)).mais)).toEqual([
+      ["Publicações", ["Rádio Chofer"]],
+      ["Site", ["Página inicial", "Benefícios", "Mídia"]],
+      ["Administração", ["Atividade", "Configurações"]],
     ]);
   });
 

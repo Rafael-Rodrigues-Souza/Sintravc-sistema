@@ -19,6 +19,9 @@ async function main() {
     atd: await criarPessoaDeTeste({ nome: "Ana Atendimento", email: "ana@sintravc.local", perfil: "ATD", senha }),
     // Conteúdos (issue #8): outra pessoa da Comunicação edita a notícia do Carlos (RN55).
     com2: await criarPessoaDeTeste({ nome: "Joana Lima", email: "joana@sintravc.local", perfil: "COM", senha }),
+    // Perfis de administração por área (issue #80, E65).
+    admCom: await criarPessoaDeTeste({ nome: "Renata Alves", email: "renata@sintravc.local", perfil: "ADM_COM", senha }),
+    admAtd: await criarPessoaDeTeste({ nome: "Tânia Prado", email: "tania@sintravc.local", perfil: "ADM_ATD", senha }),
   };
   mkdirSync("e2e/.dados", { recursive: true });
   writeFileSync("e2e/.dados/pessoas.json", JSON.stringify(pessoas, null, 2));

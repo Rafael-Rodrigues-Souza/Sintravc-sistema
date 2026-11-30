@@ -6,7 +6,14 @@
  * precisam dos dados do recurso; sem eles, a resposta é não.
  */
 
-export type Perfil = "ADM" | "COM" | "ATD";
+/**
+ * Um perfil por pessoa (E09). ADM é o Administrador geral, com tudo; ADM_COM e ADM_ATD administram
+ * só a Comunicação ou só o Atendimento (E65).
+ */
+export type Perfil = "ADM" | "ADM_COM" | "ADM_ATD" | "COM" | "ATD";
+
+/** Todos os perfis, na ordem das telas (convite, Equipe). */
+export const PERFIS = ["ADM", "ADM_COM", "ADM_ATD", "COM", "ATD"] as const satisfies readonly Perfil[];
 
 /** Quem pede: pessoa da equipe (com o perfil da sessão), associado logado ou visitante. */
 export type Quem =
@@ -56,21 +63,32 @@ const perfis =
     quem.tipo === "equipe" && aceitos.includes(quem.perfil);
 
 const SO_ADM = perfis("ADM");
-const ADM_COM = perfis("ADM", "COM");
-const ADM_COM_ATD = perfis("ADM", "COM", "ATD");
-const ADM_ATD = perfis("ADM", "ATD");
+/** O Administrador geral e o ADM Comunicação (E65). */
+const ADMS_DA_COMUNICACAO = perfis("ADM", "ADM_COM");
+/** Quem publica conteúdo: os ADMs da Comunicação e a Comunicação. */
+const COMUNICACAO = perfis("ADM", "ADM_COM", "COM");
+/** O Administrador geral e o ADM Atendimento (E65). */
+const ADMS_DO_ATENDIMENTO = perfis("ADM", "ADM_ATD");
+/** Quem entra nas áreas de atendimento: os ADMs do Atendimento e o Atendimento. */
+const ATENDIMENTO = perfis("ADM", "ADM_ATD", "ATD");
+const DA_EQUIPE = perfis("ADM", "ADM_COM", "ADM_ATD", "COM", "ATD");
 
 const ehResponsavel = (quem: Quem, servico: DoServico | undefined) =>
   quem.tipo === "equipe" && servico !== undefined && servico.responsaveisIds.includes(quem.id);
 
-/** ◐ "só os seus": o ADM sempre; o ATD só nos serviços de que é responsável. */
-const admOuAtdResponsavel = (quem: Quem, servico: DoServico | undefined) =>
-  SO_ADM(quem) || (perfis("ATD")(quem) && ehResponsavel(quem, servico));
+const atdResponsavel = (quem: Quem, servico: DoServico | undefined) => perfis("ATD")(quem) && ehResponsavel(quem, servico);
 
-/** ◐ Excluir de vez: só o que nunca foi ao ar; o ADM de qualquer autor, a COM só o seu (RN54, E07). */
+/** ◐ "só os seus": o ADM e o ADM Atendimento sempre; o ATD só nos serviços de que é responsável. */
+const admOuAtdResponsavel = (quem: Quem, servico: DoServico | undefined) =>
+  ADMS_DO_ATENDIMENTO(quem) || atdResponsavel(quem, servico);
+
+/**
+ * ◐ Excluir de vez: só o que nunca foi ao ar; o ADM e o ADM Comunicação de qualquer autor, a COM só
+ * o seu (RN54, E07, E65).
+ */
 const excluiRascunho = (quem: Quem, autorId: string | undefined, jaPublicado: boolean | undefined) => {
   if (jaPublicado !== false || autorId === undefined) return false;
-  if (SO_ADM(quem)) return true;
+  if (ADMS_DA_COMUNICACAO(quem)) return true;
   return perfis("COM")(quem) && quem.tipo === "equipe" && quem.id === autorId;
 };
 
@@ -83,59 +101,59 @@ export const matriz = {
 
   noticia: {
     // "de qualquer autor"
-    ver: ADM_COM,
-    criar: ADM_COM,
-    editar: ADM_COM,
-    publicar: ADM_COM,
-    agendar: ADM_COM,
-    ocultar: ADM_COM,
-    arquivar: ADM_COM,
-    restaurar: ADM_COM,
-    fixar: ADM_COM,
-    ver_versoes: ADM_COM,
-    restaurar_versao: ADM_COM,
-    // Só rascunho nunca publicado (RN54). ADM: de qualquer autor. COM: ◐ só o autor.
+    ver: COMUNICACAO,
+    criar: COMUNICACAO,
+    editar: COMUNICACAO,
+    publicar: COMUNICACAO,
+    agendar: COMUNICACAO,
+    ocultar: COMUNICACAO,
+    arquivar: COMUNICACAO,
+    restaurar: COMUNICACAO,
+    fixar: COMUNICACAO,
+    ver_versoes: COMUNICACAO,
+    restaurar_versao: COMUNICACAO,
+    // Só rascunho nunca publicado (RN54). ADM e ADM Comunicação: de qualquer autor. COM: ◐ só o autor.
     excluir: (quem, noticia) => excluiRascunho(quem, noticia.autorId, noticia.jaPublicado),
   },
 
-  // Edital, acordo e convenção: só o ADM altera; a COM vê e baixa (RN07, RN08, E46).
+  // Edital, acordo e convenção: só os ADMs da Comunicação alteram; a COM vê e baixa (RN07, RN08, E46, E65).
   documento: {
-    criar: SO_ADM,
-    editar: SO_ADM,
-    publicar: SO_ADM,
-    agendar: SO_ADM,
-    substituir: SO_ADM,
-    ocultar: SO_ADM,
-    arquivar: SO_ADM,
-    restaurar: SO_ADM,
-    ver_versoes: SO_ADM,
-    restaurar_versao: SO_ADM,
+    criar: ADMS_DA_COMUNICACAO,
+    editar: ADMS_DA_COMUNICACAO,
+    publicar: ADMS_DA_COMUNICACAO,
+    agendar: ADMS_DA_COMUNICACAO,
+    substituir: ADMS_DA_COMUNICACAO,
+    ocultar: ADMS_DA_COMUNICACAO,
+    arquivar: ADMS_DA_COMUNICACAO,
+    restaurar: ADMS_DA_COMUNICACAO,
+    ver_versoes: ADMS_DA_COMUNICACAO,
+    restaurar_versao: ADMS_DA_COMUNICACAO,
     // Só rascunho nunca publicado (RN54, E07).
-    excluir: (quem, documento) => documento.jaPublicado === false && SO_ADM(quem),
-    ver: ADM_COM,
-    baixar: ADM_COM,
+    excluir: (quem, documento) => documento.jaPublicado === false && ADMS_DA_COMUNICACAO(quem),
+    ver: COMUNICACAO,
+    baixar: COMUNICACAO,
   },
 
   comunicado: {
-    ver: ADM_COM,
-    gerenciar: ADM_COM,
-    // Só rascunho nunca publicado, pelo ADM ou por quem criou (E07, como na notícia).
+    ver: COMUNICACAO,
+    gerenciar: COMUNICACAO,
+    // Só rascunho nunca publicado, pelos ADMs da Comunicação ou por quem criou (E07, como na notícia).
     excluir: (quem, comunicado) => excluiRascunho(quem, comunicado.criadoPorId, comunicado.jaPublicado),
   },
-  radio: { ver: ADM_COM, gerenciar: ADM_COM },
-  pagina_inicial: { ver: ADM_COM, gerenciar: ADM_COM },
+  radio: { ver: COMUNICACAO, gerenciar: COMUNICACAO },
+  pagina_inicial: { ver: COMUNICACAO, gerenciar: COMUNICACAO },
 
   midia: {
-    ver: ADM_COM,
-    enviar: ADM_COM,
-    editar_alt: ADM_COM,
+    ver: COMUNICACAO,
+    enviar: COMUNICACAO,
+    editar_alt: COMUNICACAO,
     // Só mídia sem uso (RN16).
-    excluir: (quem, midia) => midia.emUso === false && ADM_COM(quem),
+    excluir: (quem, midia) => midia.emUso === false && COMUNICACAO(quem),
   },
 
-  beneficio: { ver: SO_ADM, gerenciar: SO_ADM },
-  categoria: { ver: SO_ADM, gerenciar: SO_ADM },
-  config_site: { ver: SO_ADM, gerenciar: SO_ADM },
+  beneficio: { ver: ADMS_DA_COMUNICACAO, gerenciar: ADMS_DA_COMUNICACAO },
+  categoria: { ver: ADMS_DA_COMUNICACAO, gerenciar: ADMS_DA_COMUNICACAO },
+  config_site: { ver: ADMS_DA_COMUNICACAO, gerenciar: ADMS_DA_COMUNICACAO },
 
   equipe: {
     ver: SO_ADM,
@@ -146,25 +164,27 @@ export const matriz = {
     desativar: SO_ADM,
   },
 
-  atividade: { ver: SO_ADM, exportar: SO_ADM },
+  // O ADM Comunicação só vê (E65).
+  atividade: { ver: ADMS_DA_COMUNICACAO, exportar: SO_ADM },
 
-  visao_geral: { ver: ADM_COM },
-  // ATD: ◐ só notificações.
-  notificacao_painel: { ver: ADM_COM_ATD },
+  visao_geral: { ver: COMUNICACAO },
+  // ATD e ADM Atendimento: ◐ só notificações.
+  notificacao_painel: { ver: DA_EQUIPE },
 
   servico: {
-    // A área Serviços: o ATD entra para ver os seus.
-    ver: ADM_ATD,
+    // A área Serviços: o ATD entra para ver os seus; o ADM Atendimento vê todos.
+    ver: ATENDIMENTO,
     criar: SO_ADM,
     alterar_cadastro: SO_ADM, // nome, ícone, limite e responsáveis
     abrir_no_site: SO_ADM,
-    alterar_funcionamento: (quem, servico) => admOuAtdResponsavel(quem, servico), // duração, horários, local
+    // Duração, horários e local. O ADM Atendimento não edita serviços (E65).
+    alterar_funcionamento: (quem, servico) => SO_ADM(quem) || atdResponsavel(quem, servico),
     bloquear_horario: (quem, servico) => admOuAtdResponsavel(quem, servico),
   },
 
   agenda: {
     // Grade e nomes: o ATD vê todos os serviços.
-    ver: ADM_ATD,
+    ver: ATENDIMENTO,
     abrir_detalhe: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     registrar_presenca: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     cancelar: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
@@ -178,10 +198,10 @@ export const matriz = {
   },
 
   relatorio: {
-    // A área Relatórios: o ATD entra e vê só os seus.
-    abrir: ADM_ATD,
-    ver: (quem, relatorio) => SO_ADM(quem) || todosDoAtd(quem, relatorio.servicos),
-    exportar: (quem, relatorio) => SO_ADM(quem) || todosDoAtd(quem, relatorio.servicos),
+    // A área Relatórios: o ATD entra e vê só os seus; o ADM Atendimento, todos.
+    abrir: ATENDIMENTO,
+    ver: (quem, relatorio) => ADMS_DO_ATENDIMENTO(quem) || todosDoAtd(quem, relatorio.servicos),
+    exportar: (quem, relatorio) => ADMS_DO_ATENDIMENTO(quem) || todosDoAtd(quem, relatorio.servicos),
   },
 
   area_associado: {

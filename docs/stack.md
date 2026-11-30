@@ -15,7 +15,7 @@ Um único sistema em **TypeScript** , com **Next.js** e **PostgreSQL** , empacot
 Pelas telas, o projeto são três produtos que usam o mesmo banco de dados:
 
 1. **Site público.** Notícias, documentos, Rádio Chofer e benefícios. Precisa ser rápido e bem indexado no Google.
-2. **Painel de gestão.** Três perfis com permissões por serviço, agendamento de publicações, upload de imagens e PDFs, auditoria que não pode ser alterada, login em duas etapas e relatórios exportáveis.
+2. **Painel de gestão.** Cinco perfis (E65) com permissões por serviço, agendamento de publicações, upload de imagens e PDFs, auditoria que não pode ser alterada, login em duas etapas e relatórios exportáveis.
 3. **Área do associado.** Login validado na API do sindicato e agendamentos com regras: limite por pessoa, dependentes, faltas, suspensão, lembretes e cancelamento automático.
 
 O núcleo do sistema são as regras de negócio e as permissões, não o visual.

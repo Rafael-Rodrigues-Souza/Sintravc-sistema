@@ -17,13 +17,15 @@ import { acaoConvidar, type EstadoConvidar } from "./acoes";
 
 const DESCRICAO_DO_PERFIL: Record<Perfil, string> = {
   ADM: "Acesso total: equipe, serviços e responsáveis, segurança, configurações e auditoria.",
+  ADM_COM: "Tudo da Comunicação, mais editais e acordos, Benefícios, configurações do site e categorias. Vê a Atividade.",
+  ADM_ATD: "Agenda de todos os serviços, bloqueios, exceção ao limite e relatórios. Não cria nem edita serviços.",
   COM: "Notícias, comunicados, Rádio Chofer, página inicial e mídia.",
   ATD: "Agenda, horários e bloqueios só dos serviços em que for responsável. Não cria serviços.",
 };
 
 /**
- * Convidar pessoa (Figma 168:18823; RF51). Na Fase 1, só Administrador geral e Comunicação,
- * sem "Serviços sob responsabilidade" (CA-US29.3): os perfis vêm de perfisConvidaveis().
+ * Convidar pessoa (Figma 168:18823; RF51). Os perfis vêm de perfisConvidaveis(): só os que abrem
+ * alguma área na fase atual, sem "Serviços sob responsabilidade" na Fase 1 (CA-US29.3, E65).
  */
 export function ConvidarPessoa({ perfis, validadeHoras }: { perfis: Perfil[]; validadeHoras: number }) {
   const [aberto, setAberto] = useState(false);

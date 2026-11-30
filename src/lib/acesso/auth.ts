@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 
 import { banco } from "@/lib/db";
-import { contaLogin, duasEtapas, pessoaEquipe, sessao, verificacao } from "@/lib/db/schema";
+import { contaLogin, duasEtapas, perfil, pessoaEquipe, sessao, verificacao } from "@/lib/db/schema";
 import { lerEnvAcesso } from "@/lib/env";
 
 import { PREFIXO_COOKIE } from "./cookies";
@@ -61,7 +61,7 @@ function criarAuth() {
         updatedAt: "atualizadoEm",
       },
       additionalFields: {
-        perfil: { type: ["ADM", "COM", "ATD"], required: true, input: false },
+        perfil: { type: [...perfil.enumValues], required: true, input: false },
         situacao: { type: ["pendente", "ativa", "desativada"], required: false, input: false },
       },
     },

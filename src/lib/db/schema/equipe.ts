@@ -4,7 +4,7 @@ import { dataHora, datas, idUuid } from "./comum";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 
-export const perfil = pgEnum("perfil", ["ADM", "COM", "ATD"]);
+export const perfil = pgEnum("perfil", ["ADM", "ADM_COM", "ADM_ATD", "COM", "ATD"]);
 export const situacaoPessoa = pgEnum("situacao_pessoa", ["pendente", "ativa", "desativada"]);
 
 /**

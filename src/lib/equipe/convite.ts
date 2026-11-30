@@ -9,7 +9,7 @@ import { enviarEmail, type Enviar } from "@/lib/email";
 import { mensagemConviteEquipe } from "@/lib/email/modelos";
 import { dataHoraNaBahia } from "@/lib/datas";
 import { lerParametro } from "@/lib/parametros";
-import { FASE_ATUAL, NOME_DO_PERFIL, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
+import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
 /** Erro esperado do comando (e-mail inválido, já cadastrado…): a mensagem vai direto para quem rodou. */
 export class ErroCriarAdmin extends Error {
@@ -116,7 +116,7 @@ function ehEmailRepetido(erro: unknown) {
 const esquemaConvite = z.object({
   nome: z.string().trim().min(1, { error: "Informe o nome da pessoa." }),
   email: z.string().trim().pipe(z.email({ error: "Informe um e-mail válido, como nome@sintravc.org.br." })),
-  perfil: z.enum(["ADM", "COM", "ATD"], { error: "Escolha o perfil." }),
+  perfil: z.enum(PERFIS, { error: "Escolha o perfil." }),
 });
 
 /** Os campos do formulário Convidar pessoa. */
@@ -126,7 +126,8 @@ export type PedidoDeConvite = Record<CampoDoConvite, string>;
 
 /**
  * O Administrador geral convida uma pessoa (RF51, RN46). A permissão (equipe.convidar) é conferida
- * na server action, antes de chamar esta função. O perfil Atendimento só existe na Fase 2 (CA-US29.3).
+ * na server action, antes de chamar esta função. Só valem os perfis que abrem alguma área do painel
+ * na fase atual (perfisConvidaveis, CA-US29.3, E65).
  */
 export async function convidarPessoa(
   pedido: PedidoDeConvite,
@@ -140,7 +141,10 @@ export async function convidarPessoa(
   }
   const dados = validado.data;
   if (!perfisConvidaveis(deps.fase ?? FASE_ATUAL).includes(dados.perfil)) {
-    throw new ErroConvite("perfil", "O perfil Atendimento só fica disponível com a Fase 2.");
+    throw new ErroConvite(
+      "perfil",
+      `O perfil ${NOME_DO_PERFIL[dados.perfil]} só fica disponível quando as áreas de atendimento entrarem no painel.`,
+    );
   }
 
   const repetido = new ErroConvite("email", "Já existe uma pessoa da equipe com este e-mail.");
