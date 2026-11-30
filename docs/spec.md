@@ -20,8 +20,8 @@ Stack: `stack.md`, sem mudanças. Hospedagem detalhada no E26.
 
 | Fase | Entra | Não entra |
 |---|---|---|
-| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM e COM.</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
-| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Perfil ATD.</li><li>Agendamentos no painel: agenda, balcão, serviços, bloqueios, relatórios, mobile.</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
+| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação e COM (E65).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
+| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Perfis ATD e ADM Atendimento (E65).</li><li>Agendamentos no painel: agenda, balcão, serviços, bloqueios, relatórios, mobile.</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
 | **Fora desta versão** | <ul><li>Edição da Diretoria pelo painel (C15).</li><li>Migração de conteúdo do site atual (B1).</li><li>Carteirinha digital (RN40).</li><li>E-mail de avisos para associados (E19).</li><li>Mais de um perfil por pessoa (E09).</li><li>Formulário de filiação (RN03).</li></ul> | — |
 
 ---
@@ -34,7 +34,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 
 | Entidade | Campos | Regras |
 |---|---|---|
-| **PessoaEquipe** | `id` PK; `nome`; `email` UQ; `perfil` (ADM, COM, ATD); `situacao` (pendente, ativa, desativada); `email_verificado`; `duas_etapas_ativas`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso?`; `filtro_agenda?` (JSON, RN21) | Um perfil só (E09). Sempre ≥ 2 ADMs ativos (RN50). Desativar encerra as sessões e mantém o histórico. É a tabela de usuários do Better Auth (E35). A senha fica em **ContaLogin** e o segredo TOTP em **DuasEtapas** (E36). |
+| **PessoaEquipe** | `id` PK; `nome`; `email` UQ; `perfil` (ADM, ADM_COM, ADM_ATD, COM, ATD; E65); `situacao` (pendente, ativa, desativada); `email_verificado`; `duas_etapas_ativas`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso?`; `filtro_agenda?` (JSON, RN21) | Um perfil só (E09). Sempre ≥ 2 Administradores gerais ativos (RN50); os ADMs por área não contam (E65). Desativar encerra as sessões e mantém o histórico. É a tabela de usuários do Better Auth (E35). A senha fica em **ContaLogin** e o segredo TOTP em **DuasEtapas** (E36). |
 | **ContaLogin** | gerida pelo Better Auth; `pessoa_id` FK; `provedor` (`credential`); `senha_hash` | Senha com hash forte (RNF02). |
 | **DuasEtapas** | gerida pelo Better Auth; `pessoa_id` FK; `segredo` enc; `codigos_recuperacao` enc | Segredo TOTP e códigos de recuperação, criptografados com `BETTER_AUTH_SECRET` (E36). |
 | **SenhaAnterior** | `pessoa_id` FK; `senha_hash`; `criada_em` | Guarda o hash de cada senha nova, inclusive a atual, e só as N últimas (`equipe.senhas_anteriores_bloqueadas`, 3). A senha nova não pode ser igual a nenhuma delas (RN47, E37). Gravada na mesma transação da senha do login (`gravarSenha()`). |
@@ -115,7 +115,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
   - Login com e-mail, senha e TOTP ou código de recuperação. 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21).
   - Recupera a senha sozinha: link de 1 h, resposta genérica, encerra as outras sessões e envia e-mail de senha alterada (RN48). A troca pelo link libera a conta bloqueada (E38).
   - Sessão: 2 h sem uso ou 12 h (E05).
-  - Sempre ≥ 2 ADMs ativos (RN50).
+  - Sempre ≥ 2 Administradores gerais ativos (RN50); ADM Comunicação e ADM Atendimento não contam (E65).
   - As três regras de segurança são fixas (C9).
 - **Associado (Fase 2).**
   - Primeiro acesso com CPF e matrícula conferidos na API; cria e-mail e senha e aceita os termos (RN02).
@@ -191,35 +191,36 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 
 ## 4. Permissões
 
-Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão não basta. Legenda: ✔ pode · ◐ condicional (ver nota) · — não pode.
+Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão não basta. ADM é o Administrador geral; ADM_COM e ADM_ATD são o ADM Comunicação e o ADM Atendimento (E65). Legenda: ✔ pode · ◐ condicional (ver nota) · — não pode.
 
-| Recurso / ação | ADM | COM | ATD | ASS | VIS |
-|---|---|---|---|---|---|
-| Ver o site público | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Notícia: criar, editar, publicar, agendar, ocultar, arquivar, restaurar (de qualquer autor) | ✔ | ✔ | — | — | — |
-| Notícia: excluir rascunho nunca publicado | ✔ | ◐ só o autor | — | — | — |
-| Fixar notícia; ver e restaurar versões | ✔ | ✔ | — | — | — |
-| Edital, acordo e convenção: criar, publicar, substituir, arquivar | ✔ | — | — | — | — |
-| Edital, acordo e convenção: ver e baixar no painel | ✔ | ✔ | — | — | — |
-| Comunicados | ✔ | ✔ | — | — | — |
-| Rádio Chofer (episódios e programa ao vivo) | ✔ | ✔ | — | — | — |
-| Página inicial (destaques) | ✔ | ✔ | — | — | — |
-| Mídia: ver (e abrir o PDF pelo painel, E53), enviar, editar texto alternativo, excluir sem uso | ✔ | ✔ | — | — | — |
-| Benefícios (parceiros) | ✔ | — | — | — | — |
-| Categorias | ✔ | — | — | — | — |
-| Configurações › Site | ✔ | — | — | — | — |
-| Equipe: convidar, editar, nova senha, redefinir duas etapas, desativar | ✔ | — | — | — | — |
-| Atividade: ver e exportar | ✔ | — | — | — | — |
-| Visão geral e notificações do painel | ✔ | ✔ | ◐ só notificações | — | — |
-| Serviços: criar, alterar nome, ícone, limite e responsáveis, abrir no site | ✔ | — | — | — | — |
-| Serviços: alterar duração, horários e local | ✔ | — | ◐ só os seus | — | — |
-| Bloquear horário | ✔ | — | ◐ só os seus | — | — |
-| Agenda: ver grade e nomes | ✔ | — | ✔ todos os serviços | — | — |
-| Agenda: abrir detalhe, presença, cancelar, remarcar, balcão, exceção | ✔ | — | ◐ só os seus | — | — |
-| Histórico do associado no detalhe | ✔ tudo | — | ◐ só os seus serviços | — | — |
-| Relatórios e exportação | ✔ todos | — | ◐ só os seus | — | — |
-| Área do associado: os próprios dados, agendamentos (para si e dependentes), notificações | — | — | — | ✔ | — |
-| Filiar-se (WhatsApp) | — | — | — | — | ✔ |
+| Recurso / ação | ADM | ADM_COM | ADM_ATD | COM | ATD | ASS | VIS |
+|---|---|---|---|---|---|---|---|
+| Ver o site público | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Notícia: criar, editar, publicar, agendar, ocultar, arquivar, restaurar (de qualquer autor) | ✔ | ✔ | — | ✔ | — | — | — |
+| Notícia: excluir rascunho nunca publicado | ✔ | ✔ | — | ◐ só o autor | — | — | — |
+| Fixar notícia; ver e restaurar versões | ✔ | ✔ | — | ✔ | — | — | — |
+| Edital, acordo e convenção: criar, publicar, substituir, arquivar | ✔ | ✔ | — | — | — | — | — |
+| Edital, acordo e convenção: ver e baixar no painel | ✔ | ✔ | — | ✔ | — | — | — |
+| Comunicados | ✔ | ✔ | — | ✔ | — | — | — |
+| Rádio Chofer (episódios e programa ao vivo) | ✔ | ✔ | — | ✔ | — | — | — |
+| Página inicial (destaques) | ✔ | ✔ | — | ✔ | — | — | — |
+| Mídia: ver (e abrir o PDF pelo painel, E53), enviar, editar texto alternativo, excluir sem uso | ✔ | ✔ | — | ✔ | — | — | — |
+| Benefícios (parceiros) | ✔ | ✔ | — | — | — | — | — |
+| Categorias | ✔ | ✔ | — | — | — | — | — |
+| Configurações › Site | ✔ | ✔ | — | — | — | — | — |
+| Equipe: convidar, editar, nova senha, redefinir duas etapas, desativar | ✔ | — | — | — | — | — | — |
+| Atividade: ver | ✔ | ✔ | — | — | — | — | — |
+| Atividade: exportar | ✔ | — | — | — | — | — | — |
+| Visão geral e notificações do painel | ✔ | ✔ | ◐ só notificações | ✔ | ◐ só notificações | — | — |
+| Serviços: criar, alterar nome, ícone, limite e responsáveis, abrir no site | ✔ | — | — | — | — | — | — |
+| Serviços: alterar duração, horários e local | ✔ | — | — | — | ◐ só os seus | — | — |
+| Bloquear horário | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
+| Agenda: ver grade e nomes | ✔ | — | ✔ todos os serviços | — | ✔ todos os serviços | — | — |
+| Agenda: abrir detalhe, presença, cancelar, remarcar, balcão, exceção | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
+| Histórico do associado no detalhe | ✔ tudo | — | ✔ tudo | — | ◐ só os seus serviços | — | — |
+| Relatórios e exportação | ✔ todos | — | ✔ todos | — | ◐ só os seus | — | — |
+| Área do associado: os próprios dados, agendamentos (para si e dependentes), notificações | — | — | — | — | — | ✔ | — |
+| Filiar-se (WhatsApp) | — | — | — | — | — | — | ✔ |
 
 ---
 

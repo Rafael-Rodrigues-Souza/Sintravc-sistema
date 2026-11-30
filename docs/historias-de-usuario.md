@@ -28,6 +28,8 @@ Cada história segue o formato **Como** <perfil>, **quero** <ação>, **para** <
 | Associado | Sócio ativo (ex.: José Carlos da Silva, matrícula 012345) que usa a Área do associado. |
 | Comunicação | Equipe que publica conteúdo (ex.: Carlos Ribeiro). |
 | Administrador geral | Gestão completa do sistema (ex.: Mariana Souza). |
+| ADM Comunicação | Administra a Comunicação: o que ela faz, mais editais e acordos, Benefícios, Configurações do site e Categorias; vê a Atividade (E65). |
+| ADM Atendimento | Administra o Atendimento, em geral a recepção: agenda, bloqueios, exceções e relatórios de todos os serviços, sem editar serviços (E65). |
 | Atendimento | Responsável por serviços (ex.: Ana Lima nos Salões; Paulo Mendes no Jurídico e Exames). |
 | Sistema | Ações automáticas, sem pessoa. |
 

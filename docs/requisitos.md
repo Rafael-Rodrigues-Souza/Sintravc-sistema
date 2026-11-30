@@ -24,6 +24,8 @@ Este documento lista o que o sistema deve fazer (requisitos funcionais, **RF** )
 | VIS | Visitante |
 | ASS | Associado |
 | ADM | Administrador geral |
+| ADM_COM | ADM Comunicação (E65) |
+| ADM_ATD | ADM Atendimento (E65) |
 | COM | Comunicação |
 | ATD | Atendimento |
 | SIS | Sistema (ação automática, sem pessoa) |

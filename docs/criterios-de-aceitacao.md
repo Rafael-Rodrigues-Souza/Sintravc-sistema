@@ -525,7 +525,7 @@ Como Administrador geral, quero convidar pessoas e definir perfis e serviços, p
 
 **Quando** abro “Convidar pessoa” ou “Editar acesso”
 
-**Então** não aparecem o perfil Atendimento nem o campo “Serviços sob responsabilidade”
+**Então** não aparecem os perfis Atendimento e ADM Atendimento nem o campo “Serviços sob responsabilidade”; aparecem Administrador geral, ADM Comunicação e Comunicação (E65)
 
 ### US30 · Atualizar os dados do site num lugar só
 
