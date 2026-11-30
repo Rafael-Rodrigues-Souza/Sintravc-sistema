@@ -139,6 +139,7 @@ export async function salvarParceiro(
       logoMidiaId: dados.logoMidiaId,
       categoriaId: dados.categoriaId,
       descontoPct: dados.descontoPct,
+      descontoNaoDivulgado: dados.descontoNaoDivulgado,
       comoUsar: dados.comoUsar,
       publico: dados.publico,
       comecaEm: dados.comecaEm,
@@ -280,6 +281,7 @@ export type ParceiroDoPainel = {
   categoriaId: string | null;
   categoriaNome: string | null;
   descontoPct: number | null;
+  descontoNaoDivulgado: boolean;
   comoUsar: string | null;
   publico: Publico;
   comecaEm: Date | null;
@@ -316,6 +318,7 @@ export async function listarParceiros(deps: Deps): Promise<ParceiroDoPainel[]> {
     categoriaId: p.categoriaId,
     categoriaNome: l.categoriaNome,
     descontoPct: p.descontoPct,
+    descontoNaoDivulgado: p.descontoNaoDivulgado,
     comoUsar: p.comoUsar,
     publico: p.publico,
     comecaEm: p.comecaEm,

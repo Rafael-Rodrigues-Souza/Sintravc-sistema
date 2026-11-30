@@ -109,9 +109,9 @@ export function textoDoPrazo(dias: number): string {
 
 // --- Textos ---------------------------------------------------------------------------------
 
-/** “20% de desconto”, o selo do cartão. */
-export function textoDoDesconto(pct: number): string {
-  return `${pct}% de desconto`;
+/** O selo do cartão: “20% de desconto”, ou “Desconto para associados” sem o valor divulgado (E64). */
+export function textoDoDesconto(pct: number | null): string {
+  return pct === null ? "Desconto para associados" : `${pct}% de desconto`;
 }
 
 /** Endereço que é site: vira link (só http e https, nunca outro esquema). */
@@ -171,6 +171,8 @@ export type CamposParceiro = {
   logoMidiaId: string;
   categoriaId: string;
   desconto: string;
+  /** “Não divulgar o valor”: a empresa não deixa mostrar o percentual (E64). */
+  descontoNaoDivulgado: boolean;
   comoUsar: string;
   publico: string;
   comecaEm: string;
@@ -184,6 +186,7 @@ export type DadosParceiro = {
   logoMidiaId: string | null;
   categoriaId: string | null;
   descontoPct: number | null;
+  descontoNaoDivulgado: boolean;
   comoUsar: string | null;
   publico: Publico;
   comecaEm: Date | null;
@@ -200,7 +203,8 @@ const erro = (campo: CampoDoParceiro, mensagem: string): Conferencia => ({ ok: f
 
 /**
  * Confere os campos (a mesma função na tela, antes de mandar, e no servidor). O rascunho pede só o
- * nome; publicar pede também o logo, a categoria e o desconto, e o “Válido até” não pode ter passado.
+ * nome; publicar pede também o logo, a categoria e o desconto (o percentual, ou “Não divulgar o
+ * valor”), e o “Válido até” não pode ter passado.
  */
 export function conferirCampos(c: CamposParceiro, modo: ModoDeSalvar, limites: LimitesDoParceiro, agora: Date): Conferencia {
   const publicar = modo === "publicar";
@@ -220,9 +224,12 @@ export function conferirCampos(c: CamposParceiro, modo: ModoDeSalvar, limites: L
   const categoriaId = vazioParaNull(c.categoriaId);
   if (publicar && !categoriaId) return erro("categoria", "Escolha a categoria.");
 
+  const descontoNaoDivulgado = c.descontoNaoDivulgado;
   let descontoPct: number | null = null;
   const desconto = c.desconto.trim().replace(/\s*%$/, "");
-  if (desconto) {
+  if (descontoNaoDivulgado) {
+    descontoPct = null;
+  } else if (desconto) {
     descontoPct = Number(desconto);
     if (!/^\d{1,3}$/.test(desconto) || descontoPct > 100) return erro("desconto", "Use um número inteiro de 0 a 100.");
   } else if (publicar) {
@@ -261,6 +268,6 @@ export function conferirCampos(c: CamposParceiro, modo: ModoDeSalvar, limites: L
 
   return {
     ok: true,
-    dados: { nome, descricao, logoMidiaId, categoriaId, descontoPct, comoUsar, publico, comecaEm, venceEm, enderecoOuSite },
+    dados: { nome, descricao, logoMidiaId, categoriaId, descontoPct, descontoNaoDivulgado, comoUsar, publico, comecaEm, venceEm, enderecoOuSite },
   };
 }

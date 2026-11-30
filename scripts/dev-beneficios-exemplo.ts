@@ -34,7 +34,8 @@ const CATEGORIAS = [
 const PARCEIROS: {
   nome: string;
   categoria: (typeof CATEGORIAS)[number]["nome"];
-  desconto: number;
+  /** null = “Não divulgar o valor” (E64). */
+  desconto: number | null;
   descricao: string;
   comoUsar: string;
   publico: Publico;
@@ -64,7 +65,7 @@ const PARCEIROS: {
   {
     nome: "Escola de Idiomas (exemplo)",
     categoria: "Educação",
-    desconto: 25,
+    desconto: null,
     descricao: "Desconto na mensalidade dos cursos.",
     comoUsar: "Informe na matrícula que é associado.",
     publico: "associado_dependentes",
@@ -211,6 +212,7 @@ async function main() {
               logoMidiaId: "",
               categoriaId: "",
               desconto: "",
+              descontoNaoDivulgado: false,
               comoUsar: "",
               publico: p.publico,
               comecaEm: "",
@@ -231,6 +233,7 @@ async function main() {
         logoMidiaId,
         categoriaId: categorias.get(p.categoria)!,
         descontoPct: p.desconto,
+        descontoNaoDivulgado: p.desconto === null,
         comoUsar: p.comoUsar,
         publico: p.publico,
         enderecoOuSite: null,

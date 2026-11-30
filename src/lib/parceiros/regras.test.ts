@@ -25,6 +25,7 @@ const campos = (mudar: Partial<CamposParceiro> = {}): CamposParceiro => ({
   logoMidiaId: "0190a000-0000-7000-8000-000000000001",
   categoriaId: "0190a000-0000-7000-8000-000000000002",
   desconto: "20",
+  descontoNaoDivulgado: false,
   comoUsar: "",
   publico: "associado",
   comecaEm: "",
@@ -110,6 +111,20 @@ describe("conferirCampos", () => {
     expect(conferirCampos(campos({ logoMidiaId: "" }), "publicar", LIMITES, AGORA)).toMatchObject({ ok: false, campo: "logo" });
     expect(conferirCampos(campos({ categoriaId: "" }), "publicar", LIMITES, AGORA)).toMatchObject({ ok: false, campo: "categoria" });
     expect(conferirCampos(campos({ desconto: "" }), "publicar", LIMITES, AGORA)).toMatchObject({ ok: false, campo: "desconto" });
+  });
+
+  it("“Não divulgar o valor”: publica sem percentual e o desconto fica vazio (E64)", () => {
+    const r = conferirCampos(campos({ desconto: "", descontoNaoDivulgado: true }), "publicar", LIMITES, AGORA);
+    expect(r).toMatchObject({ ok: true, dados: { descontoPct: null, descontoNaoDivulgado: true } });
+    const comValor = conferirCampos(campos({ desconto: "15", descontoNaoDivulgado: true }), "publicar", LIMITES, AGORA);
+    expect(comValor).toMatchObject({ ok: true, dados: { descontoPct: null, descontoNaoDivulgado: true } });
+  });
+
+  it("com a opção desligada, o percentual continua obrigatório para publicar", () => {
+    const r = conferirCampos(campos({ desconto: "", descontoNaoDivulgado: false }), "publicar", LIMITES, AGORA);
+    expect(r).toMatchObject({ ok: false, campo: "desconto" });
+    const ok = conferirCampos(campos({ desconto: "20" }), "publicar", LIMITES, AGORA);
+    expect(ok).toMatchObject({ ok: true, dados: { descontoPct: 20, descontoNaoDivulgado: false } });
   });
 
   it("o desconto é inteiro de 0 a 100, com ou sem o %", () => {

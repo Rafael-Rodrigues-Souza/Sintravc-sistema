@@ -26,6 +26,7 @@ const esquemaCampos = z.object({
   logoMidiaId: idOuVazio,
   categoriaId: idOuVazio,
   desconto: texto(10),
+  descontoNaoDivulgado: z.boolean(),
   comoUsar: texto(5000),
   publico: texto(40),
   comecaEm: texto(10),

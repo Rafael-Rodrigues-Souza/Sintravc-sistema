@@ -8,6 +8,7 @@ import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { useTelaGrande } from "@/components/painel/use-tela-grande";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,7 @@ const camposVazios = (): CamposParceiro => ({
   logoMidiaId: "",
   categoriaId: "",
   desconto: "",
+  descontoNaoDivulgado: false,
   comoUsar: "",
   publico: "associado",
   comecaEm: "",
@@ -300,7 +302,8 @@ function Corpo({
               id="parceiro-desconto"
               inputMode="numeric"
               className="pr-9"
-              value={campos.desconto}
+              value={campos.descontoNaoDivulgado ? "" : campos.desconto}
+              disabled={campos.descontoNaoDivulgado}
               aria-invalid={erroNo("desconto") ? true : undefined}
               aria-describedby="parceiro-desconto-ajuda"
               onChange={(e) => mudar({ desconto: e.target.value.replace(/\D/g, "").slice(0, 3) })}
@@ -309,7 +312,19 @@ function Corpo({
               %
             </span>
           </div>
-          {ajuda("desconto", "Use 0 a 100.")}
+          {ajuda(
+            "desconto",
+            campos.descontoNaoDivulgado ? "O site mostra “Desconto para associados”, sem o valor." : "Use 0 a 100.",
+          )}
+          {/* A empresa que não deixa divulgar o valor (E64): o rótulo inteiro é a área de toque. */}
+          <label htmlFor="parceiro-desconto-nao-divulgado" className="flex min-h-11 cursor-pointer items-center gap-2.5 texto-pequeno text-texto-primario">
+            <Checkbox
+              id="parceiro-desconto-nao-divulgado"
+              checked={campos.descontoNaoDivulgado}
+              onCheckedChange={(v) => mudar({ descontoNaoDivulgado: v === true })}
+            />
+            Não divulgar o valor
+          </label>
         </div>
       </div>
 

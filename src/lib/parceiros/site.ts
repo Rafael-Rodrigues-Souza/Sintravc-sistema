@@ -7,20 +7,22 @@ import { categoria, midia, parceiro } from "@/lib/db/schema";
 import { lerEnvArmazenamento } from "@/lib/env";
 
 import { filtroNoSite } from "./comum";
-import { linkDoSite, NOME_DO_PUBLICO, situacaoDo, validoAteEmTexto, type Publico } from "./regras";
+import { linkDoSite, NOME_DO_PUBLICO, situacaoDo, textoDoDesconto, type Publico } from "./regras";
 
-/** O parceiro como o cartão do site mostra (CA-US07.1). Só o que está no site agora (E64). */
+/**
+ * O parceiro como o cartão do site mostra (CA-US07.1). Só o que está no site agora (E64). A data de
+ * validade não vai ao site: só o painel e a T06 usam (E64).
+ */
 export type ParceiroDoSite = {
   id: string;
   nome: string;
   descricao: string | null;
   logoUrl: string | null;
   categoriaNome: string | null;
-  descontoPct: number;
+  /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto para associados”. */
+  desconto: string;
   comoUsar: string | null;
   publico: string;
-  /** "31/12/2026", ou null sem prazo. */
-  validoAte: string | null;
   enderecoOuSite: string | null;
   /** O endereço é um site (http ou https): vira link. */
   site: string | null;
@@ -42,7 +44,6 @@ function selecionar() {
       descontoPct: parceiro.descontoPct,
       comoUsar: parceiro.comoUsar,
       publico: parceiro.publico,
-      venceEm: parceiro.venceEm,
       enderecoOuSite: parceiro.enderecoOuSite,
     })
     .from(parceiro)
@@ -60,10 +61,9 @@ function paraOSite(l: Linha): ParceiroDoSite {
     descricao: l.descricao,
     logoUrl: l.logoChave ? urlPublica(l.logoChave, env) : null,
     categoriaNome: l.categoriaNome,
-    descontoPct: l.descontoPct ?? 0,
+    desconto: textoDoDesconto(l.descontoPct),
     comoUsar: l.comoUsar,
     publico: NOME_DO_PUBLICO[l.publico as Publico],
-    validoAte: l.venceEm ? validoAteEmTexto(l.venceEm) : null,
     enderecoOuSite: l.enderecoOuSite,
     site: linkDoSite(l.enderecoOuSite),
   };

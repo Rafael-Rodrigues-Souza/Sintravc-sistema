@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { adicionarChamadaPelaTela, esperarSalvo, limparHome } from "./pagina-inicial";
-import { CATEGORIA, diaDaqui, limparBeneficios, OUTRA_CATEGORIA, parceiroNoBanco, prepararBeneficios } from "./parceiros";
+import { CATEGORIA, diaDaqui, diaNaTela, limparBeneficios, OUTRA_CATEGORIA, parceiroNoBanco, prepararBeneficios } from "./parceiros";
 import { consultar } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
@@ -21,7 +21,7 @@ test.beforeEach(prepararBeneficios);
 test.afterAll(limparBeneficios);
 
 test("CA-US07.1 · cada parceiro no site mostra logo, desconto e regras de uso; só os que estão no ar", async ({ page }) => {
-  const noAr = await parceiroNoBanco({ nome: "Farmácia do Site", desconto: 25, validoAte: diaDaqui(60) });
+  const noAr = await parceiroNoBanco({ nome: "Farmácia do Site", desconto: 25, validoAte: diaDaqui(60), comoUsar: "Apresente o passe físico no caixa." });
   await parceiroNoBanco({ nome: "Agendado Futuro", estado: "agendado", comecaEm: diaDaqui(3) });
   await parceiroNoBanco({ nome: "Rascunho Escondido", estado: "rascunho" });
   await parceiroNoBanco({ nome: "Vencido Ontem", validoAte: diaDaqui(-1) });
@@ -38,6 +38,10 @@ test("CA-US07.1 · cada parceiro no site mostra logo, desconto e regras de uso; 
   await expect(cartao).toContainText("25% de desconto");
   await expect(cartao).toContainText(`${CATEGORIA} · Associado`);
   await expect(cartao).toContainText("Como usar");
+  await expect(cartao).toContainText("Apresente o passe físico no caixa.");
+  // A data de validade fica só no painel (E64).
+  await expect(page.getByTestId("parceiros-do-site")).not.toContainText("Válido até");
+  await expect(cartao).not.toContainText(diaNaTela(diaDaqui(60)));
   // O vencido sai pelo relógio, mesmo com o estado ainda Publicado (a T06 não rodou).
   await expect(page.getByText("Vencido Ontem")).toHaveCount(0);
   await expect(page.getByText("Agendado Futuro")).toHaveCount(0);

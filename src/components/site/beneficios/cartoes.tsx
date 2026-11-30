@@ -86,7 +86,7 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
           )}
         </span>
         <span className="rounded-full bg-destaque-amarelo px-3 py-1 text-right texto-etiqueta text-destaque-amarelo-texto uppercase">
-          {parceiro.descontoPct}% de desconto
+          {parceiro.desconto}
         </span>
       </div>
       <div className="flex flex-col gap-1">
@@ -115,17 +115,12 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
           )}
         </p>
       ) : null}
-      {parceiro.comoUsar || parceiro.validoAte ? (
+      {parceiro.comoUsar ? (
         <div className="mt-auto flex gap-2.5 border-t border-borda-padrao pt-4">
           <CircleCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-destaque-azul" />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="texto-etiqueta text-texto-terciario uppercase">{t.comoUsar}</p>
-            {parceiro.comoUsar ? <p className="texto-pequeno break-words text-texto-primario">{parceiro.comoUsar}</p> : null}
-            {parceiro.validoAte ? (
-              <p className="texto-pequeno text-texto-secundario">
-                {t.validoAte} {parceiro.validoAte}
-              </p>
-            ) : null}
+            <p className="texto-pequeno break-words text-texto-primario">{parceiro.comoUsar}</p>
           </div>
         </div>
       ) : null}

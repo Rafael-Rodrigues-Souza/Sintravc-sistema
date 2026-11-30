@@ -467,7 +467,6 @@ export const BENEFICIOS_PAGINA = {
     categoriaRotulo: "Categoria",
     todasAsCategorias: "Todas as categorias",
     comoUsar: "Como usar",
-    validoAte: "Válido até",
     semParceirosTitulo: "Nenhum parceiro no momento",
     semParceirosTexto: "Quando o sindicato fechar uma parceria, ela aparece aqui.",
     semParceirosNaCategoria: "Nenhum parceiro nesta categoria.",

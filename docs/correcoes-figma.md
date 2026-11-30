@@ -166,6 +166,8 @@ Pelas decisões da entrevista. As demais seguem o padrão do E23.
 | E64 | Sindicato · Benefícios (59:1455 / 59:2002) · carteirinha | Cartão sem aviso. | Legenda visível “Imagem ilustrativa. O documento válido continua sendo o passe físico.” (RN40, CA-US07.2). | RN40 | ☐ |
 | E64 | Sindicato · Benefícios (59:1455 / 59:2002) · topo | “… tudo com a carteirinha do SINTRAVC.” | Sem citar a carteirinha (RN40): “Os serviços do sindicato e os descontos em empresas parceiras para quem é associado.” | RN40 | ☐ |
 | E64 | Sindicato · Benefícios (59:1455 / 59:2002) · serviços | Selos “Gratuito” e textos com “Agende pela Área do associado”; cartão com foto “Cuidar de quem move a cidade”. | Só o selo “Indisponível” na Marcação de exames (RN22): gratuidade e regras são do sindicato (D5, D10). Sem “Área do associado” na Fase 1 (E01). Sem o cartão com foto até o sindicato mandar a foto. | E01, RN22, E64 | ☐ |
+| E64 | Benefícios · Novo parceiro (167:18087) · desconto | Só o campo do percentual (0–100 %). | Acrescentar a caixa “Não divulgar o valor” embaixo do desconto: com ela marcada, o campo fica desligado e vazio. Na lista do painel (167:17772), o desconto aparece como “Não divulgado”. | E64 | ☐ |
+| E64 | Sindicato · Benefícios (59:1455 / 59:2002) · cartão do parceiro | Selo sempre com o percentual. | Com “Não divulgar o valor”, o selo é “Desconto para associados”. O cartão não mostra a data de validade, que fica só no painel. | E64 | ☐ |
 | E64 | Página inicial (166:16879) · janela da Chamada | Destino só Filie-se ou Benefícios. | Destinos também “Um serviço do sindicato” e “Um parceiro”, com a lista para escolher e o aviso quando o parceiro saiu do site. | E64 | ☐ |
 
 Não afetam regras e não precisam de correção no Figma:

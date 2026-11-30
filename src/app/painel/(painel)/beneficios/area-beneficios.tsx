@@ -23,6 +23,7 @@ export type ParceiroNaTela = {
   categoriaNome: string | null;
   publicoNome: string;
   descontoPct: number | null;
+  descontoNaoDivulgado: boolean;
   logoUrl: string | null;
   /** "31/12/2026", o último dia de validade. */
   validoAte: string | null;
@@ -157,7 +158,7 @@ export function AreaBeneficios({
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="texto-titulo-card-grande text-texto-primario">Benefícios</h1>
           <p className="hidden max-w-[720px] texto-corpo text-texto-secundario lg:block">
-            Empresas parceiras que aparecem na página Benefícios do site, com logo e percentual de desconto.
+            Empresas parceiras que aparecem na página Benefícios do site, com logo e desconto.
           </p>
         </div>
         <Button onClick={novo} aria-label="Novo parceiro" className="shrink-0 rounded-full">
@@ -285,7 +286,7 @@ export function AreaBeneficios({
                       </div>
                     </td>
                     <td className="px-3 py-4">
-                      <Desconto pct={item.descontoPct} />
+                      <Desconto item={item} />
                     </td>
                     <td className="px-3 py-4 texto-pequeno text-texto-primario">
                       <Validade item={item} />
@@ -310,7 +311,7 @@ export function AreaBeneficios({
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Selo situacao={item.situacao} />
-                    <Desconto pct={item.descontoPct} />
+                    <Desconto item={item} />
                     <span className="texto-pequeno text-texto-secundario">
                       <Validade item={item} rotulo />
                     </span>
@@ -398,7 +399,9 @@ function Identificacao({ item }: { item: ParceiroNaTela }) {
   );
 }
 
-function Desconto({ pct }: { pct: number | null }) {
+function Desconto({ item }: { item: Pick<ParceiroNaTela, "descontoPct" | "descontoNaoDivulgado"> }) {
+  const pct = item.descontoPct;
+  if (item.descontoNaoDivulgado) return <span className="texto-pequeno text-texto-secundario">Não divulgado</span>;
   if (pct === null) return <span className="texto-pequeno text-texto-terciario">Sem desconto</span>;
   return (
     <span className="inline-flex rounded-full bg-status-sucesso-fundo px-2.5 py-1 texto-etiqueta whitespace-nowrap text-status-sucesso-texto uppercase">

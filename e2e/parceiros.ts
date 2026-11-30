@@ -49,6 +49,7 @@ export async function parceiroNoBanco({
   validoAte,
   comecaEm,
   categoria = CATEGORIA,
+  comoUsar = null,
 }: {
   nome: string;
   estado?: "rascunho" | "agendado" | "publicado" | "arquivado";
@@ -56,6 +57,7 @@ export async function parceiroNoBanco({
   validoAte?: string;
   comecaEm?: string;
   categoria?: string;
+  comoUsar?: string | null;
 }) {
   const logo = await sharp({ create: { width: 200, height: 200, channels: 3, background: "#0b6e4f" } }).png().toBuffer();
   const [midia] = await consultar((sql) => sql<{ id: string }[]>`
@@ -64,8 +66,8 @@ export async function parceiroNoBanco({
             (select id from pessoa_equipe order by criado_em limit 1))
     returning id`);
   const [linha] = await consultar((sql) => sql<{ id: string }[]>`
-    insert into parceiro (nome, logo_midia_id, categoria_id, desconto_pct, publico, comeca_em, vence_em, estado, ja_publicado, criado_por, atualizado_por)
-    values (${nome}, ${midia!.id}, (select id from categoria where nome = ${categoria}), ${desconto}, 'associado',
+    insert into parceiro (nome, logo_midia_id, categoria_id, desconto_pct, como_usar, publico, comeca_em, vence_em, estado, ja_publicado, criado_por, atualizado_por)
+    values (${nome}, ${midia!.id}, (select id from categoria where nome = ${categoria}), ${desconto}, ${comoUsar}, 'associado',
             ${comecaEm ? `${comecaEm}T00:00:00-03:00` : null}, ${validoAte ? `${somarDias(validoAte, 1)}T00:00:00-03:00` : null},
             ${estado}, ${estado !== "rascunho"},
             (select id from pessoa_equipe order by criado_em limit 1), (select id from pessoa_equipe order by criado_em limit 1))
@@ -88,10 +90,10 @@ export async function enviarLogoPelaTela(page: Page, nome: string, { toque = fal
   return arquivo;
 }
 
-/** “Novo parceiro” pela tela: logo, nome, categoria, desconto e o resto do que vier. */
+/** “Novo parceiro” pela tela: logo, nome, categoria, desconto (ou “Não divulgar o valor”) e o resto do que vier. */
 export async function cadastrarParceiroPelaTela(
   page: Page,
-  dados: { nome: string; desconto: string; descricao?: string; comoUsar?: string; comecaEm?: string; validoAte?: string; dependentes?: boolean },
+  dados: { nome: string; desconto: string | "não divulgar"; descricao?: string; comoUsar?: string; comecaEm?: string; validoAte?: string; dependentes?: boolean },
   { toque = false, botao = "Publicar parceiro" }: { toque?: boolean; botao?: string } = {},
 ) {
   await apertar(page.getByRole("button", { name: "Novo parceiro" }).first(), toque);
@@ -101,7 +103,12 @@ export async function cadastrarParceiroPelaTela(
   await formulario.getByLabel("Nome da empresa *").fill(dados.nome);
   if (dados.descricao) await formulario.getByLabel("Descrição curta").fill(dados.descricao);
   await formulario.getByLabel("Categoria *").selectOption({ label: CATEGORIA });
-  await formulario.getByLabel("Desconto *").fill(dados.desconto);
+  if (dados.desconto === "não divulgar") {
+    await apertar(formulario.getByRole("checkbox", { name: "Não divulgar o valor" }), toque);
+    await expect(formulario.getByLabel("Desconto *")).toBeDisabled();
+  } else {
+    await formulario.getByLabel("Desconto *").fill(dados.desconto);
+  }
   if (dados.comoUsar) await formulario.getByLabel("Como usar").fill(dados.comoUsar);
   if (dados.dependentes) await apertar(formulario.getByRole("radio", { name: "Associado e dependentes" }), toque);
   if (dados.comecaEm) await formulario.getByLabel("Começa em (opcional)").fill(dados.comecaEm);

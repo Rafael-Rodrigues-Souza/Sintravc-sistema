@@ -16,6 +16,8 @@ export const publicoParceiro = pgEnum("publico_parceiro", ["associado", "associa
  * - O site segue o relógio: mostra o agendado ou publicado com `comeca_em ≤ agora < vence_em`.
  *   A T06 só acerta o `estado` (agendado → publicado; vencido → arquivado) e grava a Atividade.
  * - Logo, categoria e desconto podem faltar só no rascunho (a regra de publicar é do servidor).
+ * - `desconto_nao_divulgado`: a empresa não deixa divulgar o valor. O percentual fica vazio e o site
+ *   mostra “Desconto para associados” (E64).
  * - O logo fica preso pelo MidiaUso (`dono_tipo = 'parceiro'`).
  * - `ja_publicado`: esteve no site alguma vez; daí em diante não se exclui, só se arquiva (E07).
  */
@@ -28,6 +30,7 @@ export const parceiro = pgTable(
     logoMidiaId: uuid().references(() => midia.id, { onDelete: "restrict" }),
     categoriaId: uuid().references(() => categoria.id, { onDelete: "set null" }),
     descontoPct: integer(),
+    descontoNaoDivulgado: boolean().notNull().default(false),
     comoUsar: text(),
     publico: publicoParceiro().notNull().default("associado"),
     comecaEm: dataHora(),
@@ -52,7 +55,8 @@ export const parceiro = pgTable(
     check("parceiro_vence_depois_de_comecar", sql`${t.comecaEm} IS NULL OR ${t.venceEm} IS NULL OR ${t.venceEm} > ${t.comecaEm}`),
     check(
       "parceiro_completo_fora_do_rascunho",
-      sql`${t.estado} = 'rascunho' OR (${t.logoMidiaId} IS NOT NULL AND ${t.descontoPct} IS NOT NULL)`,
+      sql`${t.estado} = 'rascunho' OR (${t.logoMidiaId} IS NOT NULL AND (${t.descontoPct} IS NOT NULL OR ${t.descontoNaoDivulgado}))`,
     ),
+    check("parceiro_desconto_nao_divulgado_sem_valor", sql`NOT ${t.descontoNaoDivulgado} OR ${t.descontoPct} IS NULL`),
   ],
 );

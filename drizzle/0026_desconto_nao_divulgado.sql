@@ -1,0 +1,4 @@
+ALTER TABLE "parceiro" DROP CONSTRAINT "parceiro_completo_fora_do_rascunho";--> statement-breakpoint
+ALTER TABLE "parceiro" ADD COLUMN "desconto_nao_divulgado" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "parceiro" ADD CONSTRAINT "parceiro_desconto_nao_divulgado_sem_valor" CHECK (NOT "parceiro"."desconto_nao_divulgado" OR "parceiro"."desconto_pct" IS NULL);--> statement-breakpoint
+ALTER TABLE "parceiro" ADD CONSTRAINT "parceiro_completo_fora_do_rascunho" CHECK ("parceiro"."estado" = 'rascunho' OR ("parceiro"."logo_midia_id" IS NOT NULL AND ("parceiro"."desconto_pct" IS NOT NULL OR "parceiro"."desconto_nao_divulgado")));

@@ -87,6 +87,7 @@ async function campos(quemId: string, mais: Partial<CamposParceiro> = {}): Promi
     logoMidiaId: await novoLogo(quemId),
     categoriaId: await novaCategoria(),
     desconto: "20",
+    descontoNaoDivulgado: false,
     comoUsar: "Apresente o passe físico no caixa.",
     publico: "associado_dependentes",
     comecaEm: "",
@@ -347,7 +348,7 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     const slug = slugDaCategoria(nomeDaCategoria);
     const { itens, categorias } = await parceirosDoSite(slug, AGORA);
     expect(itens.map((p) => p.id)).toEqual([noSite.id]);
-    expect(itens[0]).toMatchObject({ descontoPct: 20, publico: "Associado e dependentes", site: "https://exemplo.com.br/" });
+    expect(itens[0]).toMatchObject({ desconto: "20% de desconto", publico: "Associado e dependentes", site: "https://exemplo.com.br/" });
     expect(itens[0]?.logoUrl).toMatch(/^https?:\/\//);
     expect(categorias.find((c) => c.slug === slug)?.total).toBe(1);
 
@@ -359,8 +360,25 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     // Categoria que não existe: lista vazia.
     expect((await parceirosDoSite("nao-existe", AGORA)).itens).toEqual([]);
 
+    // A data de validade não vai ao site (E64): só o painel e a T06 usam.
+    expect(itens[0]).not.toHaveProperty("validoAte");
+
     // Por ids (a Chamada da Home): só os que estão no site.
     const porIds = await parceirosNoSitePorIds([noSite.id, agendado.id, rascunho.id], AGORA);
     expect([...porIds.keys()]).toEqual([noSite.id]);
+  });
+
+  it("desconto não divulgado: publica sem percentual e o site mostra “Desconto para associados” (E64)", async () => {
+    const quem = await adm();
+    const { id } = await salvar(await campos(quem.id, { desconto: "", descontoNaoDivulgado: true }), "publicar");
+    expect(await linha(id)).toMatchObject({ estado: "publicado", descontoPct: null, descontoNaoDivulgado: true });
+
+    const porIds = await parceirosNoSitePorIds([id], AGORA);
+    expect(porIds.get(id)).toMatchObject({ desconto: "Desconto para associados" });
+
+    // Desligar a opção sem informar o percentual não publica.
+    await expect(salvar({ ...(await campos(quem.id)), desconto: "", descontoNaoDivulgado: false }, "publicar", AGORA, id)).rejects.toMatchObject({
+      campo: "desconto",
+    });
   });
 });
