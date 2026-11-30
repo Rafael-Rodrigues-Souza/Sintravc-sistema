@@ -5,8 +5,10 @@ import { executarViradaDoComunicado } from "@/lib/comunicados/tarefa";
 import { executarDesafixar } from "@/lib/conteudos/desafixar";
 import { executarEntradaDoEpisodio } from "@/lib/episodios/tarefa";
 import { executarViradaDoDestaque } from "@/lib/pagina-inicial/tarefa";
+import { executarViradaDoParceiro, varrerParceiros } from "@/lib/parceiros/tarefa";
 import { executarPublicacaoAgendada, registrarFalhaDaPublicacao } from "@/lib/conteudos/publicar-agendado";
 import { motivoDaFalha } from "@/lib/conteudos/motivo-da-falha";
+import { FUSO } from "@/lib/datas";
 import type { Transacao } from "@/lib/db";
 import type { Enviar } from "@/lib/email";
 import { lerParametro } from "@/lib/parametros";
@@ -16,6 +18,8 @@ import {
   FILA_DESAFIXAR,
   FILA_DESTAQUE,
   FILA_EPISODIO,
+  FILA_PARCEIRO,
+  FILA_PARCEIROS_DIARIO,
   FILA_PUBLICAR_AGENDADO,
   FILA_PUBLICAR_AGENDADO_FALHOU,
   type Fila,
@@ -23,6 +27,7 @@ import {
   type PedidoDesafixar,
   type PedidoDestaque,
   type PedidoEpisodio,
+  type PedidoParceiro,
   type PedidoPublicacao,
 } from "./fila";
 
@@ -113,6 +118,14 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
           db: bancoDaTransacao(tx),
         });
       },
+      async agendarParceiro(tx, { parceiroId, virada, para }) {
+        const pedido: PedidoParceiro = { parceiroId, virada, para: para.toISOString() };
+        await boss.send(FILA_PARCEIRO, pedido, {
+          startAfter: para,
+          singletonKey: `${parceiroId}:${virada}:${pedido.para}`,
+          db: bancoDaTransacao(tx),
+        });
+      },
   };
   try {
     await boss.start();
@@ -136,6 +149,8 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
       await boss.offWork(FILA_DESAFIXAR, { wait: true });
       await boss.offWork(FILA_EPISODIO, { wait: true });
       await boss.offWork(FILA_DESTAQUE, { wait: true });
+      await boss.offWork(FILA_PARCEIRO, { wait: true });
+      await boss.offWork(FILA_PARCEIROS_DIARIO, { wait: true });
     },
     async parar() {
       await boss.stop({ graceful: true, timeout: ESPERA_AO_DESLIGAR_MS });
@@ -143,7 +158,7 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
   };
 }
 
-/** Cria as filas da T01, da T02, da T03, da T04 e da T05 e começa a pegar as tarefas. */
+/** Cria as filas da T01 à T06 e começa a pegar as tarefas. */
 async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fila) {
   const tentativas = opcoes.tentativas ?? (await lerParametro("tarefas.tentativas"));
   const intervalo = opcoes.intervaloSegundos ?? (await lerParametro("tarefas.intervalo_segundos"));
@@ -188,6 +203,18 @@ async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fi
   await garantirFila(boss, FILA_DESTAQUE, { policy: "short", retryLimit: tentativas, retryDelay: intervalo });
   await boss.work<PedidoDestaque>(FILA_DESTAQUE, busca, async ([job]) => {
     if (job) await executarViradaDoDestaque(job.data);
+  });
+  // T06: o site já segue o relógio (E64); aqui só o estado do parceiro e a Atividade.
+  await garantirFila(boss, FILA_PARCEIRO, { policy: "short", retryLimit: tentativas, retryDelay: intervalo });
+  await boss.work<PedidoParceiro>(FILA_PARCEIRO, busca, async ([job]) => {
+    if (job) await executarViradaDoParceiro(job.data);
+  });
+  // T06, varredura diária às 00h05 da Bahia (E64): a rede de segurança dos pedidos acima. Se o
+  // servidor estava fora do ar na hora, roda uma vez quando voltar. `schedule` grava ou atualiza.
+  await garantirFila(boss, FILA_PARCEIROS_DIARIO, { retryLimit: tentativas, retryDelay: intervalo });
+  await boss.schedule(FILA_PARCEIROS_DIARIO, "5 0 * * *", null, { tz: FUSO, missed: "once" });
+  await boss.work(FILA_PARCEIROS_DIARIO, busca, async ([job]) => {
+    if (job) await varrerParceiros();
   });
   // Rede de segurança: a tarefa que nem chegou a terminar (servidor caiu no meio, tempo esgotado).
   await boss.work<PedidoPublicacao>(FILA_PUBLICAR_AGENDADO_FALHOU, busca, async ([job]) => {

@@ -91,7 +91,7 @@ async function main() {
       entraEm: null,
       saiEm: null,
       fraseChamada: frase,
-      chamada: { fotoMidiaId: foto.id, fotoAlt: foto.alt, textoApoio: apoio, botaoTexto: null, destino },
+      chamada: { fotoMidiaId: foto.id, fotoAlt: foto.alt, textoApoio: apoio, botaoTexto: null, destino, alvo: null },
     });
   }
   const maximo = await lerParametro("home.carrossel_maximo");

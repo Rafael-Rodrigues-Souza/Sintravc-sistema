@@ -116,7 +116,13 @@ export async function ordemNaHome(page: Page) {
  */
 export async function adicionarChamadaPelaTela(
   page: Page,
-  { frase, apoio, alt, destino }: { frase: string; apoio: string; alt: string; destino?: "Benefícios" },
+  {
+    frase,
+    apoio,
+    alt,
+    destino,
+    alvo,
+  }: { frase: string; apoio: string; alt: string; destino?: "Benefícios" | "Um serviço do sindicato" | "Um parceiro"; alvo?: string },
   { toque = false } = {},
 ) {
   await apertar(page.getByRole("button", { name: "Adicionar destaque" }), toque);
@@ -134,6 +140,8 @@ export async function adicionarChamadaPelaTela(
   await janela.getByLabel("Frase", { exact: true }).fill(frase);
   await janela.getByLabel("Texto de apoio").fill(apoio);
   if (destino) await apertar(janela.getByText(destino, { exact: true }), toque);
+  // O serviço ou o parceiro do destino (E64), escolhido no seletor.
+  if (alvo) await janela.getByLabel(destino === "Um parceiro" ? "Parceiro" : "Serviço do sindicato", { exact: true }).selectOption({ label: alvo });
   await apertar(janela.getByRole("button", { name: "Pôr no carrossel" }), toque);
   await expect(janela).toBeHidden();
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { LINKS } from "@/components/site/navegacao";
+import { BENEFICIOS_PAGINA } from "@/conteudo/site";
 
 /**
  * Regras puras da Página inicial (E62, E63): estado de um item pelas datas, o que o site mostra a
@@ -10,22 +11,72 @@ import { LINKS } from "@/components/site/navegacao";
 
 export type TipoDoItem = "noticia" | "episodio" | "programa" | "chamada";
 
-/** Para onde vai o botão da Chamada (E63): lista fechada. A #19 acrescenta o benefício ou parceiro. */
-export const DESTINOS_DA_CHAMADA = ["filie_se", "beneficios"] as const;
+/**
+ * Para onde vai o botão da Chamada (E63): lista fechada. O serviço do sindicato e o parceiro (E64)
+ * levam ao cartão dele na página Benefícios; o `alvo` diz qual (o slug do serviço ou o id do parceiro).
+ */
+export const DESTINOS_DA_CHAMADA = ["filie_se", "beneficios", "servico", "parceiro"] as const;
 export type DestinoDaChamada = (typeof DESTINOS_DA_CHAMADA)[number];
+
+/** Os serviços do sindicato que a Chamada pode escolher (texto fixo da página Benefícios, E64). */
+export const SERVICOS_DA_CHAMADA = BENEFICIOS_PAGINA.servicos.itens.map((s) => ({ slug: s.slug, nome: s.nome }));
+
+/** O que o endereço do botão precisa saber: o WhatsApp da filiação, o alvo e os parceiros no site agora. */
+export type ContextoDoDestino = { linkFiliacao: string; alvo: string | null; parceirosNoSite: ReadonlySet<string> };
+
+/** O tipo do alvo do destino (E64): um serviço do sindicato, um parceiro, ou nenhum. */
+export type TipoDeAlvo = "servico" | "parceiro" | null;
 
 /**
  * Tudo de cada destino num lugar só (E63): o nome na janela do painel, o nome curto no rótulo da
- * lista (“Chamada · Filie-se”), o texto padrão do botão (a Comunicação pode trocar) e o endereço. O
- * Filie-se vai ao mesmo WhatsApp da filiação do “Filiar-se” do topo, em outra aba.
+ * lista (“Chamada · Filie-se”), o texto padrão do botão (a Comunicação pode trocar), o endereço e o
+ * tipo do alvo (E64). O Filie-se vai ao mesmo WhatsApp da filiação do “Filiar-se” do topo, em outra aba.
  */
 export const DESTINOS: Record<
   DestinoDaChamada,
-  { nome: string; nomeCurto: string; botaoPadrao: string; externo: boolean; endereco: (contexto: { linkFiliacao: string }) => string }
+  { nome: string; nomeCurto: string; botaoPadrao: string; externo: boolean; alvo: TipoDeAlvo; endereco: (contexto: ContextoDoDestino) => string }
 > = {
-  filie_se: { nome: "Filie-se (WhatsApp da filiação)", nomeCurto: "Filie-se", botaoPadrao: "Filie-se", externo: true, endereco: ({ linkFiliacao }) => linkFiliacao },
-  beneficios: { nome: "Benefícios", nomeCurto: "Benefícios", botaoPadrao: "Ver benefícios", externo: false, endereco: () => LINKS.beneficios.href },
+  filie_se: {
+    nome: "Filie-se (WhatsApp da filiação)",
+    nomeCurto: "Filie-se",
+    botaoPadrao: "Filie-se",
+    externo: true,
+    alvo: null,
+    endereco: ({ linkFiliacao }) => linkFiliacao,
+  },
+  beneficios: { nome: "Benefícios", nomeCurto: "Benefícios", botaoPadrao: "Ver benefícios", externo: false, alvo: null, endereco: () => LINKS.beneficios.href },
+  servico: {
+    nome: "Um serviço do sindicato",
+    nomeCurto: "Serviço",
+    botaoPadrao: "Ver benefício",
+    externo: false,
+    alvo: "servico",
+    endereco: ({ alvo }) => `${LINKS.beneficios.href}#servico-${alvo}`,
+  },
+  // O parceiro que saiu do site (venceu ou foi arquivado): o slide continua e o botão leva à página inteira.
+  parceiro: {
+    nome: "Um parceiro",
+    nomeCurto: "Parceiro",
+    botaoPadrao: "Ver parceiro",
+    externo: false,
+    alvo: "parceiro",
+    endereco: ({ alvo, parceirosNoSite }) => (alvo && parceirosNoSite.has(alvo) ? `${LINKS.beneficios.href}#parceiro-${alvo}` : LINKS.beneficios.href),
+  },
 };
+
+/** O destino aponta para um item da página Benefícios (e precisa do `alvo`). */
+export const destinoComAlvo = (destino: DestinoDaChamada): destino is Exclude<TipoDeAlvo, null> => DESTINOS[destino].alvo !== null;
+
+/** O alvo de uma Chamada nas colunas do banco: `servico_slug` ou `parceiro_id` (E64). */
+export function colunasDoAlvo(chamada: Pick<DadosDaChamada, "destino" | "alvo"> | null | undefined) {
+  const tipo = chamada ? DESTINOS[chamada.destino].alvo : null;
+  return { servicoSlug: tipo === "servico" ? chamada!.alvo : null, parceiroId: tipo === "parceiro" ? chamada!.alvo : null };
+}
+
+/** Os parceiros que estas Chamadas apontam, sem repetir (E64). */
+export function idsDosParceiros(chamadas: (Pick<DadosDaChamada, "destino" | "alvo"> | null | undefined)[]): string[] {
+  return [...new Set(chamadas.flatMap((c) => colunasDoAlvo(c).parceiroId ?? []))];
+}
 
 /** Os campos próprios da Chamada (E63). A frase fica em `fraseChamada`, como nos outros itens. */
 export type DadosDaChamada = {
@@ -35,6 +86,8 @@ export type DadosDaChamada = {
   /** Vazio: o padrão do destino (`BOTAO_PADRAO`). */
   botaoTexto: string | null;
   destino: DestinoDaChamada;
+  /** O slug do serviço (destino `servico`) ou o id do parceiro (destino `parceiro`); nos outros, null. */
+  alvo: string | null;
 };
 
 export function textoDoBotao(chamada: Pick<DadosDaChamada, "botaoTexto" | "destino">): string {
@@ -70,6 +123,12 @@ export function erroDaChamada(c: ChamadaParaConferir, limites: LimitesDaChamada)
     return { campo: "botaoTexto", mensagem: `O texto do botão tem até ${limites.chamadaBotaoMaximo} caracteres.` };
   }
   if (!DESTINOS_DA_CHAMADA.includes(c.destino)) return { campo: "destino", mensagem: "Escolha para onde vai o botão." };
+  const tipoDeAlvo = DESTINOS[c.destino].alvo;
+  if (tipoDeAlvo === "servico" && !SERVICOS_DA_CHAMADA.some((s) => s.slug === c.alvo)) {
+    return { campo: "alvo", mensagem: "Escolha o serviço do sindicato." };
+  }
+  if (tipoDeAlvo === "parceiro" && !c.alvo) return { campo: "alvo", mensagem: "Escolha o parceiro." };
+  if (tipoDeAlvo === null && c.alvo) return { campo: "alvo", mensagem: "Escolha para onde vai o botão." };
   return null;
 }
 
@@ -135,7 +194,7 @@ const mesmaData = (a: Date | null, b: Date | null) => (a?.getTime() ?? null) ===
 const mesmaChamada = (a: DadosDaChamada | null, b: DadosDaChamada | null) =>
   a === null || b === null
     ? a === b
-    : a.fotoMidiaId === b.fotoMidiaId && a.fotoAlt === b.fotoAlt && a.textoApoio === b.textoApoio && a.botaoTexto === b.botaoTexto && a.destino === b.destino;
+    : a.fotoMidiaId === b.fotoMidiaId && a.fotoAlt === b.fotoAlt && a.textoApoio === b.textoApoio && a.botaoTexto === b.botaoTexto && a.destino === b.destino && a.alvo === b.alvo;
 
 function mesmoItem(a: ItemDoCarrossel | undefined, b: ItemDoCarrossel | undefined): boolean {
   if (!a || !b) return a === b;
@@ -264,6 +323,11 @@ export const esquemaDadosDaHome = z.object({
             textoApoio: textoLimpo.transform((v) => v ?? ""),
             botaoTexto: textoLimpo,
             destino: z.enum(DESTINOS_DA_CHAMADA),
+            alvo: z
+              .string()
+              .max(80)
+              .nullish()
+              .transform((v) => v?.trim() || null),
           })
           .nullish()
           .transform((v) => v ?? null),

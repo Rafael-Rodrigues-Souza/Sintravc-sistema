@@ -245,10 +245,10 @@ Os campos vêm dos rótulos e dados de exemplo das telas. Onde a tela não diz s
 - “Publicar alterações”: as alterações ficam pendentes até publicar. Por isso há uma versão de rascunho da Home. **[INFERÊNCIA]**
 
 **Parceiro (benefício)** **[FATO]** (167:18087)
-- Campos: logo* (PNG ou SVG até 2 MB), nome*, categoria*, desconto* (0–100 %), como usar, quem pode usar* (associado ou associado e dependentes), válido até (vazio = sem prazo) e endereço ou site.
+- Campos: logo* (PNG ou SVG até 2 MB; **no código, PNG, JPG ou WebP**, porque a Mídia não aceita SVG, E39 e E64), nome*, categoria*, desconto* (0–100 %), como usar, quem pode usar* (associado ou associado e dependentes), válido até (vazio = sem prazo) e endereço ou site.
 - Também: estado (Rascunho, Agendado, Publicado). Para o Agendado, ver o item C10.
 
-**Serviço do sindicato em Benefícios** (Jurídico, Salões, Exames, Passe Livre): é texto fixo da página ou vem do cadastro de Serviço de agendamento? **[NÃO CONFIRMADO]**
+**Serviço do sindicato em Benefícios** (Jurídico, Salões, Exames, Passe Livre): é texto fixo da página ou vem do cadastro de Serviço de agendamento? **Resolvido no E64:** texto fixo em `src/conteudo/site.ts`.
 
 **Categoria** **[FATO]** (117:3453)
 - Campos: nome*, onde aparece* (Notícias e/ou Documentos), cor da etiqueta, ordem e contagem de conteúdos.
@@ -478,7 +478,7 @@ Não são contradições, mas precisam entrar no spec ou ser descartadas. **[FAT
 | R4 | Notificações do associado ficam guardadas por 90 dias. | 186:14259 |
 | R5 | Comunicado com até 140 caracteres. | 165:16711 |
 | R6 | Limites do editor: manchete com 110, linha fina com 200 e resumo do documento com 400. | 112:1091, 114:1972 |
-| R7 | Mídia: até 10 MB por arquivo. Logo de parceiro: PNG ou SVG até 2 MB. | 116:2727, 167:18087 |
+| R7 | Mídia: até 10 MB por arquivo. Logo de parceiro: PNG ou SVG até 2 MB (sem SVG: a Mídia não aceita, E39 e E64; vale PNG, JPG ou WebP). | 116:2727, 167:18087 |
 | R8 | Carrossel com até 5 destaques e entrada e saída agendadas; lista “Em destaque” com 3 posições, automática ou escolhida (a lista saiu no E63, #75). | 166:16879 |
 | R9 | “Fixar no topo de Notícias até <data>”. | 115:2324 |
 | R10 | “Mais lidas da semana”, o que exige contar visualizações. | 80:629 |

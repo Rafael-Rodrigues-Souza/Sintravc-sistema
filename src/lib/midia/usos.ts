@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import { rotuloDaNoticia } from "@/lib/conteudos/dados";
 import { rotuloDoDocumento, type TipoDocumento } from "@/lib/documentos/dados";
 import { banco, type Transacao } from "@/lib/db";
-import { conteudo, destaqueHome, midiaUso } from "@/lib/db/schema";
+import { conteudo, destaqueHome, midiaUso, parceiro } from "@/lib/db/schema";
 
 import type { UsoDaMidia } from "./erros";
 
@@ -44,6 +44,11 @@ const DESCRITORES: Record<string, (ids: string[], tx: Transacao | ReturnType<typ
       return new Map(
         linhas.flatMap((l) => (l.id ? [[l.id, { rotulo: `Página inicial · Chamada “${l.frase ?? ""}”`, href: "/painel/pagina-inicial" }] as const] : [])),
       );
+    },
+    // O logo de um parceiro de benefícios (E64): o link abre o parceiro na área Benefícios.
+    parceiro: async (ids, tx) => {
+      const linhas = await tx.select({ id: parceiro.id, nome: parceiro.nome }).from(parceiro).where(inArray(parceiro.id, ids));
+      return new Map(linhas.map((l) => [l.id, { rotulo: `Parceiro · ${l.nome}`, href: `/painel/beneficios?parceiro=${l.id}` }]));
     },
   };
 

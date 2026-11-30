@@ -169,6 +169,27 @@
       "when": 1795783537413,
       "tag": "0023_chamada_na_home",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795800742021,
+      "tag": "0024_beneficios",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795806396134,
+      "tag": "0025_chamada_para_beneficio",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796040956463,
+      "tag": "0026_desconto_nao_divulgado",
+      "breakpoints": true
     }
   ]
 }

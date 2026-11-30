@@ -14,7 +14,17 @@ import { HOME_PAGINA } from "@/conteudo/site";
 import { bahiaEmCampos, bahiaParaUtc } from "@/lib/datas";
 import type { OpcaoDeDestaque } from "@/lib/pagina-inicial/itens";
 import { Alerta } from "@/components/ui/alerta";
-import { DESTINOS, DESTINOS_DA_CHAMADA, erroDaChamada, type DadosDaChamada, type DestinoDaChamada, type LimitesDaHome } from "@/lib/pagina-inicial/regras";
+import {
+  DESTINOS,
+  DESTINOS_DA_CHAMADA,
+  destinoComAlvo,
+  erroDaChamada,
+  SERVICOS_DA_CHAMADA,
+  type DadosDaChamada,
+  type DestinoDaChamada,
+  type LimitesDaHome,
+} from "@/lib/pagina-inicial/regras";
+import type { ParceiroDaChamada } from "@/lib/parceiros/site";
 import { cn } from "@/lib/utils";
 
 import { SeletorDeMidia } from "../conteudos/noticia/seletor-midia";
@@ -74,7 +84,7 @@ const limpar = (v: string) => v.trim().replace(/\s+/g, " ");
 const CHIP =
   "alvo-toque flex cursor-pointer items-center gap-2 rounded-full border border-borda-padrao px-4 py-2 texto-navegacao has-[:checked]:border-destaque-marinho-fixo has-[:checked]:bg-destaque-marinho-fixo has-[:checked]:text-texto-invertido has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring dark:has-[:checked]:border-destaque-amarelo dark:has-[:checked]:bg-destaque-amarelo dark:has-[:checked]:text-destaque-marinho-fixo";
 
-type Campo = "item" | "entraEm" | "saiEm" | "fraseChamada" | "foto" | "fotoAlt" | "textoApoio" | "botaoTexto" | "destino";
+type Campo = "item" | "entraEm" | "saiEm" | "fraseChamada" | "foto" | "fotoAlt" | "textoApoio" | "botaoTexto" | "destino" | "alvo";
 
 /**
  * A janela do carrossel (E62, E63): “Adicionar destaque” (Notícia, Rádio Chofer — sempre o último
@@ -90,6 +100,7 @@ export function JanelaDestaque({
   noCarrossel,
   limites,
   limitesDaMidia,
+  parceiros,
 }: {
   pedido: PedidoDaJanela | null;
   aoFechar: () => void;
@@ -98,6 +109,7 @@ export function JanelaDestaque({
   noCarrossel: Set<string>;
   limites: LimitesDaHome;
   limitesDaMidia: LimitesDaMidia;
+  parceiros: ParceiroDaChamada[];
 }) {
   return (
     <Dialog open={!!pedido} onOpenChange={(aberta) => !aberta && aoFechar()}>
@@ -111,6 +123,7 @@ export function JanelaDestaque({
             noCarrossel={noCarrossel}
             limites={limites}
             limitesDaMidia={limitesDaMidia}
+            parceiros={parceiros}
           />
         </DialogContent>
       ) : null}
@@ -126,6 +139,7 @@ function Conteudo({
   noCarrossel,
   limites,
   limitesDaMidia,
+  parceiros,
 }: {
   pedido: PedidoDaJanela;
   aoFechar: () => void;
@@ -134,6 +148,7 @@ function Conteudo({
   noCarrossel: Set<string>;
   limites: LimitesDaHome;
   limitesDaMidia: LimitesDaMidia;
+  parceiros: ParceiroDaChamada[];
 }) {
   const editando = pedido.modo === "editar" ? pedido : null;
   const [tipo, setTipo] = React.useState<Tipo>(editando?.tipo ?? "noticia");
@@ -155,6 +170,8 @@ function Conteudo({
   const [fotoAlt, setFotoAlt] = React.useState(editando?.chamada?.fotoAlt ?? "");
   const [apoio, setApoio] = React.useState(editando?.chamada?.textoApoio ?? "");
   const [destino, setDestino] = React.useState<DestinoDaChamada>(editando?.chamada?.destino ?? "filie_se");
+  // O serviço ou o parceiro do destino (E64).
+  const [alvo, setAlvo] = React.useState(editando?.chamada?.alvo ?? "");
   const [botao, setBotao] = React.useState(
     editando?.chamada ? (editando.chamada.botaoTexto ?? DESTINOS[editando.chamada.destino].botaoPadrao) : DESTINOS.filie_se.botaoPadrao,
   );
@@ -197,6 +214,7 @@ function Conteudo({
   /** Trocar o destino troca também o texto do botão, se ele ainda for o padrão do destino anterior. */
   const mudarDestino = (novo: DestinoDaChamada) => {
     if (limpar(botao) === DESTINOS[destino].botaoPadrao || !limpar(botao)) setBotao(DESTINOS[novo].botaoPadrao);
+    if (novo !== destino) setAlvo("");
     setDestino(novo);
   };
 
@@ -215,7 +233,7 @@ function Conteudo({
     if (ehChamada) {
       const botaoLimpo = limpar(botao);
       // Igual ao padrão do destino (ou vazio): guarda vazio, e o site usa o padrão.
-      const campos = { fotoAlt: limpar(fotoAlt), textoApoio: limpar(apoio), botaoTexto: botaoLimpo && botaoLimpo !== DESTINOS[destino].botaoPadrao ? botaoLimpo : null, destino };
+      const campos = { fotoAlt: limpar(fotoAlt), textoApoio: limpar(apoio), botaoTexto: botaoLimpo && botaoLimpo !== DESTINOS[destino].botaoPadrao ? botaoLimpo : null, destino, alvo: destinoComAlvo(destino) ? alvo || null : null };
       // As mesmas regras e mensagens do servidor (regras.ts).
       const problema = erroDaChamada({ frase: fraseLimpa, fotoMidiaId: foto?.id ?? null, ...campos }, limites);
       if (problema) return setErro({ campo: problema.campo as Campo, mensagem: problema.mensagem });
@@ -471,6 +489,10 @@ function Conteudo({
             </fieldset>
           ) : null}
 
+          {ehChamada && destinoComAlvo(destino) ? (
+            <AlvoDaChamada destino={destino} alvo={alvo} aoMudar={setAlvo} parceiros={parceiros} erro={erro?.campo === "alvo" ? erro.mensagem : undefined} />
+          ) : null}
+
           {ehChamada ? (
             <CampoComContador
               id="botao-texto"
@@ -604,6 +626,75 @@ function CampoQuando({ id, rotulo, valor, aoMudar, ajuda, erro }: { id: string; 
       <p id={`${id}-mensagem`} role={erro ? "alert" : undefined} className={cn("texto-pequeno", erro ? "text-status-perigo-texto" : "text-texto-terciario")}>
         {mensagem}
       </p>
+    </div>
+  );
+}
+
+const CLASSE_DO_SELETOR =
+  "h-12 w-full rounded-[14px] border border-borda-forte bg-fundo-superficie px-4 texto-corpo text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destaque-vermelho";
+
+/**
+ * O serviço do sindicato ou o parceiro da Chamada (E64): o botão leva ao cartão dele na página
+ * Benefícios. A lista de parceiros traz os que estão no site; o que já foi escolhido e saiu do site
+ * aparece marcado, com o aviso de que o botão passa a levar à página inteira.
+ */
+function AlvoDaChamada({
+  destino,
+  alvo,
+  aoMudar,
+  parceiros,
+  erro,
+}: {
+  destino: "servico" | "parceiro";
+  alvo: string;
+  aoMudar: (alvo: string) => void;
+  parceiros: ParceiroDaChamada[];
+  erro?: string;
+}) {
+  const ehServico = destino === "servico";
+  const escolhido = ehServico ? null : parceiros.find((p) => p.id === alvo);
+  const foraDoSite = !!escolhido && !escolhido.noSite;
+  const disponiveis = parceiros.filter((p) => p.noSite || p.id === alvo);
+  const ajuda = erro
+    ? erro
+    : ehServico
+      ? "O botão leva ao cartão do serviço na página Benefícios."
+      : disponiveis.length === 0
+        ? "Nenhum parceiro no site agora. Cadastre em Benefícios (só o Administrador geral)."
+        : "Só aparecem os parceiros que estão no site. O botão leva ao cartão dele na página Benefícios.";
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="alvo-da-chamada">{ehServico ? "Serviço do sindicato" : "Parceiro"}</Label>
+      <select
+        id="alvo-da-chamada"
+        value={alvo}
+        disabled={!ehServico && disponiveis.length === 0}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby="alvo-da-chamada-ajuda"
+        onChange={(e) => aoMudar(e.target.value)}
+        className={CLASSE_DO_SELETOR}
+      >
+        <option value="">{ehServico ? "Escolha o serviço" : "Escolha o parceiro"}</option>
+        {ehServico
+          ? SERVICOS_DA_CHAMADA.map((s) => (
+              <option key={s.slug} value={s.slug}>
+                {s.nome}
+              </option>
+            ))
+          : disponiveis.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.noSite ? p.nome : `${p.nome} (fora do site)`}
+              </option>
+            ))}
+      </select>
+      <p id="alvo-da-chamada-ajuda" role={erro ? "alert" : undefined} className={cn("texto-pequeno", erro ? "text-status-perigo-texto" : "text-texto-secundario")}>
+        {ajuda}
+      </p>
+      {foraDoSite ? (
+        <Alerta tipo="aviso" titulo="O parceiro saiu do site">
+          O botão leva à página Benefícios inteira. Escolha outro parceiro ou deixe assim.
+        </Alerta>
+      ) : null}
     </div>
   );
 }

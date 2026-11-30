@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 
 import { StatusDoSalvamento } from "../conteudos/pecas-do-editor";
 import { acaoDescartarHome, acaoPublicarHome, acaoSalvarRascunhoDaHome, acaoTirarDoArAgora } from "./acoes";
+import type { ParceiroDaChamada } from "@/lib/parceiros/site";
+
 import { JanelaDestaque, type PedidoDaJanela, type ResultadoDaJanela } from "./janela-destaque";
 
 type ItemNoNavegador = DadosDaHomeNoNavegador["carrossel"][number];
@@ -63,6 +65,7 @@ export function AreaPaginaInicial({
   ultimoPrograma,
   sugerida,
   limitesDaMidia,
+  parceiros,
 }: {
   pessoaId: string;
   inicial: PainelDaHome;
@@ -73,6 +76,7 @@ export function AreaPaginaInicial({
   sugerida: { opcao: OpcaoDeDestaque | null } | null;
   /** Para enviar a foto da Chamada sem sair da janela. */
   limitesDaMidia: { tamanhoMaximoBytes: number; mensagemDeTamanho: string };
+  parceiros: ParceiroDaChamada[];
 }) {
   const router = useRouter();
   const [painel, setPainel] = React.useState(inicial);
@@ -484,6 +488,7 @@ export function AreaPaginaInicial({
         noCarrossel={new Set(dados.carrossel.map(chaveDoItem))}
         limites={painel.limites}
         limitesDaMidia={limitesDaMidia}
+        parceiros={parceiros}
       />
 
       <AlertDialog open={!!confirmacao} onOpenChange={(aberta) => !aberta && !ocupado && setConfirmacao(null)}>

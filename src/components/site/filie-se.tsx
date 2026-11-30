@@ -8,7 +8,7 @@ import { FILIE_SE } from "@/conteudo/site";
 import { LINKS } from "./navegacao";
 
 /** Seção Filie-se (Figma 54:907 / 54:918; RN03): “Filiar-se pelo WhatsApp” com a mensagem pronta. */
-export function FilieSe({ linkFiliacao }: { linkFiliacao: string }) {
+export function FilieSe({ linkFiliacao, naPaginaDosBeneficios = false }: { linkFiliacao: string; naPaginaDosBeneficios?: boolean }) {
   return (
     <section aria-labelledby="filie-se-titulo" className="conteudo-site pb-16 lg:pb-24 print:hidden">
       <div className="flex flex-col gap-6 rounded-[24px] bg-destaque-amarelo px-6 py-8 text-destaque-amarelo-texto lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:rounded-[32px] lg:px-16 lg:py-14">
@@ -28,6 +28,7 @@ export function FilieSe({ linkFiliacao }: { linkFiliacao: string }) {
               Filiar-se pelo WhatsApp
             </a>
           </Button>
+          {naPaginaDosBeneficios ? null : (
           <Link
             href={LINKS.beneficios.href}
             className="texto-botao alvo-toque inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-marinho-fixo"
@@ -35,6 +36,7 @@ export function FilieSe({ linkFiliacao }: { linkFiliacao: string }) {
             Conhecer os benefícios
             <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
           </Link>
+          )}
         </div>
       </div>
     </section>

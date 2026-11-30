@@ -39,7 +39,7 @@ const chamada = (n: number, mais: Partial<NonNullable<ItemDoCarrossel["chamada"]
   entraEm: null,
   saiEm: null,
   fraseChamada: frase,
-  chamada: { fotoMidiaId: FOTO, fotoAlt: "Motorista ao volante", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se", ...mais },
+  chamada: { fotoMidiaId: FOTO, fotoAlt: "Motorista ao volante", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se", alvo: null, ...mais },
 });
 const LIMITES = { carrosselMaximo: 5, fraseChamadaMaximo: 90, chamadaFraseMaximo: 70, chamadaApoioMaximo: 160, chamadaBotaoMaximo: 24 };
 
@@ -188,7 +188,7 @@ describe("Chamada (E63, #75)", () => {
       {
         tipo: "chamada",
         frase: "Junto, o rodoviário pesa mais.",
-        chamada: { itemId: ID(1), fotoMidiaId: FOTO, fotoAlt: "Motorista ao volante", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se" },
+        chamada: { itemId: ID(1), fotoMidiaId: FOTO, fotoAlt: "Motorista ao volante", textoApoio: "Faça parte do sindicato.", botaoTexto: null, destino: "filie_se", alvo: null },
       },
       { tipo: "programa", frase: null },
     ]);
@@ -228,18 +228,41 @@ describe("Chamada (E63, #75)", () => {
   });
 
   it("erroDaChamada é a mesma regra da janela e do servidor: sem foto, pede a foto antes de tudo", () => {
-    const sem = { frase: "", fotoMidiaId: null, fotoAlt: "", textoApoio: "", botaoTexto: null, destino: "filie_se" as const };
+    const sem = { frase: "", fotoMidiaId: null, fotoAlt: "", textoApoio: "", botaoTexto: null, destino: "filie_se" as const, alvo: null };
     expect(erroDaChamada(sem, LIMITES)).toEqual({ campo: "foto", mensagem: "Escolha a foto da Chamada." });
     expect(erroDaChamada({ ...sem, fotoMidiaId: FOTO }, LIMITES)?.campo).toBe("fotoAlt");
-    expect(erroDaChamada({ frase: "Frase", fotoMidiaId: FOTO, fotoAlt: "Alt", textoApoio: "Apoio", botaoTexto: null, destino: "beneficios" }, LIMITES)).toBeNull();
+    expect(erroDaChamada({ frase: "Frase", fotoMidiaId: FOTO, fotoAlt: "Alt", textoApoio: "Apoio", botaoTexto: null, destino: "beneficios", alvo: null }, LIMITES)).toBeNull();
   });
 
   it("cada destino tem nome, rótulo curto, botão padrão e endereço num mapa só", () => {
     expect(rotuloDaChamada("filie_se")).toBe("Chamada · Filie-se");
     expect(rotuloDaChamada("beneficios")).toBe("Chamada · Benefícios");
-    expect(DESTINOS.filie_se.endereco({ linkFiliacao: "https://wa.me/5577" })).toBe("https://wa.me/5577");
-    expect(DESTINOS.beneficios.endereco({ linkFiliacao: "x" })).toBe("/sindicato/beneficios");
+    const semAlvo = { alvo: null, parceirosNoSite: new Set<string>() };
+    expect(DESTINOS.filie_se.endereco({ linkFiliacao: "https://wa.me/5577", ...semAlvo })).toBe("https://wa.me/5577");
+    expect(DESTINOS.beneficios.endereco({ linkFiliacao: "x", ...semAlvo })).toBe("/sindicato/beneficios");
     expect([DESTINOS.filie_se.externo, DESTINOS.beneficios.externo]).toEqual([true, false]);
+  });
+
+  it("destino para um serviço do sindicato ou um parceiro (E64): o botão leva ao cartão na página Benefícios", () => {
+    const PARCEIRO = "0190a000-0000-7000-8000-00000000a001";
+    const contexto = { linkFiliacao: "https://wa.me/5577", parceirosNoSite: new Set([PARCEIRO]) };
+    expect(DESTINOS.servico.endereco({ ...contexto, alvo: "juridico" })).toBe("/sindicato/beneficios#servico-juridico");
+    expect(DESTINOS.parceiro.endereco({ ...contexto, alvo: PARCEIRO })).toBe(`/sindicato/beneficios#parceiro-${PARCEIRO}`);
+    // O parceiro saiu do site (venceu ou foi arquivado): o slide continua e o botão leva à página inteira.
+    expect(DESTINOS.parceiro.endereco({ ...contexto, parceirosNoSite: new Set(), alvo: PARCEIRO })).toBe("/sindicato/beneficios");
+    expect(textoDoBotao({ botaoTexto: null, destino: "servico" })).toBe("Ver benefício");
+    expect(textoDoBotao({ botaoTexto: null, destino: "parceiro" })).toBe("Ver parceiro");
+    expect(rotuloDaChamada("parceiro")).toBe("Chamada · Parceiro");
+  });
+
+  it("o serviço é da lista fechada e o parceiro precisa ser escolhido; os outros destinos não levam alvo", () => {
+    const base = { frase: "Frase", fotoMidiaId: FOTO, fotoAlt: "Alt", textoApoio: "Apoio", botaoTexto: null };
+    expect(erroDaChamada({ ...base, destino: "servico", alvo: null }, LIMITES)).toEqual({ campo: "alvo", mensagem: "Escolha o serviço do sindicato." });
+    expect(erroDaChamada({ ...base, destino: "servico", alvo: "inventado" }, LIMITES)?.campo).toBe("alvo");
+    expect(erroDaChamada({ ...base, destino: "servico", alvo: "passe-livre" }, LIMITES)).toBeNull();
+    expect(erroDaChamada({ ...base, destino: "parceiro", alvo: null }, LIMITES)).toEqual({ campo: "alvo", mensagem: "Escolha o parceiro." });
+    expect(erroDaChamada({ ...base, destino: "beneficios", alvo: "juridico" }, LIMITES)?.campo).toBe("alvo");
+    expect(alteracoesNaoPublicadas({ carrossel: [chamada(1, { destino: "servico", alvo: "juridico" })] }, { carrossel: [chamada(1, { destino: "servico", alvo: "exames" })] })).toBe(1);
   });
 
   it("textoDoBotao usa o padrão do destino quando o botão está vazio", () => {
