@@ -42,9 +42,32 @@ export function diasDaSemanaDe(dia: string): string[] {
 }
 
 /**
- * A grade de horários de um dia (E67): as faixas daquele dia da semana, em passos da duração, e o último
- * horário cabe inteiro na faixa. Horário que já começou não aparece, nem dia além da antecedência (RN24).
+ * A grade completa de um dia (E67): as faixas daquele dia da semana, em passos da duração, e o último
+ * horário cabe inteiro na faixa. Mostra também os horários que já passaram (a agenda do dia).
  * As faixas são hora da Bahia; os horários saem em UTC.
+ */
+export function gradeDoDia({ faixas, duracaoMin, dia }: { faixas: readonly FaixaDoDia[]; duracaoMin: number; dia: string }): Horario[] {
+  const semana = diaDaSemana(dia);
+  const saida: Horario[] = [];
+  for (const faixa of faixas.filter((f) => f.diaSemana === semana)) {
+    const fim = minutosDe(faixa.fim);
+    for (let t = minutosDe(faixa.inicio); t + duracaoMin <= fim; t += duracaoMin) {
+      const inicio = bahiaParaUtc(dia, horaDe(t));
+      if (inicio) saida.push({ inicio, fim: new Date(inicio.getTime() + duracaoMin * 60_000) });
+    }
+  }
+  return saida.sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+}
+
+/** Se o dia ainda aceita agendamento: de hoje até a antecedência máxima (RN24). */
+export function diaAceitaAgendamento(dia: string, agora: Date, antecedenciaDias: number): boolean {
+  const hoje = hojeNaBahia(agora);
+  return dia >= hoje && dia <= somarDias(hoje, antecedenciaDias);
+}
+
+/**
+ * Os horários que ainda dá para marcar num dia (E67): a grade do dia, sem o que já começou e sem dia além
+ * da antecedência (RN24). A lotação (RN36) é conferida por quem conta os agendamentos.
  */
 export function horariosDoDia({
   faixas,
@@ -59,19 +82,8 @@ export function horariosDoDia({
   agora: Date;
   antecedenciaDias: number;
 }): Horario[] {
-  const hoje = hojeNaBahia(agora);
-  if (dia < hoje || dia > somarDias(hoje, antecedenciaDias)) return [];
-  const semana = diaDaSemana(dia);
-  const saida: Horario[] = [];
-  for (const faixa of faixas.filter((f) => f.diaSemana === semana)) {
-    const fim = minutosDe(faixa.fim);
-    for (let t = minutosDe(faixa.inicio); t + duracaoMin <= fim; t += duracaoMin) {
-      const inicio = bahiaParaUtc(dia, horaDe(t));
-      if (!inicio || inicio.getTime() <= agora.getTime()) continue;
-      saida.push({ inicio, fim: new Date(inicio.getTime() + duracaoMin * 60_000) });
-    }
-  }
-  return saida.sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+  if (!diaAceitaAgendamento(dia, agora, antecedenciaDias)) return [];
+  return gradeDoDia({ faixas, duracaoMin, dia }).filter((h) => h.inicio.getTime() > agora.getTime());
 }
 
 /** O mês do calendário da Bahia de um atendimento, em UTC: [00h00 do dia 1, 00h00 do dia 1 seguinte) (RN26). */
@@ -81,3 +93,24 @@ export function mesDoAtendimento(inicio: Date): { inicio: Date; fim: Date } {
   const seguinte = mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, "0")}-01`;
   return { inicio: bahiaParaUtc(primeiro, "00:00")!, fim: bahiaParaUtc(seguinte, "00:00")! };
 }
+
+const DIAS_DA_SEMANA = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** "Quarta-feira, 28 de outubro" (Figma 190:25249). */
+export function diaPorExtenso(dia: string): string {
+  const [, mes, d] = dia.split("-").map(Number) as [number, number, number];
+  return `${DIAS_DA_SEMANA[diaDaSemana(dia)]}, ${d} de ${MESES[mes - 1]}`;
+}
+
+/** "Qua, 28/10" (Figma M 191:26309). */
+export function diaCurto(dia: string): string {
+  const [, mes, d] = dia.split("-");
+  return `${DIAS_DA_SEMANA[diaDaSemana(dia)]!.slice(0, 3)}, ${d}/${mes}`;
+}
+
+/** "08:00": a hora de um instante no relógio da Bahia, como na grade do Figma. */
+export const horaDaGrade = (instante: string | Date) => bahiaEmCampos(new Date(instante)).hora;
+
+/** "08h00", para o leitor de tela e as frases. */
+export const horaFalada = (instante: string | Date) => horaDaGrade(instante).replace(":", "h");

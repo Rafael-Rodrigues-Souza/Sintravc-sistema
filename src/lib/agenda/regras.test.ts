@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { horaNaBahia } from "@/lib/datas";
 import { naBahia } from "@/testes/datas";
 
-import { diaDaSemana, diasDaSemanaDe, horariosDoDia, mesDoAtendimento } from "./regras";
+import { diaCurto, diaDaSemana, diaPorExtenso, diasDaSemanaDe, horaDaGrade, horaFalada, horariosDoDia, mesDoAtendimento } from "./regras";
 
 // 2030-03-04 é uma segunda-feira.
 const SEG = "2030-03-04";
@@ -64,5 +64,14 @@ describe("dias", () => {
   it("diasDaSemanaDe: de segunda a domingo, com o dia no meio", () => {
     expect(diasDaSemanaDe("2030-03-06")).toEqual(["2030-03-04", "2030-03-05", "2030-03-06", "2030-03-07", "2030-03-08", "2030-03-09", "2030-03-10"]);
     expect(diasDaSemanaDe("2030-03-10")[0]).toBe("2030-03-04");
+  });
+});
+
+describe("textos de data", () => {
+  it("por extenso, curto e a hora da grade na Bahia", () => {
+    expect(diaPorExtenso("2026-10-28")).toBe("Quarta-feira, 28 de outubro");
+    expect(diaCurto("2026-10-28")).toBe("Qua, 28/10");
+    expect(horaDaGrade("2030-03-04T11:00:00.000Z")).toBe("08:00");
+    expect(horaFalada("2030-03-04T12:30:00.000Z")).toBe("09h30");
   });
 });

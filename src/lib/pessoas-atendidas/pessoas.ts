@@ -159,3 +159,32 @@ export async function buscarPessoas(termo: string, deps: Deps): Promise<PessoaDa
       .map((d) => ({ id: d.id, nome: d.nome, parentesco: d.parentesco ?? "", celular: d.celular })),
   }));
 }
+
+/**
+ * Uma pessoa pelo id, com o titular e os dependentes, para abrir o Novo agendamento já com ela
+ * (`?pessoa=<id>`). Se for dependente, volta o titular e `escolhida` aponta para o dependente.
+ */
+export async function pessoaPorId(id: string, deps: Deps): Promise<{ pessoa: PessoaDaBusca; escolhida: string } | null> {
+  exigir(deps.quem, "ver", RECURSO);
+  const [linha] = await banco().select({ id: pessoaAtendida.id, titularId: pessoaAtendida.titularId }).from(pessoaAtendida).where(eq(pessoaAtendida.id, id));
+  if (!linha) return null;
+  const titularId = linha.titularId ?? linha.id;
+  const [titular] = await banco().select().from(pessoaAtendida).where(eq(pessoaAtendida.id, titularId));
+  if (!titular) return null;
+  const dependentes = await banco()
+    .select()
+    .from(pessoaAtendida)
+    .where(eq(pessoaAtendida.titularId, titularId))
+    .orderBy(asc(pessoaAtendida.nomeBusca), asc(pessoaAtendida.id));
+  return {
+    escolhida: linha.id,
+    pessoa: {
+      id: titular.id,
+      nome: titular.nome,
+      celular: titular.celular,
+      empresa: titular.empresa,
+      matricula: titular.matricula,
+      dependentes: dependentes.map((d) => ({ id: d.id, nome: d.nome, parentesco: d.parentesco ?? "", celular: d.celular })),
+    },
+  };
+}
