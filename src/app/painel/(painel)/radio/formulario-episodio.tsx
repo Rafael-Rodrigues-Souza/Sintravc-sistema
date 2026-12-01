@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 
 import { SeletorDeMidia } from "../conteudos/noticia/seletor-midia";
 import { acaoBuscarVideo, acaoSalvarEpisodio, type EpisodioNoFormulario } from "./acoes";
-import { Interruptor } from "./pecas";
+import { Interruptor } from "@/components/painel/interruptor";
 
 type Limites = { tamanhoMaximoBytes: number; mensagemDeTamanho: string };
 

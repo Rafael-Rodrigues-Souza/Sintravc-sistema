@@ -20,8 +20,8 @@ Stack: `stack.md`, sem mudanças. Hospedagem detalhada no E26.
 
 | Fase | Entra | Não entra |
 |---|---|---|
-| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação e COM (E65).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
-| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Perfis ATD e ADM Atendimento (E65).</li><li>Agendamentos no painel: agenda, balcão, serviços, bloqueios, relatórios, mobile.</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
+| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis, sem agendamento (E66);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
+| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: agenda, balcão, bloqueios, relatórios, mobile (os serviços entram na Fase 1, E66).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
 | **Fora desta versão** | <ul><li>Edição da Diretoria pelo painel (C15).</li><li>Migração de conteúdo do site atual (B1).</li><li>Carteirinha digital (RN40).</li><li>E-mail de avisos para associados (E19).</li><li>Mais de um perfil por pessoa (E09).</li><li>Formulário de filiação (RN03).</li></ul> | — |
 
 ---
@@ -42,7 +42,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Convite** | `id`; `pessoa_id` FK; `token_hash` UQ; `expira_em` (+48 h); `usado_em?`; `criado_por?` FK | Reenviar invalida o anterior (`expira_em` = agora) (RN46). O convite só é gasto (`usado_em`) quando a pessoa conclui o aceite; até lá, reabrir o link recomeça do zero (E37). `criado_por` fica vazio quando o convite nasce pelo `pnpm criar-admin` (E33, E35). |
 | **TokenSenha** | `id`; `sujeito` (equipe ou associado); `sujeito_id`; `token_hash` UQ; `expira_em` (+1 h); `usado_em?` | Uso único (RN48, RN52). Só o link mais novo vale, com um pedido por minuto (`equipe.link_senha_intervalo_segundos`). Não usa o reset do Better Auth (E38). |
 | **Sessao** | gerida pelo Better Auth; `pessoa_id`; `token`; `expira_em`; `ultimo_uso`; `criado_em` | Equipe: 2 h sem uso ou 12 h após o login (E05), conferidos a cada requisição com os valores do `Parametro` (E36). Associado: RN51. |
-| **ResponsavelServico** (Fase 2) | `pessoa_id` FK; `servico_id` FK; PK composta | Só para o perfil ATD (RN19). |
+| **ResponsavelServico** (Fase 1, E66) | `pessoa_id` FK; `servico_id` FK; PK composta | Só para o perfil ATD (RN19). |
 
 ### 2.2 Conteúdo (Fase 1)
 
@@ -73,7 +73,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Parametro** | `chave` PK; `valor` (JSON); `descricao`; `regra` | Valores do `regras-de-negocio.md` §3, criados pela migração e lidos com cache de 60 s (T4, E35). Só o ADM altera, direto no banco. |
 | **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral são do #23; a limpeza de 90 dias, do #25. |
 
-### 2.4 Associado e agendamentos (Fase 2)
+### 2.4 Associado e agendamentos (Fase 2; Servico e ServicoHorario na Fase 1, E66)
 
 | Entidade | Campos | Regras |
 |---|---|---|
@@ -81,8 +81,8 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Dependente** | `id`; `associado_id` FK; `id_api` UQ; `nome`; `parentesco`; `ativo` | Vem da API (RN34). |
 | **ContaAssociado** | `associado_id` PK/FK; `email` UQ; `email_pendente?`; `celular?`; `senha_hash`; `termos_versao`; `termos_aceitos_em`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso` | RN51, RN53. Ao excluir, apaga esta linha e as notificações e cancela os agendamentos futuros (E24). |
 | **AvisoAssociado** + **LeituraAviso** | Aviso: `id`; `tipo`; `titulo`; `texto`; `link?`; `para` (todos ou associado_id); `criado_em`. Leitura: `aviso_id`; `associado_id`; `lida_em` | Os avisos gerais são gravados **uma vez** e a leitura fica por associado (§11, T3). Guardados por 90 dias. |
-| **Servico** | `id`; `nome`; `descricao`; `icone`; `duracao_min`; `capacidade`; `limite_mensal?` (vazio = sem limite); `local`; `aberto_no_site`; `indisponivel` | Só o ADM cria e altera nome, descrição, ícone, limite e responsáveis. O ATD altera duração, horários e local (RN19, RN37). As mudanças valem só para novos agendamentos (R15). |
-| **ServicoHorario** | `servico_id` FK; `dia_semana`; `inicio`; `fim` (várias faixas por dia) | — |
+| **Servico** | `id`; `nome`; `descricao`; `icone`; `duracao_min`; `capacidade`; `limite_mensal?` (vazio = sem limite); `local`; `aberto_no_site` (“Aparece no site”); `indisponivel` | Só o ADM cria e altera nome, descrição, ícone, capacidade, limite, indisponível, responsáveis e “Aparece no site”. O ATD responsável altera duração, horários e local (RN19, RN37). Sem excluir: desligado do site, fica só para a equipe (RN22, E66). As mudanças valem só para novos agendamentos (R15, na Fase 2). A Chamada da Home aponta para o `servico_id` (E66). |
+| **ServicoHorario** | `servico_id` FK; `dia_semana` (0 = domingo); `inicio`; `fim` (várias faixas por dia) | Hora local da Bahia, sem conversão para UTC; faixas do mesmo dia não se sobrepõem (E66). |
 | **Bloqueio** + **BloqueioServico** | `id`; `de`; `ate`; `dia_inteiro`; `faixa_inicio?`; `faixa_fim?`; `motivo` (visível ao associado); `criado_por` · N:N com Servico | Cancela e avisa quem já tinha horário (RN35). |
 | **Agendamento** | `id`; `servico_id` FK; `associado_id` FK; `dependente_id?` FK; `inicio`; `fim`; `estado` (confirmado, concluido, faltou, cancelado, pendente_registro); `origem` (site, balcao); `criado_por?` FK; `excecao_limite`; `motivo_excecao?`; `cancelado_por_tipo?` (associado, equipe, bloqueio, sistema); `motivo_cancelamento?`; `mensagem_associado?`; `presenca_por?`; `presenca_em?`; `consulta_api_em`; `reconferir` | Capacidade e limite são conferidos **na mesma transação**, com lock por (serviço, início) (RNF05). |
 | **Remarcacao** | `agendamento_id` FK; `inicio_anterior`; `por_tipo`; `por_id?`; `motivo?` | Remarcar não conta novo uso (RN26). |
@@ -212,6 +212,7 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Atividade: ver | ✔ | ✔ | — | — | — | — | — |
 | Atividade: exportar | ✔ | — | — | — | — | — | — |
 | Visão geral e notificações do painel | ✔ | ✔ | ◐ só notificações | ✔ | ◐ só notificações | — | — |
+| Serviços: ver a lista (o ATD e o ADM Atendimento em “Somente consulta” no que não alteram, E66) | ✔ | — | ✔ | — | ✔ | — | — |
 | Serviços: criar, alterar nome, ícone, limite e responsáveis, abrir no site | ✔ | — | — | — | — | — | — |
 | Serviços: alterar duração, horários e local | ✔ | — | — | — | ◐ só os seus | — | — |
 | Bloquear horário | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
@@ -248,6 +249,7 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - Conteúdos: lista, Comunicação, menu Criar, edição rápida, calendário;
   - Editor: notícia, documento, confirmar, pré-visualizar, histórico de versões (N14), conflito de versões (N4);
   - Comunicados (e mobile), Rádio Chofer, Página inicial, Benefícios, Mídia.
+- **Painel · atendimento:** Serviços e horários (ATD, ADM), editar e novo, e a versão mobile (E66). Os bloqueios ficam na Fase 2.
 - **Painel · administração:**
   - Atividade;
   - Equipe e perfis: convidar, editar, menu de ações, redefinir duas etapas, desativar (N5);
@@ -273,9 +275,9 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
 - **Painel · agendamentos:**
   - Agenda do dia (ATD, todos os serviços, outro responsável, ADM, pendente);
   - detalhe, cancelar, remarcar, balcão e exceção;
-  - Serviços e horários (ATD, ADM), editar, novo, bloquear;
+  - bloquear horário (os Serviços e horários entram na Fase 1, E66);
   - Relatórios (ADM, ATD) e exportar;
-  - mobile: agenda, relatórios, serviços.
+  - mobile: agenda e relatórios.
 - **E-mails do associado** (N12, N15).
 
 **Estados não desenhados** seguem o padrão do E23:

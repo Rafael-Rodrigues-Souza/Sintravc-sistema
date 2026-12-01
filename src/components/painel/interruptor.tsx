@@ -4,14 +4,16 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Interruptor (Figma 166:17373 e 166:17629): botão com role="switch", como o do editor de documento. */
+/** Interruptor do painel (Figma 166:17373 e 166:17629): botão com role="switch", usado no Rádio Chofer e em Serviços. */
 export function Interruptor({
+  id,
   ligado,
   rotuloId,
   descricaoId,
   aoMudar,
   desativado,
 }: {
+  id?: string;
   ligado: boolean;
   rotuloId: string;
   descricaoId?: string;
@@ -20,6 +22,7 @@ export function Interruptor({
 }) {
   return (
     <button
+      id={id}
       type="button"
       role="switch"
       aria-checked={ligado}

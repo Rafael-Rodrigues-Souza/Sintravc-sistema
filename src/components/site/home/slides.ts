@@ -27,7 +27,7 @@ export function slidesNaTela(
   slides: SlideDaHome[],
   programa: ProgramaAoVivo,
   agora: Date,
-  chamadas: { fotos: Record<string, string>; linkFiliacao: string; parceirosNoSite: ReadonlySet<string> },
+  chamadas: { fotos: Record<string, string>; linkFiliacao: string; parceirosNoSite: ReadonlySet<string>; servicosNoSite: ReadonlySet<string> },
 ): SlideNaTela[] {
   const t = HOME_PAGINA;
   return slides.map((s) => {

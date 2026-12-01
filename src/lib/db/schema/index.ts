@@ -11,3 +11,4 @@ export * from "./comunicado";
 export * from "./episodio";
 export * from "./pagina-inicial";
 export * from "./parceiro";
+export * from "./servico";

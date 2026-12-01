@@ -210,8 +210,8 @@ Agenda do dia, presença, balcão, serviços e horários, bloqueios, relatórios
 | RF58 | Cancelar e remarcar agendamento pelo painel, com motivo obrigatório e aviso ao associado. | ADM, ATD | 2 | RN28 |
 | RF59 | Agendar para associado no balcão: buscar por nome, CPF ou matrícula, escolher associado ou dependente e horário. | ADM, ATD | 2 | RN33 |
 | RF60 | Permitir exceção ao limite no balcão, com motivo obrigatório. | ADM, ATD | 2 | RN33 |
-| RF61 | Serviços e horários: listar serviços com duração, capacidade, limite e situação; editar serviço (Atendimento: duração, dias/horários e local). | ADM, ATD | 2 | RN19, RN22, RN36 |
-| RF62 | Novo serviço (Administrador geral): nome, descrição, ícone, responsáveis, duração, atendimentos ao mesmo tempo, limite por associado, dias e horários, local e “Abrir no site agora”. | ADM | 2 | RN19, RN22, RN26 |
+| RF61 | Serviços e horários: listar serviços com duração, capacidade, limite e situação; editar serviço (Atendimento: duração, dias/horários e local). | ADM, ATD | 1 (E66) | RN19, RN22, RN36 |
+| RF62 | Novo serviço (Administrador geral): nome, descrição, ícone, responsáveis, duração, atendimentos ao mesmo tempo, limite por associado, dias e horários, local e “Abrir no site agora”. | ADM | 1 (E66) | RN19, RN22, RN26 |
 | RF63 | Bloquear horários e feriados por serviço ou para todos, cancelando e avisando quem já tinha horário. | ADM, ATD | 2 | RN35 |
 | RF64 | Marcar como “Pendente de registro” os atendimentos sem presença ao fim do dia e alertar o responsável. | SIS | 2 | RN30 |
 | RF65 | Relatórios por Dia, Mês, Ano ou período personalizado e por serviço: realizados, associados únicos, faltas, cancelados, gráfico por dia, tabela por serviço com comparecimento e lista de presença. | ADM, ATD | 2 | RN38 |

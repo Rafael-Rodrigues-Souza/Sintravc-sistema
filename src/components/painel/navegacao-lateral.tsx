@@ -25,7 +25,7 @@ export const ICONES: Record<string, string> = {
   Users: "/painel/menu-pessoas.svg",
   SlidersVertical: "/painel/menu-ajustes.svg",
   Calendar: "/painel/menu-calendario.svg",
-  Briefcase: "/painel/menu-documento.svg",
+  Briefcase: "/painel/menu-maleta.svg",
   ChartColumn: "/painel/menu-documento.svg",
 };
 

@@ -19,7 +19,7 @@ import { DIAS_DA_SEMANA, NOME_CURTO_DO_DIA, NOME_DO_DIA, textoDoHorario } from "
 import { cn } from "@/lib/utils";
 
 import { acaoGravarPrograma } from "./acoes";
-import { Interruptor } from "./pecas";
+import { Interruptor } from "@/components/painel/interruptor";
 
 /** "https://www.youtube.com/@sintravc" → "youtube.com/@sintravc", como no Figma. */
 function canalCurto(canal: string) {

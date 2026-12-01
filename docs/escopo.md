@@ -29,6 +29,7 @@ Desenvolver e colocar no ar a versão 2.0 do sistema do SINTRAVC — site públi
 - **M09 Painel: Rádio Chofer:** Episódios por link do YouTube e programa ao vivo.
 - **M10 Painel: página inicial:** Carrossel e destaques da Home.
 - **M11 Painel: benefícios:** Parceiros, logo e desconto.
+- **M16 (parte) Painel: serviços do sindicato:** Cadastro de serviços, horários e responsáveis, que alimenta Sindicato › Benefícios e a Chamada da Home, sem agendamento (E66).
 - **M12 Painel: mídia:** Biblioteca de imagens e arquivos, conversão HEIC e texto alternativo.
 - **M13 Painel: atividade (auditoria):** Linha do tempo imutável de ações, com filtros.
 - **M14 Painel: equipe e perfis:** Convites, perfis, matriz de permissões e responsáveis por serviço.
@@ -42,7 +43,7 @@ A fase 1 não depende da API do sindicato: não há login do associado e o cabe�
 - **M17 Integração com a API do sindicato:** Consulta de filiação, dados cadastrais e dependentes no login, no primeiro acesso, ao agendar e na verificação diária; sem resposta, vale a última consulta de até 24 h (E01, E22).
 - **M03 Área do associado:** Início, Notificações e Meus dados (contato, senha e LGPD).
 - **M04 Agendamentos do associado:** Novo agendamento em 3 etapas, para si ou dependente, cancelar e remarcar.
-- **M16 Painel: agendamentos:** Agenda do dia, presença, balcão, serviços e horários, bloqueios, relatórios e versão mobile.
+- **M16 Painel: agendamentos:** Agenda do dia, presença, balcão, bloqueios, relatórios e versão mobile (os serviços e horários entram na Fase 1, E66).
 - **Tarefas automáticas da fase 2:** lembretes, pendências de presença, suspensão por faltas e cancelamento por filiação não ativa.
 
 ### 2.3 Em todas as fases
@@ -105,7 +106,7 @@ A fase 1 não depende da API do sindicato: não há login do associado e o cabe�
 | História, marcos, diretoria (nomes, cargos e fotos) | Sindicato | Fase 1 |
 | Parceiros: nomes, logos, percentuais e regras | Sindicato | Fase 1 |
 | Política de privacidade e termos de uso | Advogado do sindicato | Fase 1 (publicação) |
-| Serviços, responsáveis, horários e limites reais | Sindicato | Fase 2 |
+| Serviços, responsáveis, horários e limites reais | Sindicato | Fase 1 (E66) |
 | Lista da equipe e perfis de cada pessoa | Sindicato | Fase 1 |
 
 ## 8. Riscos

@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { StatusDoSalvamento } from "../conteudos/pecas-do-editor";
 import { acaoDescartarHome, acaoPublicarHome, acaoSalvarRascunhoDaHome, acaoTirarDoArAgora } from "./acoes";
 import type { ParceiroDaChamada } from "@/lib/parceiros/site";
+import type { ServicoDaChamada } from "@/lib/servicos/site";
 
 import { JanelaDestaque, type PedidoDaJanela, type ResultadoDaJanela } from "./janela-destaque";
 
@@ -66,6 +67,7 @@ export function AreaPaginaInicial({
   sugerida,
   limitesDaMidia,
   parceiros,
+  servicos,
 }: {
   pessoaId: string;
   inicial: PainelDaHome;
@@ -77,6 +79,7 @@ export function AreaPaginaInicial({
   /** Para enviar a foto da Chamada sem sair da janela. */
   limitesDaMidia: { tamanhoMaximoBytes: number; mensagemDeTamanho: string };
   parceiros: ParceiroDaChamada[];
+  servicos: ServicoDaChamada[];
 }) {
   const router = useRouter();
   const [painel, setPainel] = React.useState(inicial);
@@ -489,6 +492,7 @@ export function AreaPaginaInicial({
         limites={painel.limites}
         limitesDaMidia={limitesDaMidia}
         parceiros={parceiros}
+        servicos={servicos}
       />
 
       <AlertDialog open={!!confirmacao} onOpenChange={(aberta) => !aberta && !ocupado && setConfirmacao(null)}>

@@ -7,17 +7,19 @@ import QRCode from "qrcode";
 
 import { criarPessoaDeTeste, type PessoaDeTeste } from "@/lib/acesso/pessoas-de-teste";
 import { banco, fecharBanco } from "@/lib/db";
-import { pessoaEquipe } from "@/lib/db/schema";
+import { pessoaEquipe, servicoResponsavel } from "@/lib/db/schema";
 
-// SÓ PARA DESENVOLVIMENTO. Cria um Administrador geral e uma pessoa da Comunicação com senha
-// conhecida e as duas etapas ativas, para entrar no painel à mão antes do aceite do convite (#5).
-// O primeiro ADM de verdade nasce pelo pnpm criar-admin (E33).
+// SÓ PARA DESENVOLVIMENTO. Cria um Administrador geral, uma pessoa da Comunicação e uma do
+// Atendimento (#81) com senha conhecida e as duas etapas ativas, para entrar no painel à mão antes do
+// aceite do convite (#5). O primeiro ADM de verdade nasce pelo pnpm criar-admin (E33).
+// Sem --recriar, cria só as que faltam (quem já existe continua com o mesmo segredo).
 //
 // Uso: pnpm dev:pessoas-teste [--recriar]
 const SENHA = "Sintravc2026teste";
 const PESSOAS = [
   { nome: "Ana Admin (teste)", email: "adm@sintravc.local", perfil: "ADM" as const },
   { nome: "Carlos Comunicação (teste)", email: "com@sintravc.local", perfil: "COM" as const },
+  { nome: "Ana Lima Atendimento (teste)", email: "atd@sintravc.local", perfil: "ATD" as const },
 ];
 
 async function main() {
@@ -31,17 +33,24 @@ async function main() {
     .select({ email: pessoaEquipe.email })
     .from(pessoaEquipe)
     .where(inArray(pessoaEquipe.email, emails));
-  if (existentes.length > 0) {
-    if (!values.recriar) {
-      throw new Error(
-        `Já existem pessoas de teste (${existentes.map((e) => e.email).join(", ")}). Para criar de novo, com segredos novos: pnpm dev:pessoas-teste --recriar`,
-      );
-    }
-    // Apaga a pessoa; sessões, senha e duas etapas vão junto (cascade). A Atividade fica.
+  const jaExistem = new Set(existentes.map((e) => e.email.toLowerCase()));
+  if (values.recriar && existentes.length > 0) {
+    // Apaga a pessoa; sessões, senha e duas etapas vão junto (cascade). A Atividade fica. Antes, tira
+    // a pessoa do Atendimento dos serviços (rode pnpm dev:servicos-exemplo de novo para voltar).
+    const ids = (await banco().select({ id: pessoaEquipe.id }).from(pessoaEquipe).where(inArray(pessoaEquipe.email, emails))).map((p) => p.id);
+    await banco().delete(servicoResponsavel).where(inArray(servicoResponsavel.pessoaId, ids));
     await banco().delete(pessoaEquipe).where(inArray(pessoaEquipe.email, emails));
+    jaExistem.clear();
   }
+  const faltam = PESSOAS.filter((p) => !jaExistem.has(p.email));
+  if (faltam.length === 0) {
+    throw new Error(
+      `Já existem todas as pessoas de teste (${emails.join(", ")}). Para criar de novo, com segredos novos: pnpm dev:pessoas-teste --recriar`,
+    );
+  }
+  if (jaExistem.size > 0) console.log(`Já existem e ficam como estão: ${[...jaExistem].join(", ")}.`);
 
-  for (const dados of PESSOAS) {
+  for (const dados of faltam) {
     const pessoa = await criarPessoaDeTeste({ ...dados, senha: SENHA });
     await mostrar(pessoa);
   }

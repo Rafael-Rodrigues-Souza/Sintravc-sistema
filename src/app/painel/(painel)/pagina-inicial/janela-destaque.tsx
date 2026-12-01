@@ -19,12 +19,12 @@ import {
   DESTINOS_DA_CHAMADA,
   destinoComAlvo,
   erroDaChamada,
-  SERVICOS_DA_CHAMADA,
   type DadosDaChamada,
   type DestinoDaChamada,
   type LimitesDaHome,
 } from "@/lib/pagina-inicial/regras";
 import type { ParceiroDaChamada } from "@/lib/parceiros/site";
+import type { ServicoDaChamada } from "@/lib/servicos/site";
 import { cn } from "@/lib/utils";
 
 import { SeletorDeMidia } from "../conteudos/noticia/seletor-midia";
@@ -101,6 +101,7 @@ export function JanelaDestaque({
   limites,
   limitesDaMidia,
   parceiros,
+  servicos,
 }: {
   pedido: PedidoDaJanela | null;
   aoFechar: () => void;
@@ -110,6 +111,7 @@ export function JanelaDestaque({
   limites: LimitesDaHome;
   limitesDaMidia: LimitesDaMidia;
   parceiros: ParceiroDaChamada[];
+  servicos: ServicoDaChamada[];
 }) {
   return (
     <Dialog open={!!pedido} onOpenChange={(aberta) => !aberta && aoFechar()}>
@@ -124,6 +126,7 @@ export function JanelaDestaque({
             limites={limites}
             limitesDaMidia={limitesDaMidia}
             parceiros={parceiros}
+            servicos={servicos}
           />
         </DialogContent>
       ) : null}
@@ -140,6 +143,7 @@ function Conteudo({
   limites,
   limitesDaMidia,
   parceiros,
+  servicos,
 }: {
   pedido: PedidoDaJanela;
   aoFechar: () => void;
@@ -149,6 +153,7 @@ function Conteudo({
   limites: LimitesDaHome;
   limitesDaMidia: LimitesDaMidia;
   parceiros: ParceiroDaChamada[];
+  servicos: ServicoDaChamada[];
 }) {
   const editando = pedido.modo === "editar" ? pedido : null;
   const [tipo, setTipo] = React.useState<Tipo>(editando?.tipo ?? "noticia");
@@ -490,7 +495,7 @@ function Conteudo({
           ) : null}
 
           {ehChamada && destinoComAlvo(destino) ? (
-            <AlvoDaChamada destino={destino} alvo={alvo} aoMudar={setAlvo} parceiros={parceiros} erro={erro?.campo === "alvo" ? erro.mensagem : undefined} />
+            <AlvoDaChamada destino={destino} alvo={alvo} aoMudar={setAlvo} opcoes={destino === "servico" ? servicos : parceiros} erro={erro?.campo === "alvo" ? erro.mensagem : undefined} />
           ) : null}
 
           {ehChamada ? (
@@ -634,33 +639,35 @@ const CLASSE_DO_SELETOR =
   "h-12 w-full rounded-[14px] border border-borda-forte bg-fundo-superficie px-4 texto-corpo text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destaque-vermelho";
 
 /**
- * O serviço do sindicato ou o parceiro da Chamada (E64): o botão leva ao cartão dele na página
- * Benefícios. A lista de parceiros traz os que estão no site; o que já foi escolhido e saiu do site
- * aparece marcado, com o aviso de que o botão passa a levar à página inteira.
+ * O serviço do sindicato (E66) ou o parceiro (E64) da Chamada: o botão leva ao cartão dele na página
+ * Benefícios. A lista traz os que estão no site; o que já foi escolhido e saiu do site aparece
+ * marcado, com o aviso de que o botão passa a levar à página inteira.
  */
 function AlvoDaChamada({
   destino,
   alvo,
   aoMudar,
-  parceiros,
+  opcoes,
   erro,
 }: {
   destino: "servico" | "parceiro";
   alvo: string;
   aoMudar: (alvo: string) => void;
-  parceiros: ParceiroDaChamada[];
+  opcoes: { id: string; nome: string; noSite: boolean }[];
   erro?: string;
 }) {
   const ehServico = destino === "servico";
-  const escolhido = ehServico ? null : parceiros.find((p) => p.id === alvo);
+  const escolhido = opcoes.find((p) => p.id === alvo);
   const foraDoSite = !!escolhido && !escolhido.noSite;
-  const disponiveis = parceiros.filter((p) => p.noSite || p.id === alvo);
+  const disponiveis = opcoes.filter((p) => p.noSite || p.id === alvo);
   const ajuda = erro
     ? erro
-    : ehServico
-      ? "O botão leva ao cartão do serviço na página Benefícios."
-      : disponiveis.length === 0
-        ? "Nenhum parceiro no site agora. Cadastre em Benefícios (só o Administrador geral)."
+    : disponiveis.length === 0
+      ? ehServico
+        ? "Nenhum serviço no site agora. Cadastre em Serviços (só o Administrador geral)."
+        : "Nenhum parceiro no site agora. Cadastre em Benefícios (só o Administrador geral)."
+      : ehServico
+        ? "Só aparecem os serviços que estão no site. O botão leva ao cartão do serviço na página Benefícios."
         : "Só aparecem os parceiros que estão no site. O botão leva ao cartão dele na página Benefícios.";
   return (
     <div className="flex flex-col gap-2">
@@ -668,31 +675,25 @@ function AlvoDaChamada({
       <select
         id="alvo-da-chamada"
         value={alvo}
-        disabled={!ehServico && disponiveis.length === 0}
+        disabled={disponiveis.length === 0}
         aria-invalid={erro ? true : undefined}
         aria-describedby="alvo-da-chamada-ajuda"
         onChange={(e) => aoMudar(e.target.value)}
         className={CLASSE_DO_SELETOR}
       >
         <option value="">{ehServico ? "Escolha o serviço" : "Escolha o parceiro"}</option>
-        {ehServico
-          ? SERVICOS_DA_CHAMADA.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.nome}
-              </option>
-            ))
-          : disponiveis.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.noSite ? p.nome : `${p.nome} (fora do site)`}
-              </option>
-            ))}
+        {disponiveis.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.noSite ? p.nome : `${p.nome} (fora do site)`}
+          </option>
+        ))}
       </select>
       <p id="alvo-da-chamada-ajuda" role={erro ? "alert" : undefined} className={cn("texto-pequeno", erro ? "text-status-perigo-texto" : "text-texto-secundario")}>
         {ajuda}
       </p>
       {foraDoSite ? (
-        <Alerta tipo="aviso" titulo="O parceiro saiu do site">
-          O botão leva à página Benefícios inteira. Escolha outro parceiro ou deixe assim.
+        <Alerta tipo="aviso" titulo={ehServico ? "O serviço saiu do site" : "O parceiro saiu do site"}>
+          O botão leva à página Benefícios inteira. Escolha {ehServico ? "outro serviço" : "outro parceiro"} ou deixe assim.
         </Alerta>
       ) : null}
     </div>

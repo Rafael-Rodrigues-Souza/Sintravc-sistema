@@ -30,7 +30,7 @@ const AREAS: Record<AreaDoPainel, Omit<ItemDoMenu, "area">> = {
   relatorios: { rotulo: "Relatórios", href: "/painel/relatorios", icone: "ChartColumn" },
 };
 
-/** Grupos e ordem do Figma (107:715). Atendimento é da Fase 2. */
+/** Grupos e ordem do Figma (107:715). No Atendimento, Serviços é da Fase 1 (E66); Agenda e Relatórios, da Fase 2. */
 const GRUPOS: { titulo: string | null; areas: AreaDoPainel[] }[] = [
   { titulo: null, areas: ["visao_geral"] },
   { titulo: "Publicações", areas: ["conteudos", "comunicados", "radio"] },

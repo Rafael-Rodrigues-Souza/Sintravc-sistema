@@ -35,7 +35,7 @@ export async function Home({ categoria, versao = "publicado" }: { categoria: str
     <>
       <h1 className="sr-only">SINTRAVC · Sindicato dos Rodoviários de Vitória da Conquista</h1>
       <CarrosselHome
-        slides={slidesNaTela(destaques.slides, programa, agora, { fotos: destaques.fotos, linkFiliacao: linkFiliacao(config), parceirosNoSite: destaques.parceirosNoSite })}
+        slides={slidesNaTela(destaques.slides, programa, agora, { fotos: destaques.fotos, linkFiliacao: linkFiliacao(config), parceirosNoSite: destaques.parceirosNoSite, servicosNoSite: destaques.servicosNoSite })}
         intervaloSegundos={destaques.intervaloSegundos}
         modo={versao === "rascunho" ? "previa" : "site"}
       />

@@ -235,7 +235,7 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
     ]);
   });
 
-  it("ADM vê também Benefícios, Atividade, Equipe e Configurações; sem as áreas da Fase 2", () => {
+  it("ADM vê também Benefícios, Serviços (E66), Atividade, Equipe e Configurações; sem Agenda e Relatórios", () => {
     expect(areasDoPainel(adm)).toEqual([
       "visao_geral",
       "conteudos",
@@ -244,6 +244,7 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
       "pagina_inicial",
       "midia",
       "beneficios",
+      "servicos",
       "atividade",
       "equipe",
       "configuracoes",
@@ -265,9 +266,13 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
     expect(areasDoPainel(admCom, { fase: 2 })).toEqual(areasDoPainel(admCom));
   });
 
-  it("ADM Atendimento: na Fase 1, nenhuma área; na Fase 2, Agenda, Serviços e Relatórios (E65)", () => {
-    expect(areasDoPainel(admAtd)).toEqual([]);
+  it("ADM Atendimento: na Fase 1, só Serviços (E66); na Fase 2, Agenda, Serviços e Relatórios (E65)", () => {
+    expect(areasDoPainel(admAtd)).toEqual(["servicos"]);
     expect(areasDoPainel(admAtd, { fase: 2 })).toEqual(["agenda", "servicos", "relatorios"]);
+  });
+
+  it("Na Fase 1, o ATD vê só Serviços (E66)", () => {
+    expect(areasDoPainel(atd)).toEqual(["servicos"]);
   });
 
   it("Na Fase 2, o ATD vê Agenda, Serviços e Relatórios", () => {
@@ -281,8 +286,12 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
 });
 
 describe("perfisConvidaveis(): perfis do modal Convidar pessoa", () => {
-  it("na Fase 1, só os perfis que abrem alguma área: Administrador geral, ADM Comunicação e Comunicação (CA-US29.3, E65)", () => {
-    expect(perfisConvidaveis(1)).toEqual(["ADM", "ADM_COM", "COM"]);
+  it("na Fase 1, com Serviços aberto (E66), os cinco perfis: o Atendimento e o ADM Atendimento entram sozinhos (CA-US29.3, E65)", () => {
+    expect(perfisConvidaveis(1)).toEqual(["ADM", "ADM_COM", "ADM_ATD", "COM", "ATD"]);
+  });
+
+  it("antes de qualquer fase, nenhum perfil", () => {
+    expect(perfisConvidaveis(0)).toEqual([]);
   });
 
   it("com as áreas de atendimento abertas, os cinco perfis", () => {

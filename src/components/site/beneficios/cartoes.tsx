@@ -1,17 +1,11 @@
-import { BadgeCheck, Bus, CircleCheck, ExternalLink, MapPin, Scale, Scissors, Stethoscope, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CircleCheck, Clock, ExternalLink, MapPin } from "lucide-react";
 
+import { IconeDoServico } from "@/components/icone-do-servico";
 import { TextoDoSite } from "@/components/site/texto-do-site";
-import { BENEFICIOS_PAGINA, type ServicoDoSindicato } from "@/conteudo/site";
+import { BENEFICIOS_PAGINA } from "@/conteudo/site";
 import type { ParceiroDoSite } from "@/lib/parceiros/site";
+import type { ServicoDoSite } from "@/lib/servicos/site";
 import { cn } from "@/lib/utils";
-
-const ICONES: Record<ServicoDoSindicato["slug"], LucideIcon> = {
-  juridico: Scale,
-  exames: Stethoscope,
-  "salao-feminino": Scissors,
-  "salao-masculino": Scissors,
-  "passe-livre": Bus,
-};
 
 /**
  * Cartão base dos benefícios (Figma 59:1609, 59:1759): borda, sem sombra (design.md). A âncora
@@ -45,28 +39,59 @@ function ComoUsar({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Serviço do próprio sindicato (texto fixo, E64). */
-export function CartaoServico({ servico }: { servico: ServicoDoSindicato }) {
-  const Icone = ICONES[servico.slug];
+/**
+ * Serviço do próprio sindicato, vindo do cadastro (E66): ícone, nome, descrição e, no rodapé, o local
+ * e os horários (no lugar do “Como usar”). O indisponível continua na lista com o selo curto, sem
+ * caixa alta e numa linha (E64).
+ */
+export function CartaoServico({ servico }: { servico: ServicoDoSite }) {
+  const temRodape = Boolean(servico.local) || servico.horarios.length > 0;
   return (
-    <Cartao id={`servico-${servico.slug}`}>
+    <Cartao id={`servico-${servico.id}`}>
       <div className="flex items-start justify-between gap-3">
-        <span className="flex size-12 items-center justify-center rounded-[12px] bg-destaque-azul-suave text-destaque-azul">
-          <Icone aria-hidden className="size-[22px]" />
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-destaque-azul-suave text-destaque-azul">
+          <IconeDoServico nome={servico.icone} className="size-[22px]" />
         </span>
         {servico.indisponivel ? (
-          <span className="rounded-full bg-status-neutro-fundo px-3 py-1 texto-etiqueta text-status-neutro-texto uppercase">
+          <span className="shrink-0 rounded-full bg-status-neutro-fundo px-3 py-1 texto-rotulo whitespace-nowrap text-status-neutro-texto">
             {BENEFICIOS_PAGINA.servicos.indisponivel}
           </span>
         ) : null}
       </div>
-      <h3 className="texto-titulo-card text-texto-primario">{servico.nome}</h3>
-      <p className="texto-pequeno text-texto-secundario">
-        <TextoDoSite texto={servico.descricao} />
-      </p>
-      <ComoUsar>
-        <TextoDoSite texto={servico.comoUsar} />
-      </ComoUsar>
+      <h3 className="texto-titulo-card break-words text-texto-primario">{servico.nome}</h3>
+      {servico.descricao ? (
+        <p className="texto-pequeno break-words whitespace-pre-line text-texto-secundario">
+          <TextoDoSite texto={servico.descricao} />
+        </p>
+      ) : null}
+      {temRodape ? (
+        <dl className="mt-auto flex flex-col gap-2.5 border-t border-borda-padrao pt-4 texto-pequeno text-texto-primario">
+          {servico.local ? (
+            <div className="flex gap-2.5">
+              <dt className="mt-0.5 shrink-0">
+                <MapPin aria-hidden className="size-[18px] text-destaque-azul" />
+                <span className="sr-only">Local</span>
+              </dt>
+              <dd className="min-w-0 break-words">
+                <TextoDoSite texto={servico.local} />
+              </dd>
+            </div>
+          ) : null}
+          {servico.horarios.length > 0 ? (
+            <div className="flex gap-2.5">
+              <dt className="mt-0.5 shrink-0">
+                <Clock aria-hidden className="size-[18px] text-destaque-azul" />
+                <span className="sr-only">Horários</span>
+              </dt>
+              <dd className="flex min-w-0 flex-col gap-0.5">
+                {servico.horarios.map((h) => (
+                  <span key={h}>{h}</span>
+                ))}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
     </Cartao>
   );
 }

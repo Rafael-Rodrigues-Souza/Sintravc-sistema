@@ -452,13 +452,6 @@ export const BENEFICIOS_PAGINA = {
     texto: "O que o próprio sindicato oferece aos associados.",
     comoUsar: "Como usar",
     indisponivel: "Indisponível",
-    itens: [
-      { slug: "juridico", nome: "Assessoria jurídica", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
-      { slug: "exames", nome: "Marcação de exames", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: true },
-      { slug: "salao-feminino", nome: "Salão feminino", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
-      { slug: "salao-masculino", nome: "Salão masculino", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
-      { slug: "passe-livre", nome: "Passe Livre", descricao: A_DEFINIR, comoUsar: A_DEFINIR, indisponivel: false },
-    ],
   },
   parceiros: {
     eyebrow: "Parcerias",
@@ -495,4 +488,3 @@ export const BENEFICIOS_PAGINA = {
   },
 } as const;
 
-export type ServicoDoSindicato = (typeof BENEFICIOS_PAGINA.servicos.itens)[number];

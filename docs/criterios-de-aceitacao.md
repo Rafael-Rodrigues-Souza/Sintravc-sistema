@@ -1075,7 +1075,7 @@ Como Administrador geral, quero criar serviços e definir responsáveis e limite
 
 **Quando** salvo
 
-**Então** o serviço aparece para os associados em “Agendar atendimento”
+**Então** o serviço aparece para os associados em “Agendar atendimento” (na Fase 1, aparece em Sindicato › Benefícios, E66)
 
 ### US33 · Ver a agenda do dia dos meus serviços
 

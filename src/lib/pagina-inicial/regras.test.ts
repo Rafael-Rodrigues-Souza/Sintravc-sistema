@@ -43,6 +43,9 @@ const chamada = (n: number, mais: Partial<NonNullable<ItemDoCarrossel["chamada"]
 });
 const LIMITES = { carrosselMaximo: 5, fraseChamadaMaximo: 90, chamadaFraseMaximo: 70, chamadaApoioMaximo: 160, chamadaBotaoMaximo: 24 };
 
+
+const SERVICO = "0190a000-0000-7000-8000-00000000b001";
+const OUTRO_SERVICO = "0190a000-0000-7000-8000-00000000b002";
 describe("estadoDoItem: o carrossel segue o relógio (E62)", () => {
   it("sem datas, está no ar sem data de saída", () => {
     expect(estadoDoItem({ entraEm: null, saiEm: null }, AGORA)).toEqual({ tipo: "no_ar", saiEm: null });
@@ -237,7 +240,7 @@ describe("Chamada (E63, #75)", () => {
   it("cada destino tem nome, rótulo curto, botão padrão e endereço num mapa só", () => {
     expect(rotuloDaChamada("filie_se")).toBe("Chamada · Filie-se");
     expect(rotuloDaChamada("beneficios")).toBe("Chamada · Benefícios");
-    const semAlvo = { alvo: null, parceirosNoSite: new Set<string>() };
+    const semAlvo = { alvo: null, parceirosNoSite: new Set<string>(), servicosNoSite: new Set<string>() };
     expect(DESTINOS.filie_se.endereco({ linkFiliacao: "https://wa.me/5577", ...semAlvo })).toBe("https://wa.me/5577");
     expect(DESTINOS.beneficios.endereco({ linkFiliacao: "x", ...semAlvo })).toBe("/sindicato/beneficios");
     expect([DESTINOS.filie_se.externo, DESTINOS.beneficios.externo]).toEqual([true, false]);
@@ -245,8 +248,8 @@ describe("Chamada (E63, #75)", () => {
 
   it("destino para um serviço do sindicato ou um parceiro (E64): o botão leva ao cartão na página Benefícios", () => {
     const PARCEIRO = "0190a000-0000-7000-8000-00000000a001";
-    const contexto = { linkFiliacao: "https://wa.me/5577", parceirosNoSite: new Set([PARCEIRO]) };
-    expect(DESTINOS.servico.endereco({ ...contexto, alvo: "juridico" })).toBe("/sindicato/beneficios#servico-juridico");
+    const contexto = { linkFiliacao: "https://wa.me/5577", parceirosNoSite: new Set([PARCEIRO]), servicosNoSite: new Set([SERVICO]) };
+    expect(DESTINOS.servico.endereco({ ...contexto, alvo: SERVICO })).toBe(`/sindicato/beneficios#servico-${SERVICO}`);
     expect(DESTINOS.parceiro.endereco({ ...contexto, alvo: PARCEIRO })).toBe(`/sindicato/beneficios#parceiro-${PARCEIRO}`);
     // O parceiro saiu do site (venceu ou foi arquivado): o slide continua e o botão leva à página inteira.
     expect(DESTINOS.parceiro.endereco({ ...contexto, parceirosNoSite: new Set(), alvo: PARCEIRO })).toBe("/sindicato/beneficios");
@@ -255,14 +258,20 @@ describe("Chamada (E63, #75)", () => {
     expect(rotuloDaChamada("parceiro")).toBe("Chamada · Parceiro");
   });
 
-  it("o serviço é da lista fechada e o parceiro precisa ser escolhido; os outros destinos não levam alvo", () => {
+  it("serviço fora do site (E66): o slide continua e o botão leva à página Benefícios inteira", () => {
+    const contexto = { linkFiliacao: "x", parceirosNoSite: new Set<string>(), servicosNoSite: new Set<string>() };
+    expect(DESTINOS.servico.endereco({ ...contexto, alvo: SERVICO })).toBe("/sindicato/beneficios");
+    // O indisponível continua no site (com o selo): o botão abre o cartão dele.
+    expect(DESTINOS.servico.endereco({ ...contexto, servicosNoSite: new Set([SERVICO]), alvo: SERVICO })).toBe(`/sindicato/beneficios#servico-${SERVICO}`);
+  });
+
+  it("o serviço e o parceiro precisam ser escolhidos; os outros destinos não levam alvo", () => {
     const base = { frase: "Frase", fotoMidiaId: FOTO, fotoAlt: "Alt", textoApoio: "Apoio", botaoTexto: null };
     expect(erroDaChamada({ ...base, destino: "servico", alvo: null }, LIMITES)).toEqual({ campo: "alvo", mensagem: "Escolha o serviço do sindicato." });
-    expect(erroDaChamada({ ...base, destino: "servico", alvo: "inventado" }, LIMITES)?.campo).toBe("alvo");
-    expect(erroDaChamada({ ...base, destino: "servico", alvo: "passe-livre" }, LIMITES)).toBeNull();
+    expect(erroDaChamada({ ...base, destino: "servico", alvo: SERVICO }, LIMITES)).toBeNull();
     expect(erroDaChamada({ ...base, destino: "parceiro", alvo: null }, LIMITES)).toEqual({ campo: "alvo", mensagem: "Escolha o parceiro." });
     expect(erroDaChamada({ ...base, destino: "beneficios", alvo: "juridico" }, LIMITES)?.campo).toBe("alvo");
-    expect(alteracoesNaoPublicadas({ carrossel: [chamada(1, { destino: "servico", alvo: "juridico" })] }, { carrossel: [chamada(1, { destino: "servico", alvo: "exames" })] })).toBe(1);
+    expect(alteracoesNaoPublicadas({ carrossel: [chamada(1, { destino: "servico", alvo: SERVICO })] }, { carrossel: [chamada(1, { destino: "servico", alvo: OUTRO_SERVICO })] })).toBe(1);
   });
 
   it("textoDoBotao usa o padrão do destino quando o botão está vazio", () => {

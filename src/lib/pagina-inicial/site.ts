@@ -2,10 +2,11 @@ import { episodiosNoArPorIds, type EpisodioDoSite } from "@/lib/episodios/site";
 import { noticiasNoArPorIds, type NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { lerParametro } from "@/lib/parametros";
 import { parceirosNoSite } from "@/lib/parceiros/site";
+import { servicosNoSite } from "@/lib/servicos/site";
 
 import { urlsDasFotos } from "./itens";
 import { lerDadosDaHome } from "./rascunho";
-import { idsDosParceiros, montarHome, type Slide } from "./regras";
+import { idsDoAlvo, montarHome, type Slide } from "./regras";
 
 export type SlideDaHome = Slide<NoticiaDoSite, EpisodioDoSite>;
 
@@ -17,6 +18,8 @@ export type DestaquesDaHome = {
   intervaloSegundos: number;
   /** Os parceiros das Chamadas que estão no site agora (o botão leva ao cartão; fora do site, à página, E64). */
   parceirosNoSite: Set<string>;
+  /** Os serviços das Chamadas que aparecem no site (fora do site, o botão leva à página, E66). */
+  servicosNoSite: Set<string>;
 };
 
 /**
@@ -35,7 +38,11 @@ export async function destaquesDaHome(agora: Date = new Date(), versao: "publica
     agora,
   });
   const idsFotos = [...new Set(slides.flatMap((s) => (s.tipo === "chamada" ? [s.chamada.fotoMidiaId] : [])))];
-  const idsParceiros = idsDosParceiros(slides.map((s) => (s.tipo === "chamada" ? s.chamada : null)));
-  const [fotos, noSite] = await Promise.all([urlsDasFotos(idsFotos), parceirosNoSite(idsParceiros, agora)]);
-  return { slides, fotos, intervaloSegundos, parceirosNoSite: noSite };
+  const chamadas = slides.map((s) => (s.tipo === "chamada" ? s.chamada : null));
+  const [fotos, parceiros, servicos] = await Promise.all([
+    urlsDasFotos(idsFotos),
+    parceirosNoSite(idsDoAlvo("parceiro", chamadas), agora),
+    servicosNoSite(idsDoAlvo("servico", chamadas)),
+  ]);
+  return { slides, fotos, intervaloSegundos, parceirosNoSite: parceiros, servicosNoSite: servicos };
 }
