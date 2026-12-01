@@ -23,13 +23,13 @@ describe("itensDoMenu (RN06, RF31)", () => {
     ]);
   });
 
-  it("Administrador geral: o menu da Navegação do Figma (107:715); no Atendimento, só Serviços na Fase 1 (E66)", () => {
+  it("Administrador geral: o menu da Navegação do Figma (107:715); no Atendimento, Agendamentos (E67) e Serviços (E66) na Fase 1", () => {
     expect(resumo(adm)).toEqual([
       [null, ["Visão geral"]],
       ["Publicações", ["Conteúdos", "Comunicados", "Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
-      ["Atendimento", ["Serviços"]],
+      ["Atendimento", ["Agendamentos", "Serviços"]],
     ]);
   });
 
@@ -42,10 +42,10 @@ describe("itensDoMenu (RN06, RF31)", () => {
     ]);
   });
 
-  it("ADM Atendimento e Atendimento: só Serviços na Fase 1 (E66), e é a primeira área: quem não tem Visão geral entra nela", () => {
+  it("ADM Atendimento e Atendimento: Agendamentos (E67) e Serviços (E66) na Fase 1; a Agenda é a primeira área: quem não tem Visão geral entra nela", () => {
     for (const quem of [admAtd, atd]) {
-      expect(resumo(quem)).toEqual([["Atendimento", ["Serviços"]]]);
-      expect(itensDoMenu(quem)[0]!.itens[0]!.href).toBe("/painel/servicos");
+      expect(resumo(quem)).toEqual([["Atendimento", ["Agendamentos", "Serviços"]]]);
+      expect(itensDoMenu(quem)[0]!.itens[0]!.href).toBe("/painel/agenda");
     }
   });
 
@@ -68,6 +68,7 @@ describe("itensDoMenu (RN06, RF31)", () => {
       "/painel/atividade",
       "/painel/equipe",
       "/painel/configuracoes",
+      "/painel/agenda",
       "/painel/servicos",
     ]);
   });
@@ -113,14 +114,14 @@ describe("menuDoCelular (E49; Figma M 119:3528)", () => {
       ["Publicações", ["Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
-      ["Atendimento", ["Serviços"]],
+      ["Atendimento", ["Agendamentos", "Serviços"]],
     ]);
   });
 
-  it("Atendimento: barra de baixo vazia e Serviços no “Mais” (E66)", () => {
+  it("Atendimento: barra de baixo vazia e Agendamentos e Serviços no “Mais” (E66, E67)", () => {
     const menu = menuDoCelular(itensDoMenu(atd));
     expect(menu.barra).toEqual([]);
-    expect(rotulos(menu.mais)).toEqual([["Atendimento", ["Serviços"]]]);
+    expect(rotulos(menu.mais)).toEqual([["Atendimento", ["Agendamentos", "Serviços"]]]);
   });
 
   it("ADM Comunicação: Benefícios no grupo Site e a Administração sem Equipe no “Mais” (E65)", () => {

@@ -132,8 +132,8 @@ test("CA-US37.1 · o Atendimento muda os horários do seu serviço; o de outro �
   await servicoNoBanco({ nome: "Salão feminino e2e", responsaveis: [pessoas.atd.id], horarios: [{ dia: 1, inicio: "08:00", fim: "12:00" }] });
   await servicoNoBanco({ nome: "Assessoria jurídica e2e" });
 
-  // Sem Visão geral, entra direto em Serviços (nunca numa tela vazia ou no 403).
-  await entrarComo(page, pessoas.atd, "/painel");
+  // Sem Visão geral, o Atendimento entra na Agenda (agenda.spec.ts); aqui, vai direto a Serviços.
+  await entrarComo(page, pessoas.atd, "/painel/servicos");
   await expect(page).toHaveURL(/\/painel\/servicos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Serviços" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Novo serviço" })).toHaveCount(0);
@@ -165,9 +165,9 @@ test("CA-US37.1 · o Atendimento muda os horários do seu serviço; o de outro �
   expect(await acoesNaAtividade(gravado!.id)).toEqual(["servico.editar"]);
 });
 
-test("ADM Atendimento: entra em Serviços e só consulta todos", async ({ page }) => {
+test("ADM Atendimento: abre Serviços e só consulta todos", async ({ page }) => {
   await servicoNoBanco({ nome: "Salão feminino e2e", responsaveis: [pessoas.atd.id] });
-  await entrarComo(page, pessoas.admAtd, "/painel");
+  await entrarComo(page, pessoas.admAtd, "/painel/servicos");
   await expect(page).toHaveURL(/\/painel\/servicos$/);
   await expect(page.getByText("Você consulta todos os serviços.", { exact: false })).toBeVisible();
   const item = cartao(page, "Salão feminino e2e");
