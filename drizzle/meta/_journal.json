@@ -211,6 +211,13 @@
       "when": 1796128041017,
       "tag": "0029_chamada_para_servico",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796150704997,
+      "tag": "0030_agenda_virtual",
+      "breakpoints": true
     }
   ]
 }
