@@ -136,7 +136,8 @@ function Selo({ children, tom = "neutro" }: { children: React.ReactNode; tom?: "
         "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 texto-pequeno font-semibold whitespace-nowrap",
         tom === "sucesso" && "bg-status-sucesso-fundo text-status-sucesso-texto",
         tom === "azul" && "bg-destaque-azul-suave text-destaque-azul",
-        tom === "neutro" && "bg-status-neutro-fundo text-status-neutro-texto",
+        // O contorno separa o selo do cartão “Somente consulta”, que tem o mesmo fundo cinza.
+        tom === "neutro" && "bg-status-neutro-fundo text-status-neutro-texto ring-1 ring-borda-padrao ring-inset",
       )}
     >
       {children}

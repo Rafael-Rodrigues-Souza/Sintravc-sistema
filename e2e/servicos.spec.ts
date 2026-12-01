@@ -204,6 +204,13 @@ test.describe("Serviços no celular", { tag: "@responsivo" }, () => {
     await apertar(formulario.getByRole("switch", { name: "Quinta" }), hasTouch);
     await expect(formulario.getByLabel("Quinta, faixa 1, início")).toBeVisible();
     await semRolagemLateral(page);
+    // A folha esconde o que passa da borda (sem rolagem lateral): o interruptor e o “tirar a faixa”
+    // precisam caber dentro dela.
+    const folha = (await formulario.boundingBox())!;
+    for (const alvo of [formulario.getByRole("switch", { name: "Quinta" }), formulario.getByRole("button", { name: "Tirar a faixa 1 de quinta" })]) {
+      const caixa = (await alvo.boundingBox())!;
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(folha.x + folha.width);
+    }
     if (hasTouch) {
       await semAnimacao(page);
       const noFormulario = await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: '[role="dialog"]' });

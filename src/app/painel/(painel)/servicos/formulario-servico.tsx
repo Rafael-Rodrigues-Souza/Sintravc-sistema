@@ -266,7 +266,7 @@ function Corpo({
 
           <SeletorDeIcone valor={campos.icone} aoMudar={(icone) => mudar({ icone })} nome={campos.nome} erro={erroNo("icone")} />
 
-          <fieldset className="flex flex-col gap-2" aria-describedby="servico-responsaveisIds-ajuda">
+          <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby="servico-responsaveisIds-ajuda">
             <legend id="servico-responsaveisIds" tabIndex={-1} className="mb-1 texto-corpo-destaque text-texto-primario outline-none">
               Responsáveis
             </legend>
@@ -533,7 +533,7 @@ function LimitePorMes({ valor, aoMudar, erro }: { valor: number | null; aoMudar:
   const limitado = valor !== null;
   const passo = (delta: number) => aoMudar(Math.min(LIMITE_MAX, Math.max(1, (valor ?? 1) + delta)));
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby="servico-limiteMensal-ajuda">
+    <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby="servico-limiteMensal-ajuda">
       <legend className="mb-1 texto-corpo-destaque text-texto-primario">Limite por associado *</legend>
       <p id="servico-limiteMensal-ajuda" className={cn("texto-pequeno", erro ? "text-status-perigo-texto" : "text-texto-secundario")}>
         {erro ?? "Quantas vezes cada associado pode usar o serviço no mês."}
@@ -607,7 +607,7 @@ function EditorDeHorarios({
   const trocarDia = (dia: number, faixas: Faixa[]) => aoMudar([...horarios.filter((f) => f.diaSemana !== dia), ...faixas]);
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <legend id="servico-horarios" tabIndex={-1} className="mb-1 texto-corpo-destaque text-texto-primario outline-none">
         Dias e horários
       </legend>
