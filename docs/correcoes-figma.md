@@ -169,6 +169,10 @@ Pelas decisões da entrevista. As demais seguem o padrão do E23.
 | E64 | Benefícios · Novo parceiro (167:18087) · desconto | Só o campo do percentual (0–100 %). | Acrescentar a caixa “Não divulgar o valor” embaixo do desconto: com ela marcada, o campo fica desligado e vazio. Na lista do painel (167:17772), o desconto aparece como “Não divulgado”. | E64 | ☐ |
 | E64 | Sindicato · Benefícios (59:1455 / 59:2002) · cartão do parceiro | Selo sempre com o percentual. | Com “Não divulgar o valor”, o selo é “Desconto exclusivo”. O cartão não mostra a data de validade, que fica só no painel. | E64 | ☐ |
 | E64 | Página inicial (166:16879) · janela da Chamada | Destino só Filie-se ou Benefícios. | Destinos também “Um serviço do sindicato” e “Um parceiro”, com a lista para escolher e o aviso quando o parceiro saiu do site. | E64 | ☐ |
+| E66 | Sindicato · Benefícios (59:1455 / 59:2002) · serviços | Cinco serviços fixos, com “Como usar” e o selo “Indisponível” em caixa alta. | Os serviços vêm do cadastro (“Aparece no site”), por nome. O rodapé do cartão mostra o local e os horários (dias iguais juntos), sem “Como usar”. O selo “Indisponível” é curto, sem caixa alta e numa linha. Sem serviço no site, a seção some. | E66 | ☐ |
+| E66 | Página inicial (166:16879) · janela da Chamada | Lista fixa de serviços. | A lista vem do cadastro (só os serviços no site), com o aviso “O serviço saiu do site” quando o serviço da Chamada foi desligado. | E66 | ☐ |
+| E66 | Serviços e horários (ADM 200:30880, ATD 191:25671, mobile 245:37404) | Bloqueios, feriados e regras na mesma tela. | Nesta fase, só a lista de serviços. Bloqueios e feriados ficam para a #83, as regras para a #20. Sem excluir serviço: desligar “Aparece no site” tira do site. | E66 | ☐ |
+| E66 | Editar serviço / Novo serviço (191:26080, 193:29116) | “Abrir no site agora”. | “Aparece no site”, que vale também ao editar. Para o ATD, só duração, horários e local ficam abertos; o resto aparece travado, com “Definido pelo Administrador geral”. | RN19, E66 | ☐ |
 
 Não afetam regras e não precisam de correção no Figma:
 

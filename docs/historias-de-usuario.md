@@ -149,7 +149,7 @@ Cada história segue o formato **Como** <perfil>, **quero** <ação>, **para** <
 
 | **ID** | **História** | **Prior.** | **Fase** | **Requisitos** |
 |---|---|---|---|---|
-| US32 | Como **Administrador geral** , quero criar serviços e definir responsáveis e limites, para organizar o atendimento do sindicato. | Alta | 2 | RF62, RF61 |
+| US32 | Como **Administrador geral** , quero criar serviços e definir responsáveis e limites, para organizar o atendimento do sindicato. | Alta | 1 (E66) | RF62, RF61 |
 | US33 | Como **Atendimento** , quero ver a agenda do dia dos meus serviços, para organizar os atendimentos. | Alta | 2 | RF56, RF67 |
 | US34 | Como **Atendimento** , quero registrar a presença dos associados, para ter relatórios corretos. | Alta | 2 | RF57, RF64 |
 | US35 | Como **Atendimento** , quero agendar no balcão para quem veio à sede, para atender quem não usa o site. | Alta | 2 | RF59, RF60 |
