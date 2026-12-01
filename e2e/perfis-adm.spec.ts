@@ -199,11 +199,11 @@ test.describe("Perfis de administração no celular e no tablet", { tag: "@respo
     await semRolagemLateral(page);
   });
 
-  test("Convidar pessoa com os três perfis cabe na tela, com alvos de toque", async ({ page, hasTouch }) => {
+  test("Convidar pessoa com os cinco perfis cabe na tela, com alvos de toque", async ({ page, hasTouch }) => {
     await entrarComo(page, pessoas.adm, "/painel/equipe", { toque: hasTouch });
     await apertar(page.getByRole("button", { name: "Convidar pessoa" }), hasTouch);
     const modal = page.getByRole("dialog", { name: "Convidar pessoa" });
-    await expect(modal.getByRole("radio")).toHaveCount(3);
+    await expect(modal.getByRole("radio")).toHaveCount(5);
     await apertar(modal.getByText("ADM Comunicação", { exact: true }), hasTouch);
     await expect(modal.getByRole("radio", { name: /^ADM Comunicação/ })).toBeChecked();
     await semRolagemLateral(page);

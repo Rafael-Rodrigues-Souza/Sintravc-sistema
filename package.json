@@ -28,6 +28,7 @@
     "dev:documentos-exemplo": "tsx scripts/dev-documentos-exemplo.ts",
     "dev:home-exemplo": "tsx scripts/dev-home-exemplo.ts",
     "dev:beneficios-exemplo": "tsx scripts/dev-beneficios-exemplo.ts",
+    "dev:servicos-exemplo": "tsx scripts/dev-servicos-exemplo.ts",
     "dev:parceiros-varrer": "tsx scripts/dev-parceiros-varrer.ts"
   },
   "dependencies": {

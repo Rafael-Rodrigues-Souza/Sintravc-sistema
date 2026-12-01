@@ -234,6 +234,12 @@ function diasEmTexto(dias: number[]): string {
   return juntar(partes.map((p, i) => (i === 0 ? p : p.toLowerCase())));
 }
 
+/** As faixas de um dia em texto: "8h às 12h e 14h às 17h" (em ordem, mesmo com hora incompleta). */
+export function faixasEmTexto(faixas: readonly Faixa[]): string {
+  const validas = faixas.filter((f) => normalizarHora(f.inicio) && normalizarHora(f.fim));
+  return juntar(ordenarFaixas(validas).map((f) => `${horaEmTexto(f.inicio)} às ${horaEmTexto(f.fim)}`));
+}
+
 /**
  * Os horários como o site mostra (E66): os dias com as mesmas faixas ficam juntos.
  * Ex.: ["Seg a sex · 8h às 12h e 14h às 17h", "Sáb · 8h às 12h"]. Sem faixas, lista vazia.

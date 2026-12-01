@@ -53,7 +53,8 @@ docker compose exec app pnpm teste:arquivo
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | O mesmo que o CI roda em todo PR. `pnpm test` precisa do Postgres ligado |
 | `pnpm test:unidade` | Só os testes que não usam o banco |
 | `pnpm test:e2e` | Testes de ponta a ponta no navegador (Playwright; veja abaixo) |
-| `pnpm dev:pessoas-teste` | Só em desenvolvimento: cria um ADM e uma pessoa da Comunicação para entrar no painel (veja abaixo) |
+| `pnpm dev:pessoas-teste` | Só em desenvolvimento: cria um ADM, uma pessoa da Comunicação e uma do Atendimento para entrar no painel (veja abaixo) |
+| `pnpm dev:*-exemplo` | Só em desenvolvimento: dados de exemplo para ver as telas com conteúdo (veja “Dados de exemplo”) |
 | `pnpm db:gerar` | Gera uma migração a partir de `src/lib/db/schema` |
 | `pnpm db:migrar` | Aplica as migrações pendentes |
 | `pnpm db:studio` | Abre o Drizzle Studio |
@@ -77,15 +78,15 @@ pnpm criar-admin --email ana@sintravc.org.br --nome "Ana Souza"
 
 ## Convidar pela tela
 
-Depois do primeiro ADM, os convites saem por **Equipe e perfis → Convidar pessoa** (só o Administrador geral). Na Fase 1, os perfis são Administrador geral e Comunicação. Em desenvolvimento, abra o e-mail no Mailpit (http://localhost:8025) e siga o botão “Criar minha senha”.
+Depois do primeiro ADM, os convites saem por **Equipe e perfis → Convidar pessoa** (só o Administrador geral). Na Fase 1, os perfis são Administrador geral, ADM Comunicação, ADM Atendimento, Comunicação e Atendimento (E65, E66). Os serviços de cada pessoa do Atendimento são marcados no próprio serviço, em Serviços. Em desenvolvimento, abra o e-mail no Mailpit (http://localhost:8025) e siga o botão “Criar minha senha”.
 
 ## Entrar no painel em desenvolvimento
 
 Para não precisar passar pelo convite, use as pessoas de teste. O comando recusa rodar com `NODE_ENV=production`.
 
 ```sh
-pnpm dev:pessoas-teste            # cria adm@sintravc.local (ADM) e com@sintravc.local (Comunicação)
-pnpm dev:pessoas-teste --recriar  # apaga as duas e cria de novo, com segredos novos
+pnpm dev:pessoas-teste            # cria as que faltam: adm@sintravc.local (ADM), com@sintravc.local (Comunicação) e atd@sintravc.local (Atendimento)
+pnpm dev:pessoas-teste --recriar  # apaga as três e cria de novo, com segredos novos
 ```
 
 1. O comando imprime, para cada pessoa, o e-mail, a senha, o segredo das duas etapas, os códigos de recuperação e um QR code.
@@ -93,6 +94,19 @@ pnpm dev:pessoas-teste --recriar  # apaga as duas e cria de novo, com segredos n
 3. Abra http://localhost:3000/painel/entrar, informe o e-mail e a senha e, depois, o código de 6 números do aplicativo.
 
 Regras que valem também aqui: 5 tentativas erradas (senha ou código) bloqueiam a conta por 15 minutos, e a sessão acaba depois de 2 h sem uso ou 12 h após o login.
+
+## Dados de exemplo (só em desenvolvimento)
+
+Comandos para ver as telas com conteúdo no banco de desenvolvimento. Nenhum roda com `NODE_ENV=production`, e rodar de novo não duplica nada. Os textos são de mentira, de propósito, ou trazem o marcador “[Conteúdo a definir pelo sindicato]” onde o conteúdo é do sindicato.
+
+| Comando | O que cria |
+|---|---|
+| `pnpm dev:noticias-exemplo` | Notícias “[Exemplo]”, com e sem capa, em várias categorias (#15) |
+| `pnpm dev:documentos-exemplo` | Editais e acordos “[Exemplo]”, com prazos em aberto e vencidos (#16) |
+| `pnpm dev:home-exemplo` | Um carrossel com um slide de cada tipo, incluindo duas Chamadas (#75). Rode antes o `dev:noticias-exemplo` |
+| `pnpm dev:beneficios-exemplo` | Parceiros “(exemplo)” em Benefícios: no site, agendado, vencendo, arquivado e vencido (#19) |
+| `pnpm dev:parceiros-varrer` | Roda uma vez a varredura diária dos parceiros (T06), sem esperar a meia-noite |
+| `pnpm dev:servicos-exemplo` | Os 5 serviços do sindicato (Marcação de exames como indisponível), com horários de exemplo (#81). Com `atd@sintravc.local` criado, ela vira responsável pelos dois salões. Rode antes o `dev:pessoas-teste` |
 
 ## Testes
 
