@@ -10,7 +10,7 @@ import { adicionarChamadaPelaTela, esperarSalvo, limparHome } from "./pagina-ini
 import { CATEGORIA, diaDaqui, diaNaTela, limparBeneficios, OUTRA_CATEGORIA, parceiroNoBanco, prepararBeneficios } from "./parceiros";
 import { consultar } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
-import { limparServicos, servicoNoBanco } from "./servicos";
+import { limparServicos, MARCA_SITE, servicoNoBanco } from "./servicos";
 
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "atd", PessoaDeTeste>;
 
@@ -20,12 +20,16 @@ const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as R
 
 test.beforeEach(async () => {
   await prepararBeneficios();
-  await limparServicos();
+  await limparServicos(MARCA_SITE);
 });
 test.afterAll(async () => {
   await limparBeneficios();
-  await limparServicos();
+  await limparServicos(MARCA_SITE);
 });
+
+// Os serviços deste spec terminam em “ (site e2e)” (MARCA_SITE): só eles são apagados, e as listas
+// conferidas são só as deles.
+const s = (nome: string) => `${nome}${MARCA_SITE}`;
 
 test("CA-US07.1 · cada parceiro no site mostra logo, desconto e regras de uso; só os que estão no ar", async ({ page }) => {
   const noAr = await parceiroNoBanco({ nome: "Farmácia do Site", desconto: 25, validoAte: diaDaqui(60), comoUsar: "Apresente o passe físico no caixa." });
@@ -56,25 +60,25 @@ test("CA-US07.1 · cada parceiro no site mostra logo, desconto e regras de uso; 
 
 test("serviços do sindicato vêm do cadastro (E66): por nome, com local e horários; o indisponível fica com o selo; o fora do site some", async ({ page }) => {
   const exames = await servicoNoBanco({
-    nome: "Marcação de exames",
+    nome: s("Marcação de exames"),
     icone: "Stethoscope",
     indisponivel: true,
     descricao: "[Conteúdo a definir pelo sindicato]",
   });
   const juridico = await servicoNoBanco({
-    nome: "Assessoria jurídica",
+    nome: s("Assessoria jurídica"),
     local: "Sede do sindicato, sala 2",
     horarios: [1, 2, 3, 4, 5].flatMap((dia) => [
       { dia, inicio: "08:00", fim: "12:00" },
       { dia, inicio: "14:00", fim: "17:00" },
     ]),
   });
-  await servicoNoBanco({ nome: "Salão Fora do Site", abertoNoSite: false });
+  await servicoNoBanco({ nome: s("Salão Fora do Site"), abertoNoSite: false });
 
   await page.goto("/sindicato/beneficios");
   const servicos = page.getByRole("region", { name: "Benefícios do SINTRAVC" });
-  await expect(servicos.getByRole("heading", { level: 3 })).toHaveText(["Assessoria jurídica", "Marcação de exames"]);
-  await expect(page.getByText("Salão Fora do Site")).toHaveCount(0);
+  await expect(servicos.getByRole("heading", { level: 3 }).filter({ hasText: MARCA_SITE })).toHaveText([s("Assessoria jurídica"), s("Marcação de exames")]);
+  await expect(page.getByText(s("Salão Fora do Site"))).toHaveCount(0);
 
   const cartaoJuridico = page.locator(`#servico-${juridico}`);
   await expect(cartaoJuridico.getByRole("definition")).toHaveText(["Sede do sindicato, sala 2", "Seg a sex · 8h às 12h e 14h às 17h"]);
@@ -91,11 +95,16 @@ test("serviços do sindicato vêm do cadastro (E66): por nome, com local e horá
 });
 
 test("sem nenhum serviço no site, a seção de serviços some", async ({ page }) => {
-  await servicoNoBanco({ nome: "Só Para a Equipe", abertoNoSite: false });
+  // A seção depende de todos os serviços do banco: com outro spec mantendo um serviço no site neste
+  // momento (só se o CI rodar em paralelo), não dá para conferir e o teste é pulado.
+  const [linha] = await consultar((sql) => sql<{ total: number }[]>`select count(*)::int as total from servico where aberto_no_site`);
+  const total = linha?.total ?? 0;
+  test.skip(total > 0, "outro spec mantém um serviço no site agora");
+  await servicoNoBanco({ nome: s("Só Para a Equipe"), abertoNoSite: false });
   await page.goto("/sindicato/beneficios");
   await expect(page.getByRole("heading", { level: 1, name: "Benefícios do associado" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Benefícios do SINTRAVC" })).toHaveCount(0);
-  await expect(page.getByText("Só Para a Equipe")).toHaveCount(0);
+  await expect(page.getByText(s("Só Para a Equipe"))).toHaveCount(0);
 });
 
 test("CA-US07.2 · a carteirinha é só ilustrativa: o passe físico é o documento válido", async ({ page }) => {
@@ -195,8 +204,8 @@ test("Chamada da Home para um parceiro (E64): o botão leva ao cartão; se o par
 test("Chamada da Home para um serviço (E66): o botão abre o cartão, mesmo indisponível; fora do site, leva à página", async ({ page }) => {
   await limparHome();
   try {
-    const id = await servicoNoBanco({ nome: "Marcação de exames", icone: "Stethoscope", indisponivel: true });
-    await servicoNoBanco({ nome: "Serviço Fora da Lista", abertoNoSite: false });
+    const id = await servicoNoBanco({ nome: s("Marcação de exames"), icone: "Stethoscope", indisponivel: true });
+    await servicoNoBanco({ nome: s("Serviço Fora da Lista"), abertoNoSite: false });
     const frase = `Chamada serviço ${Date.now()}`;
     await entrarComo(page, pessoas.com, "/painel/pagina-inicial");
 
@@ -205,10 +214,12 @@ test("Chamada da Home para um serviço (E66): o botão abre o cartão, mesmo ind
     const janela = page.getByRole("dialog", { name: "Adicionar destaque" });
     await janela.getByText("Chamada", { exact: true }).click();
     await janela.getByText("Um serviço do sindicato", { exact: true }).click();
-    await expect(janela.getByLabel("Serviço do sindicato", { exact: true }).locator("option")).toHaveText(["Escolha o serviço", "Marcação de exames"]);
+    const opcoes = janela.getByLabel("Serviço do sindicato", { exact: true }).locator("option");
+    await expect(opcoes.filter({ hasText: s("Marcação de exames") })).toHaveCount(1);
+    await expect(opcoes.filter({ hasText: s("Serviço Fora da Lista") })).toHaveCount(0);
     await janela.getByRole("button", { name: "Cancelar" }).click();
 
-    await adicionarChamadaPelaTela(page, { frase, apoio: "Veja os serviços.", alt: "Ilustração de teste", destino: "Um serviço do sindicato", alvo: "Marcação de exames" });
+    await adicionarChamadaPelaTela(page, { frase, apoio: "Veja os serviços.", alt: "Ilustração de teste", destino: "Um serviço do sindicato", alvo: s("Marcação de exames") });
     await esperarSalvo(page);
     await page.getByRole("button", { name: "Publicar alterações" }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Publicar agora" }).click();
@@ -250,7 +261,7 @@ test.describe("Benefícios no site, no celular", { tag: "@responsivo" }, () => {
     await parceiroNoBanco({ nome: "Parceiro com um nome bem comprido para o celular", validoAte: diaDaqui(90) });
     await parceiroNoBanco({ nome: "Escola do Celular", categoria: OUTRA_CATEGORIA });
     await servicoNoBanco({
-      nome: "Serviço com um nome bem comprido para caber no celular",
+      nome: s("Serviço com um nome bem comprido para caber no celular"),
       indisponivel: true,
       local: "Sede do sindicato, sala de atendimento do segundo andar",
       horarios: [{ dia: 1, inicio: "08:00", fim: "12:00" }, { dia: 3, inicio: "13:45", fim: "17:00" }],

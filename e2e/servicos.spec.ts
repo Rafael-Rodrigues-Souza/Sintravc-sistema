@@ -8,7 +8,7 @@ import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { consultar } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
-import { limparServicos, servicoNoBanco, servicoPeloNome } from "./servicos";
+import { limparServicos, MARCA_SERVICOS, servicoNoBanco, servicoPeloNome } from "./servicos";
 
 // Serviços do sindicato no painel (RF61, RF62, RN19, E66) pela tela, como cada pessoa usaria: o
 // Administrador geral cria e liga no site, o Atendimento muda os horários dos seus, o ADM
@@ -17,8 +17,9 @@ import { limparServicos, servicoNoBanco, servicoPeloNome } from "./servicos";
 
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "atd" | "admCom" | "admAtd", PessoaDeTeste>;
 
-test.beforeEach(limparServicos);
-test.afterAll(limparServicos);
+// Os serviços deste spec terminam em “ e2e” (MARCA_SERVICOS): só eles são apagados.
+test.beforeEach(() => limparServicos(MARCA_SERVICOS));
+test.afterAll(() => limparServicos(MARCA_SERVICOS));
 
 const cartao = (page: Page, nome: string) => page.getByTestId("cartao-servico").filter({ has: page.getByRole("heading", { name: nome, exact: true }) });
 

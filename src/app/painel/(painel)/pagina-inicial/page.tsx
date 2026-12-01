@@ -6,7 +6,7 @@ import { erroDeTamanho } from "@/lib/midia/erros";
 import { lerParametro } from "@/lib/parametros";
 import { detalhesDosItens, type OpcaoDeDestaque } from "@/lib/pagina-inicial/itens";
 import { lerPainel } from "@/lib/pagina-inicial/rascunho";
-import { chaveDoItem, idsDosParceiros, idsDosServicos } from "@/lib/pagina-inicial/regras";
+import { chaveDoItem, idsDoAlvo } from "@/lib/pagina-inicial/regras";
 import { ultimoPrograma } from "@/lib/episodios/site";
 import { parceirosParaAChamada } from "@/lib/parceiros/site";
 import { servicosParaAChamada } from "@/lib/servicos/site";
@@ -35,8 +35,8 @@ export default async function PaginaPaginaInicial({ searchParams }: { searchPara
   // Os serviços (E66) e parceiros (E64) da janela da Chamada: os do site e os que uma Chamada já usa.
   const chamadas = [...painel.rascunho.carrossel, ...painel.publicado.carrossel].map((i) => i.chamada);
   const [parceiros, servicos] = await Promise.all([
-    parceirosParaAChamada(idsDosParceiros(chamadas)),
-    servicosParaAChamada(idsDosServicos(chamadas)),
+    parceirosParaAChamada(idsDoAlvo("parceiro", chamadas)),
+    servicosParaAChamada(idsDoAlvo("servico", chamadas)),
   ]);
   // A notícia sugerida só vale publicada (E43); fora do ar, a tela avisa.
   let sugerida: { opcao: OpcaoDeDestaque | null } | null = null;

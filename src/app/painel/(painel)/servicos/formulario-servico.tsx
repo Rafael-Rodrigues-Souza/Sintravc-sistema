@@ -39,7 +39,7 @@ import {
 import type { ResponsavelDoServico, ServicoDoPainel } from "@/lib/servicos/servicos";
 import { cn } from "@/lib/utils";
 
-import { Interruptor } from "../radio/pecas";
+import { Interruptor } from "@/components/painel/interruptor";
 import { acaoSalvarServico } from "./acoes";
 
 /** Durações que o seletor oferece. Um valor gravado fora da lista também aparece. */

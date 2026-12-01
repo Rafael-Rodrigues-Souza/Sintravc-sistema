@@ -12,7 +12,7 @@ import { duracaoEmTexto, limiteEmTexto, resumoDosHorarios } from "@/lib/servicos
 import type { ResponsavelDoServico, ServicoDoPainel } from "@/lib/servicos/servicos";
 import { cn } from "@/lib/utils";
 
-import { Interruptor } from "../radio/pecas";
+import { Interruptor } from "@/components/painel/interruptor";
 import { acaoSalvarServico } from "./acoes";
 import { camposDoServico, FormularioServico } from "./formulario-servico";
 

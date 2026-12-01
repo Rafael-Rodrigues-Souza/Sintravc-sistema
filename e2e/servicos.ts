@@ -1,12 +1,20 @@
 import { consultar } from "./radio";
 
 /**
- * Ajudantes dos e2e de Serviços (E66). Cada teste começa sem serviços; a Chamada que apontava para
- * um serviço volta ao destino Benefícios (a chave estrangeira restringe).
+ * Ajudantes dos e2e de Serviços (E66). Cada spec marca o nome dos seus serviços com um final próprio
+ * (`MARCA_SERVICOS`, `MARCA_SITE`) e apaga só os que têm essa marca, para não mexer nos serviços de
+ * outro spec rodando ao mesmo tempo. A Chamada que apontava para um deles volta ao destino Benefícios
+ * (a chave estrangeira restringe).
  */
-export async function limparServicos() {
-  await consultar((sql) => sql`update destaque_home set servico_id = null, destino = 'beneficios' where servico_id is not null returning id`);
-  await consultar((sql) => sql`delete from servico returning id`);
+export const MARCA_SERVICOS = " e2e";
+export const MARCA_SITE = " (site e2e)";
+
+export async function limparServicos(marca: string) {
+  const padrao = `%${marca.replace(/[\%_]/g, "\$&")}`;
+  await consultar((sql) => sql`
+    update destaque_home set servico_id = null, destino = 'beneficios'
+    where servico_id in (select id from servico where nome like ${padrao}) returning id`);
+  await consultar((sql) => sql`delete from servico where nome like ${padrao} returning id`);
 }
 
 type Faixa = { dia: number; inicio: string; fim: string };

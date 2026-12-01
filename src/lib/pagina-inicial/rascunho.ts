@@ -17,8 +17,7 @@ import {
   conferirDados,
   ErroPaginaInicial,
   estadoDoItem,
-  idsDosParceiros,
-  idsDosServicos,
+  idsDoAlvo,
   type DadosDaHome,
   type ItemDoCarrossel,
   type LimitesDaHome,
@@ -135,19 +134,16 @@ async function conferirItensNovos(tx: Transacao, dados: DadosDaHome, anterior: D
     const imagens = await tx.select({ id: midia.id }).from(midia).where(and(inArray(midia.id, fotosNovas), eq(midia.tipo, "imagem")));
     if (imagens.length !== fotosNovas.length) throw new ErroPaginaInicial("A foto da Chamada tem de ser uma imagem da Mídia.", "foto");
   }
-  // A Chamada para um parceiro (E64): o parceiro escolhido (ou trocado) tem de estar no site agora.
-  const parceirosAntes = new Set(idsDosParceiros(anterior.carrossel.map((i) => i.chamada)));
-  const parceirosNovos = idsDosParceiros(dados.carrossel.map((i) => i.chamada)).filter((id) => !parceirosAntes.has(id));
-  if (parceirosNovos.length) {
-    const noSite = await parceirosNoSite(parceirosNovos, agora);
-    if (noSite.size !== parceirosNovos.length) throw new ErroPaginaInicial("Este parceiro não está no site. Escolha um parceiro da lista.", "alvo");
-  }
-  // A Chamada para um serviço (E66): o serviço escolhido (ou trocado) tem de aparecer no site.
-  const servicosAntes = new Set(idsDosServicos(anterior.carrossel.map((i) => i.chamada)));
-  const servicosNovos = idsDosServicos(dados.carrossel.map((i) => i.chamada)).filter((id) => !servicosAntes.has(id));
-  if (servicosNovos.length) {
-    const noSite = await servicosNoSite(servicosNovos);
-    if (noSite.size !== servicosNovos.length) throw new ErroPaginaInicial("Este serviço não está no site. Escolha um serviço da lista.", "alvo");
+  // A Chamada para um parceiro (E64) ou um serviço (E66): o escolhido (ou trocado) tem de estar no site
+  // agora. O que já estava na Chamada e saiu do site continua (o site leva à página Benefícios).
+  const alvos = [
+    { tipo: "parceiro", noSite: (ids: string[]) => parceirosNoSite(ids, agora), recusa: "Este parceiro não está no site. Escolha um parceiro da lista." },
+    { tipo: "servico", noSite: servicosNoSite, recusa: "Este serviço não está no site. Escolha um serviço da lista." },
+  ] as const;
+  for (const alvo of alvos) {
+    const antes = new Set(idsDoAlvo(alvo.tipo, anterior.carrossel.map((i) => i.chamada)));
+    const novos = idsDoAlvo(alvo.tipo, dados.carrossel.map((i) => i.chamada)).filter((id) => !antes.has(id));
+    if (novos.length && (await alvo.noSite(novos)).size !== novos.length) throw new ErroPaginaInicial(alvo.recusa, "alvo");
   }
   const site = await detalhesDosItens(novosCarrossel, agora);
   const naoEstaNoSite = (tipo: "noticia" | "episodio") =>

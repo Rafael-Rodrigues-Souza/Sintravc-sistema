@@ -2,8 +2,9 @@
  * Regras puras do cadastro de serviços (E66): conferência dos campos e das faixas, e o resumo dos
  * horários que o site mostra. Rodam no navegador e no servidor (a mesma conferência nos dois).
  *
- * Limites técnicos de tamanho, fora do Parametro, como no Rádio Chofer e nos parceiros (E64). O banco
- * confere os mesmos números (checks em `schema/servico.ts`).
+ * Limites técnicos, fora do Parametro (E66): proteções contra erro de digitação (tamanho dos textos,
+ * duração de 5 a 480 min, capacidade até 50, limite mensal até 31). A regra do sindicato é o valor que
+ * o ADM preenche em cada serviço. O banco confere os mesmos números (checks em `schema/servico.ts`).
  */
 export const NOME_MAX = 80;
 export const DESCRICAO_MAX = 500;
@@ -127,6 +128,11 @@ const HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export function normalizarHora(hora: string): string | null {
   const curta = hora.trim().slice(0, 5);
   return HORA.test(curta) ? curta : null;
+}
+
+/** Uma faixa lida do banco: o `time` volta como "08:00:00" e vira "08:00", como no formulário. */
+export function faixaDoBanco(l: { diaSemana: number; inicio: string; fim: string }): Faixa {
+  return { diaSemana: l.diaSemana, inicio: normalizarHora(l.inicio) ?? l.inicio, fim: normalizarHora(l.fim) ?? l.fim };
 }
 
 const minutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));

@@ -6,7 +6,7 @@ import { servicosNoSite } from "@/lib/servicos/site";
 
 import { urlsDasFotos } from "./itens";
 import { lerDadosDaHome } from "./rascunho";
-import { idsDosParceiros, idsDosServicos, montarHome, type Slide } from "./regras";
+import { idsDoAlvo, montarHome, type Slide } from "./regras";
 
 export type SlideDaHome = Slide<NoticiaDoSite, EpisodioDoSite>;
 
@@ -38,12 +38,11 @@ export async function destaquesDaHome(agora: Date = new Date(), versao: "publica
     agora,
   });
   const idsFotos = [...new Set(slides.flatMap((s) => (s.tipo === "chamada" ? [s.chamada.fotoMidiaId] : [])))];
-  const idsParceiros = idsDosParceiros(slides.map((s) => (s.tipo === "chamada" ? s.chamada : null)));
   const chamadas = slides.map((s) => (s.tipo === "chamada" ? s.chamada : null));
   const [fotos, parceiros, servicos] = await Promise.all([
     urlsDasFotos(idsFotos),
-    parceirosNoSite(idsParceiros, agora),
-    servicosNoSite(idsDosServicos(chamadas)),
+    parceirosNoSite(idsDoAlvo("parceiro", chamadas), agora),
+    servicosNoSite(idsDoAlvo("servico", chamadas)),
   ]);
   return { slides, fotos, intervaloSegundos, parceirosNoSite: parceiros, servicosNoSite: servicos };
 }

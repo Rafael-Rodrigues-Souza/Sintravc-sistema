@@ -18,9 +18,9 @@ import { acaoConvidar, type EstadoConvidar } from "./acoes";
 const DESCRICAO_DO_PERFIL: Record<Perfil, string> = {
   ADM: "Acesso total: equipe, serviços e responsáveis, segurança, configurações e auditoria.",
   ADM_COM: "Tudo da Comunicação, mais editais e acordos, Benefícios, configurações do site e categorias. Vê a Atividade.",
-  ADM_ATD: "Agenda de todos os serviços, bloqueios, exceção ao limite e relatórios. Não cria nem edita serviços.",
+  ADM_ATD: "Consulta todos os serviços do sindicato. Não cria nem edita serviços.",
   COM: "Notícias, comunicados, Rádio Chofer, página inicial e mídia.",
-  ATD: "Agenda, horários e bloqueios só dos serviços em que for responsável. Não cria serviços.",
+  ATD: "Altera duração, horários e local só dos serviços em que for responsável. Não cria serviços.",
 };
 
 /**

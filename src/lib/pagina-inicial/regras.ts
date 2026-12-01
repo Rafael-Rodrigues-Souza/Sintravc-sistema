@@ -79,14 +79,9 @@ export function colunasDoAlvo(chamada: Pick<DadosDaChamada, "destino" | "alvo"> 
   return { servicoId: tipo === "servico" ? chamada!.alvo : null, parceiroId: tipo === "parceiro" ? chamada!.alvo : null };
 }
 
-/** Os serviços que estas Chamadas apontam, sem repetir (E66). */
-export function idsDosServicos(chamadas: (Pick<DadosDaChamada, "destino" | "alvo"> | null | undefined)[]): string[] {
-  return [...new Set(chamadas.flatMap((c) => colunasDoAlvo(c).servicoId ?? []))];
-}
-
-/** Os parceiros que estas Chamadas apontam, sem repetir (E64). */
-export function idsDosParceiros(chamadas: (Pick<DadosDaChamada, "destino" | "alvo"> | null | undefined)[]): string[] {
-  return [...new Set(chamadas.flatMap((c) => colunasDoAlvo(c).parceiroId ?? []))];
+/** Os serviços (E66) ou os parceiros (E64) que estas Chamadas apontam, sem repetir. */
+export function idsDoAlvo(tipo: Exclude<TipoDeAlvo, null>, chamadas: (Pick<DadosDaChamada, "destino" | "alvo"> | null | undefined)[]): string[] {
+  return [...new Set(chamadas.flatMap((c) => (c && DESTINOS[c.destino].alvo === tipo && c.alvo ? [c.alvo] : [])))];
 }
 
 /** Os campos próprios da Chamada (E63). A frase fica em `fraseChamada`, como nos outros itens. */

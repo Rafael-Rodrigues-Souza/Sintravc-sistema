@@ -10,7 +10,7 @@ import {
   CAMPOS_DO_SITE,
   conferirCampos,
   ErroServico,
-  normalizarHora,
+  faixaDoBanco,
   ordenarFaixas,
   servicoNaoEncontrado,
   type CamposServico,
@@ -28,14 +28,10 @@ type ServicoCompleto = LinhaServico & { horarios: Faixa[]; responsaveisIds: stri
 
 // --- Peças internas -------------------------------------------------------------------------
 
-const faixaDoBanco = (l: { diaSemana: number; inicio: string; fim: string }): Faixa => ({
-  diaSemana: l.diaSemana,
-  inicio: normalizarHora(l.inicio) ?? l.inicio,
-  fim: normalizarHora(l.fim) ?? l.fim,
-});
-
-/** Trava a linha do serviço (as faixas e os responsáveis mudam junto, na mesma transação). */
-async function travar(tx: Transacao, id: string): Promise<ServicoCompleto> {
+/**
+ * Trava a linha do serviço e carrega as faixas e os responsáveis, que mudam junto, na mesma transação.
+ */
+async function travarComHorariosEResponsaveis(tx: Transacao, id: string): Promise<ServicoCompleto> {
   const [atual] = await tx.select().from(servico).where(eq(servico.id, id)).for("update");
   if (!atual) throw servicoNaoEncontrado();
   const [horarios, responsaveis] = await Promise.all([
@@ -160,7 +156,7 @@ export async function salvarServico(entrada: { id?: string; campos: CamposServic
       return { id };
     }
 
-    const atual = await travar(tx, entrada.id);
+    const atual = await travarComHorariosEResponsaveis(tx, entrada.id);
     const mudou = mudancas(atual, dados);
     const campos = Object.keys(mudou) as (keyof DadosServico)[];
     exigirParaAsMudancas(deps.quem, { tipo: "servico", responsaveisIds: atual.responsaveisIds }, campos);

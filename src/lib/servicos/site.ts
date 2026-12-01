@@ -3,7 +3,7 @@ import { asc, eq, inArray, or, sql } from "drizzle-orm";
 import { banco } from "@/lib/db";
 import { servico, servicoHorario } from "@/lib/db/schema";
 
-import { normalizarHora, resumoDosHorarios, type Faixa, type IconeDeServico } from "./regras";
+import { faixaDoBanco, resumoDosHorarios, type Faixa, type IconeDeServico } from "./regras";
 
 /** O serviço como o cartão de Benefícios mostra (E66). */
 export type ServicoDoSite = {
@@ -42,10 +42,7 @@ export async function servicosDoSite(): Promise<ServicoDoSite[]> {
       ),
     );
   const porServico = new Map<string, Faixa[]>();
-  for (const f of faixas) {
-    const faixa = { diaSemana: f.diaSemana, inicio: normalizarHora(f.inicio) ?? f.inicio, fim: normalizarHora(f.fim) ?? f.fim };
-    porServico.set(f.servicoId, [...(porServico.get(f.servicoId) ?? []), faixa]);
-  }
+  for (const f of faixas) porServico.set(f.servicoId, [...(porServico.get(f.servicoId) ?? []), faixaDoBanco(f)]);
   return linhas.map((l) => ({
     ...l,
     icone: l.icone as IconeDeServico,
