@@ -197,6 +197,20 @@
       "when": 1796047471721,
       "tag": "0027_perfis_adm",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796128038330,
+      "tag": "0028_servicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796128041017,
+      "tag": "0029_chamada_para_servico",
+      "breakpoints": true
     }
   ]
 }

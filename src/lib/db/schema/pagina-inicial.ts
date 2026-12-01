@@ -5,6 +5,7 @@ import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
 import { midia } from "./midia";
 import { parceiro } from "./parceiro";
+import { servico } from "./servico";
 
 export const versaoDestaque = pgEnum("versao_destaque", ["rascunho", "publicado"]);
 export const tipoItemDestaque = pgEnum("tipo_item_destaque", ["noticia", "episodio", "programa", "chamada"]);
@@ -22,9 +23,10 @@ export const destinoChamada = pgEnum("destino_chamada", ["filie_se", "beneficios
  *   a frase (`frase_chamada`), o texto de apoio, o texto do botão (vazio = o padrão do destino) e o
  *   destino. O `item_id` é gerado no painel e identifica a Chamada no rascunho e no publicado; a foto
  *   fica presa pelo MidiaUso (`dono_tipo = 'destaque'`, `dono_id` = esse `item_id`).
- * - Destino `servico` (E64): `servico_slug` é o serviço do sindicato (texto fixo da página Benefícios).
- *   Destino `parceiro`: `parceiro_id`; o parceiro nunca é apagado depois de ir ao site (E07), por isso
- *   a chave estrangeira restringe. Se ele sai do site, o botão leva à página Benefícios inteira.
+ * - Destino `servico` (E64, E66): `servico_id`, o serviço do cadastro (serviço não se exclui).
+ *   Destino `parceiro`: `parceiro_id`; o parceiro nunca é apagado depois de ir ao site (E07). As duas
+ *   chaves estrangeiras restringem. Se o serviço ou o parceiro sai do site, o botão leva à página
+ *   Benefícios inteira.
  * - `programa` é o slide do programa Rádio Chofer, sem `item_id`.
  * - `frase_chamada`: frase opcional do carrossel, escrita pela Comunicação; no site, aparece no lugar da
  *   linha fina. O limite vem de `home.frase_chamada_maximo` (E62, #75).
@@ -45,7 +47,7 @@ export const destaqueHome = pgTable(
     textoApoio: text(),
     botaoTexto: text(),
     destino: destinoChamada(),
-    servicoSlug: text(),
+    servicoId: uuid().references(() => servico.id, { onDelete: "restrict" }),
     parceiroId: uuid().references(() => parceiro.id, { onDelete: "restrict" }),
     escolhidoPor: uuid().references(() => pessoaEquipe.id),
     ...datas,
@@ -65,7 +67,7 @@ export const destaqueHome = pgTable(
     ),
     check(
       "destaque_home_alvo_do_destino",
-      sql`(coalesce(${t.destino}::text, '') = 'servico') = (${t.servicoSlug} IS NOT NULL)
+      sql`(coalesce(${t.destino}::text, '') = 'servico') = (${t.servicoId} IS NOT NULL)
         AND (coalesce(${t.destino}::text, '') = 'parceiro') = (${t.parceiroId} IS NOT NULL)`,
     ),
     check("destaque_home_frase_nao_vazia", sql`${t.fraseChamada} IS NULL OR btrim(${t.fraseChamada}) <> ''`),

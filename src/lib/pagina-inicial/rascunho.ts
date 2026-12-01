@@ -6,6 +6,7 @@ import { destaqueHome, midia, midiaUso, paginaInicial, pessoaEquipe } from "@/li
 import { lerParametro } from "@/lib/parametros";
 import { parceirosNoSite } from "@/lib/parceiros/site";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
+import { servicosNoSite } from "@/lib/servicos/site";
 import type { Fila } from "@/lib/tarefas/fila";
 
 import { detalhesDosItens, type DetalheDoItem } from "./itens";
@@ -17,6 +18,7 @@ import {
   ErroPaginaInicial,
   estadoDoItem,
   idsDosParceiros,
+  idsDosServicos,
   type DadosDaHome,
   type ItemDoCarrossel,
   type LimitesDaHome,
@@ -53,7 +55,7 @@ export function itemDaLinha(l: Linha): ItemDoCarrossel {
             textoApoio: l.textoApoio ?? "",
             botaoTexto: l.botaoTexto,
             destino: l.destino!,
-            alvo: l.servicoSlug ?? l.parceiroId ?? null,
+            alvo: l.servicoId ?? l.parceiroId ?? null,
           }
         : null,
   };
@@ -139,6 +141,13 @@ async function conferirItensNovos(tx: Transacao, dados: DadosDaHome, anterior: D
   if (parceirosNovos.length) {
     const noSite = await parceirosNoSite(parceirosNovos, agora);
     if (noSite.size !== parceirosNovos.length) throw new ErroPaginaInicial("Este parceiro não está no site. Escolha um parceiro da lista.", "alvo");
+  }
+  // A Chamada para um serviço (E66): o serviço escolhido (ou trocado) tem de aparecer no site.
+  const servicosAntes = new Set(idsDosServicos(anterior.carrossel.map((i) => i.chamada)));
+  const servicosNovos = idsDosServicos(dados.carrossel.map((i) => i.chamada)).filter((id) => !servicosAntes.has(id));
+  if (servicosNovos.length) {
+    const noSite = await servicosNoSite(servicosNovos);
+    if (noSite.size !== servicosNovos.length) throw new ErroPaginaInicial("Este serviço não está no site. Escolha um serviço da lista.", "alvo");
   }
   const site = await detalhesDosItens(novosCarrossel, agora);
   const naoEstaNoSite = (tipo: "noticia" | "episodio") =>

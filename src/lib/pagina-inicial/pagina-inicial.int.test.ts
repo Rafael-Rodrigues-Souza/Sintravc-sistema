@@ -7,7 +7,7 @@ import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { ocultarConteudos } from "@/lib/conteudos/ciclo-de-vida";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
-import { atividade, destaqueHome, episodio, midiaUso, paginaInicial, parceiro } from "@/lib/db/schema";
+import { atividade, destaqueHome, episodio, midiaUso, paginaInicial, parceiro, servico } from "@/lib/db/schema";
 import { enviarMidia } from "@/lib/midia/enviar";
 import { SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 import { lerParametro } from "@/lib/parametros";
@@ -490,6 +490,42 @@ describe("Página inicial: Chamada (E63, #75)", () => {
     } finally {
       await voltarAoInicio();
       await banco().delete(parceiro).where(inArray(parceiro.id, [noSite, rascunho]));
+    }
+  });
+
+  it("para um serviço (E66): só o que aparece no site entra; desligado depois, o slide fica e o botão leva à página", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const adm = await pessoaDaEquipe("ADM");
+    const f = await foto(quem);
+    const agora = agoraDepois();
+    const novoServico = async (abertoNoSite: boolean, indisponivel = false) =>
+      (
+        await banco()
+          .insert(servico)
+          .values({ nome: `Serviço Home ${randomUUID().slice(0, 6)}`, icone: "Scale", duracaoMin: 30, abertoNoSite, indisponivel, criadoPor: adm.id, atualizadoPor: adm.id })
+          .returning({ id: servico.id })
+      )[0]!.id;
+    const noSite = await novoServico(true);
+    const indisponivel = await novoServico(true, true);
+    const fora = await novoServico(false);
+    try {
+      const paraServico = (alvo: string, id = randomUUID()) => chamada(f, { chamada: { ...chamada(f).chamada!, destino: "servico", alvo } }, id);
+      await expect(salvar(quem, dados([paraServico(fora)]), agora)).rejects.toThrow("Este serviço não está no site.");
+
+      await salvar(quem, dados([paraServico(noSite), paraServico(indisponivel), programa]), agora);
+      await publicarAlteracoes({ revisaoBase: await revisaoAtual() }, { quem, fila: filaEmMemoria().fila, agora });
+      const home = await destaquesDaHome(agora);
+      expect(home.slides[0]).toMatchObject({ tipo: "chamada", chamada: { destino: "servico", alvo: noSite } });
+      // O indisponível continua no site: o botão abre o cartão dele.
+      expect(home.servicosNoSite).toEqual(new Set([noSite, indisponivel]));
+
+      await banco().update(servico).set({ abertoNoSite: false }).where(eq(servico.id, noSite));
+      const depois = await destaquesDaHome(agora);
+      expect(depois.slides[0]).toMatchObject({ tipo: "chamada", chamada: { alvo: noSite } });
+      expect(depois.servicosNoSite).toEqual(new Set([indisponivel]));
+    } finally {
+      await voltarAoInicio();
+      await banco().delete(servico).where(inArray(servico.id, [noSite, indisponivel, fora]));
     }
   });
 
