@@ -196,13 +196,13 @@ describe("convidarPessoa (RF51, RN46; CA-US29.2)", () => {
   });
 
   it.each(["ATD", "ADM_ATD"])(
-    "recusa o perfil %s enquanto as áreas de atendimento não abrem (CA-US29.3, E65) e não cria nada",
+    "recusa o perfil %s enquanto nenhuma área de atendimento abre (CA-US29.3, E65) e não cria nada",
     async (perfil) => {
       const adm = await umAdm();
       const antes = await contarLinhas();
 
       await expect(
-        convidarPessoa({ nome: "Rita", email: "rita@sintravc.local", perfil }, { quem: adm, urlSite: URL_SITE }),
+        convidarPessoa({ nome: "Rita", email: "rita@sintravc.local", perfil }, { quem: adm, urlSite: URL_SITE, fase: 0 }),
       ).rejects.toMatchObject({ name: "ErroConvite", campo: "perfil" });
 
       expect(await contarLinhas()).toEqual(antes);
@@ -222,15 +222,15 @@ describe("convidarPessoa (RF51, RN46; CA-US29.2)", () => {
     expect(enviar.mock.calls[0]![0].texto).toContain("ADM Comunicação");
   });
 
-  it("com as áreas de atendimento abertas, convida como ADM Atendimento (E65)", async () => {
+  it.each([
+    ["ADM_ATD", "tania.convite@sintravc.local"],
+    ["ATD", "ana.convite@sintravc.local"],
+  ] as const)("na Fase 1, com Serviços aberto (E66), convida como %s", async (perfil, email) => {
     const adm = await umAdm();
-    const { pessoaId } = await convidarPessoa(
-      { nome: "Tânia Prado", email: "tania.convite@sintravc.local", perfil: "ADM_ATD" },
-      { quem: adm, urlSite: URL_SITE, enviar: enviarFalso(), fase: 2 },
-    );
+    const { pessoaId } = await convidarPessoa({ nome: "Pessoa do Atendimento", email, perfil }, { quem: adm, urlSite: URL_SITE, enviar: enviarFalso() });
 
     const [pessoa] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
-    expect(pessoa?.perfil).toBe("ADM_ATD");
+    expect(pessoa?.perfil).toBe(perfil);
   });
 
   it.each([

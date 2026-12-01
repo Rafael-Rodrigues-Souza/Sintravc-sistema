@@ -133,9 +133,10 @@ test.describe("ADM Comunicação (E65)", () => {
 });
 
 test("E65 · ADM Atendimento: o servidor nega conteúdo, Benefícios, Configurações, Equipe e Atividade (403)", async ({ page }) => {
-  // Na Fase 1, o ADM Atendimento ainda não tem área (Agenda, Serviços e Relatórios chegam com a #81 e a #82).
+  // Na Fase 1, o ADM Atendimento tem só Serviços (E66); Agenda e Relatórios chegam com a #82 e a #84.
   await entrarComo(page, pessoas.admAtd, "/painel");
-  expect(await areasDoMenu(page)).toEqual([]);
+  await expect(page).toHaveURL(/\/painel\/servicos$/);
+  expect(await areasDoMenu(page)).toEqual(["Serviços"]);
 
   for (const [endereco, area] of [
     ["/painel/conteudos", "Conteúdos"],

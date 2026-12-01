@@ -7,6 +7,7 @@ const adm: Quem = { tipo: "equipe", id: "adm-1", perfil: "ADM" };
 const com: Quem = { tipo: "equipe", id: "com-1", perfil: "COM" };
 const admCom: Quem = { tipo: "equipe", id: "admcom-1", perfil: "ADM_COM" };
 const admAtd: Quem = { tipo: "equipe", id: "admatd-1", perfil: "ADM_ATD" };
+const atd: Quem = { tipo: "equipe", id: "atd-1", perfil: "ATD" };
 
 /** Só os títulos e rótulos, para comparar com o Figma. */
 function resumo(quem: Quem) {
@@ -22,12 +23,13 @@ describe("itensDoMenu (RN06, RF31)", () => {
     ]);
   });
 
-  it("Administrador geral: o menu da Navegação do Figma (107:715), sem Atendimento na Fase 1", () => {
+  it("Administrador geral: o menu da Navegação do Figma (107:715); no Atendimento, só Serviços na Fase 1 (E66)", () => {
     expect(resumo(adm)).toEqual([
       [null, ["Visão geral"]],
       ["Publicações", ["Conteúdos", "Comunicados", "Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
+      ["Atendimento", ["Serviços"]],
     ]);
   });
 
@@ -40,8 +42,14 @@ describe("itensDoMenu (RN06, RF31)", () => {
     ]);
   });
 
-  it("ADM Atendimento: só o grupo Atendimento, quando ele abre (E65)", () => {
-    expect(resumo(admAtd)).toEqual([]);
+  it("ADM Atendimento e Atendimento: só Serviços na Fase 1 (E66), e é a primeira área: quem não tem Visão geral entra nela", () => {
+    for (const quem of [admAtd, atd]) {
+      expect(resumo(quem)).toEqual([["Atendimento", ["Serviços"]]]);
+      expect(itensDoMenu(quem)[0]!.itens[0]!.href).toBe("/painel/servicos");
+    }
+  });
+
+  it("ADM Atendimento: o grupo Atendimento inteiro na Fase 2 (E65)", () => {
     expect(itensDoMenu(admAtd, { fase: 2 }).map((g) => [g.titulo, g.itens.map((i) => i.rotulo)])).toEqual([
       ["Atendimento", ["Agendamentos", "Serviços", "Relatórios"]],
     ]);
@@ -60,6 +68,7 @@ describe("itensDoMenu (RN06, RF31)", () => {
       "/painel/atividade",
       "/painel/equipe",
       "/painel/configuracoes",
+      "/painel/servicos",
     ]);
   });
 
@@ -104,7 +113,14 @@ describe("menuDoCelular (E49; Figma M 119:3528)", () => {
       ["Publicações", ["Rádio Chofer"]],
       ["Site", ["Página inicial", "Benefícios", "Mídia"]],
       ["Administração", ["Atividade", "Equipe e perfis", "Configurações"]],
+      ["Atendimento", ["Serviços"]],
     ]);
+  });
+
+  it("Atendimento: barra de baixo vazia e Serviços no “Mais” (E66)", () => {
+    const menu = menuDoCelular(itensDoMenu(atd));
+    expect(menu.barra).toEqual([]);
+    expect(rotulos(menu.mais)).toEqual([["Atendimento", ["Serviços"]]]);
   });
 
   it("ADM Comunicação: Benefícios no grupo Site e a Administração sem Equipe no “Mais” (E65)", () => {

@@ -40,7 +40,7 @@ export function exigir<R extends Recurso>(quem: Quem, acao: AcaoDe<R["tipo"]>, r
 
 // --- Menu do painel -----------------------------------------------------------
 
-/** A fase do sistema em produção (spec §1). Agenda, Serviços e Relatórios são da Fase 2. */
+/** A fase do sistema em produção (spec §1). Agenda e Relatórios são da Fase 2; Serviços entrou na Fase 1 (E66). */
 export const FASE_ATUAL = 1;
 
 /** Nome de cada perfil, como aparece nas telas e nos e-mails. */
@@ -54,8 +54,8 @@ export const NOME_DO_PERFIL: Record<Perfil, string> = {
 
 /**
  * Perfis que o Administrador geral pode dar no convite: os que abrem pelo menos uma área do painel
- * na fase atual (E65). O Atendimento e o ADM Atendimento só aparecem quando as áreas de atendimento
- * entram (CA-US29.3). A server action do convite também confere: esconder a opção não basta.
+ * na fase atual (E65). O Atendimento e o ADM Atendimento aparecem com Serviços, na Fase 1 (CA-US29.3,
+ * E66). A server action do convite também confere: esconder a opção não basta.
  */
 export function perfisConvidaveis(fase: number = FASE_ATUAL): Perfil[] {
   return PERFIS.filter((perfil) => areasDoPainel({ tipo: "equipe", id: "", perfil }, { fase }).length > 0);
@@ -76,7 +76,7 @@ const AREAS = [
   { area: "agenda", fase: 2, mostra: (q: Quem) => pode(q, "ver", { tipo: "agenda" }) },
   {
     area: "servicos",
-    fase: 2,
+    fase: 1,
     mostra: (q: Quem) => pode(q, "ver", { tipo: "servico", responsaveisIds: [] }),
   },
   { area: "relatorios", fase: 2, mostra: (q: Quem) => pode(q, "abrir", { tipo: "relatorio" }) },
