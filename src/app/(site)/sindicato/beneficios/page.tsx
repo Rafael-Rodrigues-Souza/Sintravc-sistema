@@ -17,6 +17,7 @@ import { BENEFICIOS_PAGINA } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { parceirosDoSite } from "@/lib/parceiros/site";
+import { servicosDoSite } from "@/lib/servicos/site";
 
 export const metadata: Metadata = {
   title: "Benefícios",
@@ -27,7 +28,7 @@ const dois = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Sindicato › Benefícios (Figma 59:1455 / 59:2002; RF03, US07, E64): a carteirinha só ilustrativa
- * (RN40), os serviços do sindicato (texto fixo, com marcadores até o sindicato mandar), os parceiros
+ * (RN40), os serviços do sindicato (do cadastro, E66; a seção some sem nenhum no site), os parceiros
  * no site agora (o site segue o relógio) com o seletor de categoria, o passo a passo, as perguntas
  * frequentes e o Filie-se. `?categoria=<slug>` filtra os parceiros.
  */
@@ -35,7 +36,7 @@ export default async function PaginaBeneficios({ searchParams }: { searchParams:
   const pedido = await searchParams;
   const bruto = (Array.isArray(pedido.categoria) ? pedido.categoria[0] : pedido.categoria)?.trim().toLowerCase() ?? "";
   const categoria = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(bruto) ? bruto : null;
-  const [config, parceiros] = await Promise.all([lerConfigSite(), parceirosDoSite(categoria)]);
+  const [config, parceiros, servicos] = await Promise.all([lerConfigSite(), parceirosDoSite(categoria), servicosDoSite()]);
   const t = BENEFICIOS_PAGINA;
   const whatsapp = linkWhatsApp(config.contato.whatsappRecepcao);
 
@@ -68,15 +69,17 @@ export default async function PaginaBeneficios({ searchParams }: { searchParams:
 
       <AbasSindicato atual={LINKS.beneficios.href} />
 
-      {/* Serviços do sindicato */}
-      <section aria-labelledby="servicos" className="conteudo-site flex flex-col gap-8 py-14 lg:gap-10 lg:py-20">
-        <CabecalhoDeSecao id="servicos" eyebrow={t.servicos.eyebrow} titulo={t.servicos.titulo} texto={t.servicos.texto} />
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {t.servicos.itens.map((s) => (
-            <CartaoServico key={s.slug} servico={s} />
-          ))}
-        </ul>
-      </section>
+      {/* Serviços do sindicato (E66): sem nenhum no site, a seção some. */}
+      {servicos.length > 0 ? (
+        <section aria-labelledby="servicos" className="conteudo-site flex flex-col gap-8 py-14 lg:gap-10 lg:py-20">
+          <CabecalhoDeSecao id="servicos" eyebrow={t.servicos.eyebrow} titulo={t.servicos.titulo} texto={t.servicos.texto} />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-testid="servicos-do-site">
+            {servicos.map((s) => (
+              <CartaoServico key={s.id} servico={s} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Parceiros */}
       <section aria-labelledby="parceiros" className="bg-fundo-superficie-alt">
