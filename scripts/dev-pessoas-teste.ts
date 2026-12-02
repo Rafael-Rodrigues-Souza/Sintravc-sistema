@@ -13,8 +13,10 @@ import { agendamento, pessoaAtendida, pessoaEquipe, servicoResponsavel } from "@
 // Atendimento (#81) e uma do ADM Atendimento, a recepção (#82), com senha conhecida e as duas etapas
 // ativas, para entrar no painel à mão antes do aceite do convite (#5). O primeiro ADM de verdade nasce pelo pnpm criar-admin (E33).
 // Sem --recriar, cria só as que faltam (quem já existe continua com o mesmo segredo).
+// Com --so <e-mail>, vale só para essa pessoa: --recriar --so recepcao@sintravc.local troca só o
+// segredo da recepção, e as outras continuam como estão no aplicativo autenticador.
 //
-// Uso: pnpm dev:pessoas-teste [--recriar]
+// Uso: pnpm dev:pessoas-teste [--recriar] [--so <e-mail>]
 const SENHA = "Sintravc2026teste";
 const PESSOAS = [
   { nome: "Ana Admin (teste)", email: "adm@sintravc.local", perfil: "ADM" as const },
@@ -27,8 +29,10 @@ async function main() {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Este comando é só para desenvolvimento e não roda com NODE_ENV=production.");
   }
-  const { values } = parseArgs({ options: { recriar: { type: "boolean", default: false } } });
-  const emails = PESSOAS.map((p) => p.email);
+  const { values } = parseArgs({ options: { recriar: { type: "boolean", default: false }, so: { type: "string" } } });
+  const escolhidas = values.so ? PESSOAS.filter((p) => p.email === values.so!.trim().toLowerCase()) : PESSOAS;
+  if (escolhidas.length === 0) throw new Error(`--so precisa ser um destes e-mails: ${PESSOAS.map((p) => p.email).join(", ")}.`);
+  const emails = escolhidas.map((p) => p.email);
 
   const existentes = await banco()
     .select({ email: pessoaEquipe.email })
@@ -51,10 +55,10 @@ async function main() {
     await banco().delete(pessoaEquipe).where(inArray(pessoaEquipe.email, emails));
     jaExistem.clear();
   }
-  const faltam = PESSOAS.filter((p) => !jaExistem.has(p.email));
+  const faltam = escolhidas.filter((p) => !jaExistem.has(p.email));
   if (faltam.length === 0) {
     throw new Error(
-      `Já existem todas as pessoas de teste (${emails.join(", ")}). Para criar de novo, com segredos novos: pnpm dev:pessoas-teste --recriar`,
+      `Já existem todas as pessoas de teste (${emails.join(", ")}). Para criar de novo, com segredos novos: pnpm dev:pessoas-teste --recriar (ou só uma: --recriar --so <e-mail>)`,
     );
   }
   if (jaExistem.size > 0) console.log(`Já existem e ficam como estão: ${[...jaExistem].join(", ")}.`);
