@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
-import { agendar, ErroAgenda } from "@/lib/agenda/agendar";
-import { horariosLivres, salvarFiltro, type UsoDaPessoa } from "@/lib/agenda/leitura";
-import { ORIGENS_DA_EQUIPE } from "@/lib/agenda/regras";
+import { agendar, ErroAgenda, esquemaDoPedido } from "@/lib/agenda/agendar";
+import type { UsoDaPessoa } from "@/lib/agenda/contagens";
+import { esquemaFiltroAgenda } from "@/lib/agenda/filtro";
+import { horariosLivres, salvarFiltro } from "@/lib/agenda/leitura";
 import { buscarPessoas, salvarPessoa, type PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
 import { ErroPessoaAtendida } from "@/lib/pessoas-atendidas/regras";
 import { SemPermissao } from "@/lib/permissoes";
@@ -28,11 +29,9 @@ function falha(area: string, erro: unknown, semPermissao: string): Erro {
 
 // --- Agenda ---------------------------------------------------------------------------------
 
-const esquemaFiltro = z.union([z.literal("meus"), z.literal("todos"), z.uuid()]);
-
 /** Guarda o filtro da agenda da pessoa (RN21). */
 export async function acaoSalvarFiltro(pedido: unknown): Promise<Resposta> {
-  const lido = esquemaFiltro.safeParse(pedido);
+  const lido = esquemaFiltroAgenda.safeParse(pedido);
   if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
   try {
     const { quem } = await sessaoDaEquipe();
@@ -62,20 +61,12 @@ export async function acaoHorariosLivres(pedido: unknown): Promise<Resposta<{ ho
   }
 }
 
-const esquemaAgendar = z.object({
-  servicoId: z.uuid(),
-  pessoaAtendidaId: z.uuid(),
-  inicio: z.string().max(40),
-  origem: z.enum(ORIGENS_DA_EQUIPE),
-  excecao: z.object({ motivo: z.string().max(2000) }).optional(),
-});
-
 /**
  * Marca o atendimento (E67, RF59, RF60). Capacidade, 1 ativo, limite e exceção são conferidos no servidor,
  * na mesma transação. No limite, a resposta pede a exceção (`precisaExcecao`) para a tela abrir o motivo.
  */
 export async function acaoAgendar(pedido: unknown): Promise<Resposta<{ id: string }> | (Erro & { codigo: string; precisaExcecao: boolean })> {
-  const lido = esquemaAgendar.safeParse(pedido);
+  const lido = esquemaDoPedido.safeParse(pedido);
   if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
   try {
     const { quem } = await sessaoDaEquipe();

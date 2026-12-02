@@ -1,5 +1,7 @@
 import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
 
+import type { FiltroAgenda } from "@/lib/agenda/filtro";
+
 import { dataHora, datas, idUuid } from "./comum";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
@@ -27,8 +29,8 @@ export const pessoaEquipe = pgTable("pessoa_equipe", {
   tentativasErradas: integer().notNull().default(0),
   bloqueadaAte: dataHora(),
   ultimoAcesso: dataHora(),
-  /** Filtro escolhido na Agenda (RN21, E67): { servico: "meus" | "todos" | <id> }. Vazio = o padrão do perfil. */
-  filtroAgenda: jsonb().$type<{ servico: string }>(),
+  /** Filtro escolhido na Agenda (RN21, E67), no formato de `FiltroAgenda`. Vazio = o padrão do perfil. */
+  filtroAgenda: jsonb().$type<FiltroAgenda>(),
   ...datas,
 });
 

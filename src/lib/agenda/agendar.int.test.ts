@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { banco } from "@/lib/db";
@@ -9,6 +9,7 @@ import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
 import { agendar, ErroAgenda, type EntradaAgendar } from "./agendar";
+import { horariosLivres } from "./leitura";
 
 // Segunda-feira, 04/03/2030, com faixa das 8h às 12h e horários de 30 min. "Agora" é sexta, 01/03, às 9h.
 const SEG = "2030-03-04";
@@ -20,7 +21,11 @@ const criados = { servicos: [] as string[], pessoas: [] as string[] };
 afterAll(async () => {
   // Agendamentos primeiro (as FKs são restrict). A Atividade é só inserção e fica.
   if (criados.servicos.length) await banco().delete(agendamento).where(inArray(agendamento.servicoId, criados.servicos));
-  if (criados.pessoas.length) await banco().delete(pessoaAtendida).where(inArray(pessoaAtendida.id, criados.pessoas));
+  if (criados.pessoas.length) {
+    // Dependentes antes dos titulares (o titular_id é restrict).
+    await banco().delete(pessoaAtendida).where(inArray(pessoaAtendida.titularId, criados.pessoas));
+    await banco().delete(pessoaAtendida).where(inArray(pessoaAtendida.id, criados.pessoas));
+  }
   if (criados.servicos.length) await banco().delete(servico).where(inArray(servico.id, criados.servicos));
 });
 
@@ -70,6 +75,17 @@ const pedido = (servicoId: string, pessoaAtendidaId: string, hora = "08:00", mai
   origem: "balcao",
   ...mais,
 });
+
+/** Espera até alguma conexão ficar parada num lock (até 5 s), para a corrida acontecer de verdade. */
+async function esperarAlguemTravado() {
+  for (let i = 0; i < 100; i++) {
+    const [linha] = await banco().execute<{ n: number }>(
+      sql`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`,
+    );
+    if ((linha?.n ?? 0) > 0) return;
+    await new Promise((ok) => setTimeout(ok, 50));
+  }
+}
 
 const contar = async (servicoId: string) => (await banco().select({ id: agendamento.id }).from(agendamento).where(eq(agendamento.servicoId, servicoId))).length;
 
@@ -130,6 +146,24 @@ describe("Atendimento só marca nos seus serviços (RN56, spec §4)", () => {
     await agendar(pedido(seu.id, p.id), { quem: ana, agora });
     await expect(agendar(pedido(deOutro.id, p.id), { quem: ana, agora })).rejects.toBeInstanceOf(SemPermissao);
     expect(await contar(deOutro.id)).toBe(0);
+  });
+
+  it("deixou de ser responsável enquanto marcava: o servidor confere de novo na transação e nega", async () => {
+    const ana = await pessoaDaEquipe("ATD");
+    const s = await novoServico({ responsaveis: [ana.id] });
+    const p = await novaPessoa();
+
+    // Outra tela salva o serviço tirando a Ana (como salvarServico, com o serviço travado para edição).
+    let marcacao: Promise<unknown> | undefined;
+    await banco().transaction(async (tx) => {
+      await tx.select().from(servico).where(eq(servico.id, s.id)).for("update");
+      marcacao = agendar(pedido(s.id, p.id), { quem: ana, agora }).catch((erro: unknown) => erro);
+      await esperarAlguemTravado();
+      await tx.delete(servicoResponsavel).where(eq(servicoResponsavel.servicoId, s.id));
+    });
+
+    expect(await marcacao).toBeInstanceOf(SemPermissao);
+    expect(await contar(s.id)).toBe(0);
   });
 });
 
@@ -277,6 +311,23 @@ describe("limite mensal com exceção (RN26, RN33)", () => {
     expect(registro!.detalhe).toMatchObject({ excecao_limite: true, origem: "balcao", pessoa_atendida_id: p.id, servico_id: s.id, inicio: "2030-03-04T11:00:00.000Z" });
   });
 
+  it("para um dependente, a Atividade leva dependente_de com o titular", async () => {
+    const s = await novoServico();
+    const titular = await novaPessoa();
+    const adm = await pessoaDaEquipe("ADM");
+    const [dep] = await banco()
+      .insert(pessoaAtendida)
+      .values({ nome: "Lucas dependente", nomeBusca: "lucas dependente", titularId: titular.id, parentesco: "Filho", criadoPor: adm.id, atualizadoPor: adm.id })
+      .returning({ id: pessoaAtendida.id });
+    criados.pessoas.push(dep!.id);
+
+    const { id } = await agendar(pedido(s.id, dep!.id), { quem: adm, agora });
+
+    const [registro] = await atividadesDe(id);
+    expect(registro!.detalhe).toMatchObject({ pessoa_atendida_id: dep!.id, dependente_de: titular.id });
+    expect(registro!.detalhe).not.toHaveProperty("titular_id");
+  });
+
   it("exceção sem motivo é recusada com o campo", async () => {
     const s = await novoServico({ capacidade: 5, limiteMensal: 1 });
     const p = await novaPessoa();
@@ -306,5 +357,39 @@ describe("limite mensal com exceção (RN26, RN33)", () => {
     const depois = (await banco().select({ id: atividade.id }).from(atividade).where(eq(atividade.acao, "agendamento.criar"))).length;
     expect(depois).toBe(antes);
     expect(await contar(s.id)).toBe(1);
+  });
+});
+
+describe("a tela e o servidor contam igual (contagens.ts)", () => {
+  it("horário lotado some dos livres e agendar recusa; o que aparece livre, agendar aceita", async () => {
+    const s = await novoServico({ capacidade: 1 });
+    const adm = await pessoaDaEquipe("ADM");
+    await existente(s.id, (await novaPessoa()).id, naBahia(SEG, "08:00"), "pendente_registro");
+
+    const { horarios } = await horariosLivres({ servicoId: s.id, dia: SEG }, { quem: adm, agora });
+    expect(horarios.map((h) => h.inicio)).not.toContain(naBahia(SEG, "08:00").toISOString());
+    await expect(agendar(pedido(s.id, (await novaPessoa()).id, "08:00"), { quem: adm, agora })).rejects.toMatchObject({ codigo: "lotado" });
+    await agendar({ ...pedido(s.id, (await novaPessoa()).id), inicio: horarios[0]!.inicio }, { quem: adm, agora });
+  });
+
+  it("o aviso de uso bate com a recusa: 1 ativo (RN25) e limite do mês (RN26)", async () => {
+    const adm = await pessoaDaEquipe("ADM");
+    const comAtivo = await novaPessoa();
+    const s = await novoServico({ capacidade: 5, limiteMensal: 1 });
+    await existente(s.id, comAtivo.id, naBahia(SEG, "11:00"), "confirmado");
+    const ativo = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: comAtivo.id }, { quem: adm, agora });
+    expect(ativo.uso).toMatchObject({ ativoEm: naBahia(SEG, "11:00").toISOString(), limiteAtingido: true });
+    await expect(agendar(pedido(s.id, comAtivo.id), { quem: adm, agora })).rejects.toMatchObject({ codigo: "ja_tem_ativo" });
+
+    const noLimite = await novaPessoa();
+    await existente(s.id, noLimite.id, naBahia("2030-03-01", "08:00"), "concluido");
+    const limite = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: noLimite.id }, { quem: adm, agora });
+    expect(limite.uso).toEqual({ ativoEm: null, usadosNoMes: 1, limiteMensal: 1, limiteAtingido: true });
+    await expect(agendar(pedido(s.id, noLimite.id), { quem: adm, agora })).rejects.toMatchObject({ codigo: "limite" });
+
+    const livre = await novaPessoa();
+    const semUso = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: livre.id }, { quem: adm, agora });
+    expect(semUso.uso).toEqual({ ativoEm: null, usadosNoMes: 0, limiteMensal: 1, limiteAtingido: false });
+    await agendar(pedido(s.id, livre.id), { quem: adm, agora });
   });
 });

@@ -2,14 +2,11 @@ import { bahiaEmCampos, bahiaParaUtc, somarDias } from "@/lib/datas";
 
 /**
  * Regras puras da agenda (E67): a grade de horários de um dia, o mês do limite e os estados que contam.
- * Sem banco: quem lê os parâmetros e conta os agendamentos é `agendar()`.
+ * Sem banco: as contagens estão em contagens.ts.
  */
 
 export type FaixaDoDia = { diaSemana: number; inicio: string; fim: string };
 export type Horario = { inicio: Date; fim: Date };
-
-/** Estados que ocupam lugar no horário (RN36): todos, menos o cancelado. */
-export const ESTADOS_QUE_OCUPAM = ["confirmado", "concluido", "faltou", "pendente_registro"] as const;
 
 /** Estados que contam no limite mensal (RN26, E67): o cancelado não conta. */
 export const ESTADOS_DO_LIMITE = ["confirmado", "pendente_registro", "concluido", "faltou"] as const;

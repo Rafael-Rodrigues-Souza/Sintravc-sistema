@@ -82,6 +82,8 @@ describe("cadastrar pessoa atendida (E67)", () => {
     const { id: depId } = await criar("ATD", titular({ nome: `Lucas ${marca()}`, celular: "", empresa: "", titularId, parentesco: "Filho" }));
     const [dep] = await banco().select().from(pessoaAtendida).where(eq(pessoaAtendida.id, depId));
     expect(dep).toMatchObject({ titularId, parentesco: "Filho", celular: null, empresa: null });
+    const [criacao] = await atividadesDe(depId);
+    expect(criacao!.detalhe).toEqual({ dependente_de: titularId, parentesco: "Filho" });
 
     const quem = await pessoaDaEquipe("ATD");
     await expect(salvarPessoa({ campos: titular({ titularId: depId, parentesco: "Neto" }) }, { quem })).rejects.toBeInstanceOf(ErroPessoaAtendida);
@@ -106,6 +108,19 @@ describe("editar pessoa atendida (E67)", () => {
       celular: { de: "77988881234", para: "7734210000" },
       empresa: { de: "Viação Vitória", para: "Rota Sul" },
     });
+  });
+
+  it("dependente editado sem o titular no pedido continua dependente: celular segue opcional", async () => {
+    const { id: titularId } = await criar("ATD", titular());
+    const dep = titular({ nome: `Lucas ${marca()}`, celular: "", empresa: "", titularId, parentesco: "Filho" });
+    const { id: depId } = await criar("ATD", dep);
+    const quem = await pessoaDaEquipe("ATD");
+
+    // A tela de edição não manda o titular: o tipo vem do que está gravado.
+    await salvarPessoa({ id: depId, campos: { ...dep, titularId: null, parentesco: "Enteado" } }, { quem });
+
+    const [linha] = await banco().select().from(pessoaAtendida).where(eq(pessoaAtendida.id, depId));
+    expect(linha).toMatchObject({ titularId, parentesco: "Enteado", celular: null });
   });
 
   it("salvar sem mudança não grava Atividade", async () => {

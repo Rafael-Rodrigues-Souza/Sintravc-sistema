@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { IconeDoServico } from "@/components/icone-do-servico";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
-import type { DiaDaAgenda, EstadoDoAgendamento, FiltroAgenda, ItemDaAgenda, ServicoDaAgenda } from "@/lib/agenda/leitura";
+import { FILTRO_TODOS, filtroDoValor, valorDoFiltro, type FiltroAgenda } from "@/lib/agenda/filtro";
+import type { DiaDaAgenda, EstadoDoAgendamento, ItemDaAgenda, ServicoDaAgenda } from "@/lib/agenda/leitura";
 import { diaCurto, diaPorExtenso, horaDaGrade, horaFalada, NOME_DA_ORIGEM } from "@/lib/agenda/regras";
 import { somarDias } from "@/lib/datas";
 import type { PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
@@ -54,6 +55,7 @@ export function AreaAgenda({
   visiveis,
   dias,
   podeCadastrarPessoa,
+  podeCriarServico,
   novo,
 }: {
   hoje: string;
@@ -66,6 +68,8 @@ export function AreaAgenda({
   visiveis: string[];
   dias: DiaDaAgenda[];
   podeCadastrarPessoa: boolean;
+  /** Só o Administrador geral cria serviço: o vazio leva a Serviços só para quem pode. */
+  podeCriarServico: boolean;
   novo: PedidoDeNovo | null;
 }) {
   const router = useRouter();
@@ -88,11 +92,11 @@ export function AreaAgenda({
     return texto ? `/painel/agenda?${texto}` : "/painel/agenda";
   };
 
-  const mudarFiltro = async (valor: string) => {
+  const mudarFiltro = async (novoFiltro: FiltroAgenda) => {
     const anterior = filtroAtual;
-    setFiltroAtual(valor);
+    setFiltroAtual(novoFiltro);
     setSalvandoFiltro(true);
-    const r = await acaoSalvarFiltro(valor).catch(() => SEM_CONEXAO);
+    const r = await acaoSalvarFiltro(novoFiltro).catch(() => SEM_CONEXAO);
     setSalvandoFiltro(false);
     if (r.tipo === "erro") {
       setFiltroAtual(anterior);
@@ -171,7 +175,12 @@ export function AreaAgenda({
         </nav>
         <label className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 texto-pequeno text-texto-secundario">Mostrar</span>
-          <select value={filtroAtual} disabled={salvandoFiltro} onChange={(e) => void mudarFiltro(e.target.value)} className={CLASSE_DO_SELETOR}>
+          <select
+            value={valorDoFiltro(filtroAtual)}
+            disabled={salvandoFiltro}
+            onChange={(e) => void mudarFiltro(filtroDoValor(e.target.value))}
+            className={CLASSE_DO_SELETOR}
+          >
             {ehAtendimento || meusNomes.length > 0 ? <option value="meus">Meus serviços</option> : null}
             <option value="todos">Todos os serviços</option>
             {servicos.map((s) => (
@@ -198,16 +207,24 @@ export function AreaAgenda({
       </div>
 
       {servicos.length === 0 ? (
-        <Vazio frase="Nenhum serviço cadastrado ainda. Quem cadastra é o Administrador geral, em Serviços." />
+        podeCriarServico ? (
+          <Vazio frase="Nenhum serviço cadastrado ainda. Cadastre os serviços para começar a marcar atendimentos.">
+            <Button asChild variant="secundario" size="pequeno">
+              <Link href="/painel/servicos">Ir para Serviços</Link>
+            </Button>
+          </Vazio>
+        ) : (
+          <Vazio frase="Nenhum serviço cadastrado ainda. Quem cadastra é o Administrador geral, em Serviços." />
+        )
       ) : servicosVisiveis.length === 0 ? (
         <Vazio frase="Você ainda não é responsável por nenhum serviço. Veja a agenda de todos, só para consulta.">
-          <Button variant="secundario" size="pequeno" onClick={() => void mudarFiltro("todos")}>
+          <Button variant="secundario" size="pequeno" onClick={() => void mudarFiltro(FILTRO_TODOS)}>
             Ver todos os serviços
           </Button>
         </Vazio>
       ) : (
         <>
-          {filtroAtual === "meus" ? <p className="texto-pequeno text-texto-secundario">Mostrando os seus serviços: {meusNomes.join(", ")}.</p> : null}
+          {filtroAtual.tipo === "meus" ? <p className="texto-pequeno text-texto-secundario">Mostrando os seus serviços: {meusNomes.join(", ")}.</p> : null}
           {semana ? (
             <div className="flex flex-col gap-6">
               {dias.map((d) => (
@@ -380,26 +397,26 @@ function ListaDoDia({ itens, porId, endereco, dia, vazio }: { itens: ItemDaAgend
 }
 
 /** Uma coluna por serviço no computador (Figma 190:25249). */
-function ColunaDoServico({ servico: s, itens, endereco, dia }: { servico: ServicoDaAgenda; itens: ItemDaAgenda[]; endereco: Endereco; dia: string }) {
-  const idTitulo = `coluna-${s.id}`;
+function ColunaDoServico({ servico, itens, endereco, dia }: { servico: ServicoDaAgenda; itens: ItemDaAgenda[]; endereco: Endereco; dia: string }) {
+  const idTitulo = `coluna-${servico.id}`;
   return (
     <section
       aria-labelledby={idTitulo}
       data-testid="coluna-servico"
-      className={cn("flex min-w-0 flex-col gap-3 rounded-[20px] border border-borda-padrao p-4", s.podeMarcar ? "bg-fundo-superficie" : "bg-fundo-superficie-alt")}
+      className={cn("flex min-w-0 flex-col gap-3 rounded-[20px] border border-borda-padrao p-4", servico.podeMarcar ? "bg-fundo-superficie" : "bg-fundo-superficie-alt")}
     >
       <header className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destaque-azul-suave text-destaque-azul">
-          <IconeDoServico nome={s.icone} className="size-5" />
+          <IconeDoServico nome={servico.icone} className="size-5" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 id={idTitulo} className="min-w-0 break-words texto-titulo-card-pequeno text-texto-primario">
-            {s.nome}
+            {servico.nome}
           </h3>
-          <p className="texto-pequeno text-texto-secundario">{[s.horarios.join(" · ") || "Sem dias e horários", duracaoEmTexto(s.duracaoMin)].join(" · ")}</p>
+          <p className="texto-pequeno text-texto-secundario">{[servico.horarios.join(" · ") || "Sem dias e horários", duracaoEmTexto(servico.duracaoMin)].join(" · ")}</p>
           <div className="flex flex-wrap gap-2">
-            {s.indisponivel ? <span className="rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-pequeno font-semibold text-status-neutro-texto ring-1 ring-borda-padrao ring-inset">Indisponível</span> : null}
-            {!s.podeMarcar ? (
+            {servico.indisponivel ? <span className="rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-pequeno font-semibold text-status-neutro-texto ring-1 ring-borda-padrao ring-inset">Indisponível</span> : null}
+            {!servico.podeMarcar ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-pequeno font-semibold text-status-neutro-texto ring-1 ring-borda-padrao ring-inset">
                 <Lock aria-hidden className="size-3.5" />
                 Somente consulta
@@ -411,12 +428,12 @@ function ColunaDoServico({ servico: s, itens, endereco, dia }: { servico: Servic
       {itens.length === 0 ? (
         <p className="rounded-[14px] bg-fundo-superficie-alt p-4 texto-pequeno text-texto-secundario">Sem atendimento neste dia.</p>
       ) : (
-        <ul aria-label={`Horários de ${s.nome}`} className="flex flex-col gap-2">
+        <ul aria-label={`Horários de ${servico.nome}`} className="flex flex-col gap-2">
           {itens.map((item) =>
             item.tipo === "agendamento" ? (
               <CartaoDoAgendamento key={item.id} item={item} />
             ) : (
-              <CartaoLivre key={item.inicio} item={item} servico={s} endereco={endereco} dia={dia} comServico={false} />
+              <CartaoLivre key={item.inicio} item={item} servico={servico} endereco={endereco} dia={dia} comServico={false} />
             ),
           )}
         </ul>

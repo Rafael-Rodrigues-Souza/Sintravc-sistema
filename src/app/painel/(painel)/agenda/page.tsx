@@ -51,6 +51,7 @@ export default async function PaginaAgenda({
       visiveis={agenda.visiveis}
       dias={agenda.dias}
       podeCadastrarPessoa={pode(pessoa.quem, "cadastrar", { tipo: "pessoa_atendida" })}
+      podeCriarServico={pode(pessoa.quem, "criar", { tipo: "servico", responsaveisIds: [] })}
       novo={
         pedido.novo
           ? {

@@ -152,7 +152,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 - **Confirmação:** automática, depois de conferir a filiação. Só horários livres, com até 30 dias de antecedência (RN23, RN24).
 - **Por pessoa** (associado ou dependente):
   - 1 agendamento ativo por serviço (RN25);
-  - limite mensal pela data do atendimento: conta confirmado, concluído e faltou; cancelado não conta; remarcar não conta (RN26).
+  - limite mensal pela data do atendimento: conta confirmado, pendente de registro, concluído e faltou, no mês da Bahia; cancelado não conta; remarcar não conta (RN26, E67).
 - **Pelo associado:** cancela ou remarca até 2 h antes (RN27).
 - **Pela equipe:** cancelar ou remarcar exige motivo e avisa o associado (RN28).
 - **Lembretes:** 1 dia antes e 2 h antes; sem e-mail, não há lembrete (RN29).

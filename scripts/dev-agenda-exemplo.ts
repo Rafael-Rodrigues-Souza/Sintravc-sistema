@@ -61,17 +61,17 @@ async function main() {
   const hoje = hojeNaBahia(new Date());
   let pessoa = 0;
   for (const { servico: nome, quantos } of MARCAR) {
-    const [s] = await banco().select({ id: servico.id }).from(servico).where(like(servico.nome, nome));
-    if (!s) {
+    const [encontrado] = await banco().select({ id: servico.id }).from(servico).where(like(servico.nome, nome));
+    if (!encontrado) {
       console.log(`Sem o serviço ${nome}: rode pnpm dev:servicos-exemplo.`);
       continue;
     }
     let marcados = 0;
     for (let d = 0; d < 7 && marcados < quantos; d++) {
-      const { horarios } = await horariosLivres({ servicoId: s.id, dia: somarDias(hoje, d) }, { quem });
+      const { horarios } = await horariosLivres({ servicoId: encontrado.id, dia: somarDias(hoje, d) }, { quem });
       for (const h of horarios.slice(0, quantos - marcados)) {
         try {
-          await agendar({ servicoId: s.id, pessoaAtendidaId: ids[pessoa % ids.length]!, inicio: h.inicio, origem: pessoa % 2 ? "telefone" : "balcao" }, { quem });
+          await agendar({ servicoId: encontrado.id, pessoaAtendidaId: ids[pessoa % ids.length]!, inicio: h.inicio, origem: pessoa % 2 ? "telefone" : "balcao" }, { quem });
           marcados++;
           pessoa++;
         } catch (erro) {

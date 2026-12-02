@@ -17,6 +17,13 @@ const CAMPOS_EDITAVEIS = ["nome", "celular", "empresa", "matricula", "parentesco
 const ehViolacaoDeUnicidade = (erro: unknown): boolean =>
   typeof erro === "object" && erro !== null && ((erro as { code?: string }).code === "23505" || ehViolacaoDeUnicidade((erro as { cause?: unknown }).cause));
 
+/** Confere os campos ou recusa com a frase e o campo. */
+function conferido(campos: CamposPessoa): DadosPessoa {
+  const conferencia = conferirPessoa(campos);
+  if (!conferencia.ok) throw new ErroPessoaAtendida(conferencia.mensagem, conferencia.campo);
+  return conferencia.dados;
+}
+
 async function conferirTitular(tx: Transacao, titularId: string) {
   const [titular] = await tx.select({ titularId: pessoaAtendida.titularId }).from(pessoaAtendida).where(eq(pessoaAtendida.id, titularId)).for("share");
   // Dependente de dependente não existe: o titular precisa ser titular.
@@ -39,29 +46,25 @@ async function registrar(tx: Transacao, quem: QuemDaEquipe, alvo: { id: string; 
  */
 export async function salvarPessoa(entrada: { id?: string; campos: CamposPessoa }, deps: Deps): Promise<{ id: string }> {
   exigir(deps.quem, entrada.id ? "editar" : "cadastrar", RECURSO);
-  const conferencia = conferirPessoa(entrada.campos);
-  if (!conferencia.ok) throw new ErroPessoaAtendida(conferencia.mensagem, conferencia.campo);
-  const dados = conferencia.dados;
+  const id = entrada.id;
 
   try {
     return await banco().transaction(async (tx) => {
-      if (!entrada.id) {
+      if (!id) {
+        const dados = conferido(entrada.campos);
         if (dados.titularId) await conferirTitular(tx, dados.titularId);
         const [nova] = await tx
           .insert(pessoaAtendida)
           .values({ ...dados, nomeBusca: nomeParaBusca(dados.nome), criadoPor: deps.quem.id, atualizadoPor: deps.quem.id })
           .returning({ id: pessoaAtendida.id });
-        const id = nova!.id;
-        await registrar(tx, deps.quem, { id, nome: dados.nome }, "criar", dados.titularId ? { titular_id: dados.titularId, parentesco: dados.parentesco } : {});
-        return { id };
+        await registrar(tx, deps.quem, { id: nova!.id, nome: dados.nome }, "criar", dados.titularId ? { dependente_de: dados.titularId, parentesco: dados.parentesco } : {});
+        return { id: nova!.id };
       }
 
-      const [atual] = await tx.select().from(pessoaAtendida).where(eq(pessoaAtendida.id, entrada.id)).for("update");
+      const [atual] = await tx.select().from(pessoaAtendida).where(eq(pessoaAtendida.id, id)).for("update");
       if (!atual) throw new ErroPessoaAtendida("Esta pessoa não está mais no cadastro. Atualize a página.");
       // O tipo (titular ou dependente) vem do que está gravado, não do pedido.
-      const conferida = conferirPessoa({ ...entrada.campos, titularId: atual.titularId });
-      if (!conferida.ok) throw new ErroPessoaAtendida(conferida.mensagem, conferida.campo);
-      const novo: DadosPessoa = conferida.dados;
+      const novo: DadosPessoa = conferido({ ...entrada.campos, titularId: atual.titularId });
 
       const mudou = Object.fromEntries(
         CAMPOS_EDITAVEIS.filter((campo) => atual[campo] !== novo[campo]).map((campo) => [campo, { de: atual[campo], para: novo[campo] }]),
@@ -93,6 +96,22 @@ export type PessoaDaBusca = {
   matricula: string | null;
   dependentes: DependenteDaBusca[];
 };
+
+type LinhaDaPessoa = typeof pessoaAtendida.$inferSelect;
+
+/** O titular com os dependentes dele (da lista, os que apontam para ele), no formato da busca. */
+function paraBusca(titular: LinhaDaPessoa, dependentes: LinhaDaPessoa[]): PessoaDaBusca {
+  return {
+    id: titular.id,
+    nome: titular.nome,
+    celular: titular.celular,
+    empresa: titular.empresa,
+    matricula: titular.matricula,
+    dependentes: dependentes
+      .filter((d) => d.titularId === titular.id)
+      .map((d) => ({ id: d.id, nome: d.nome, parentesco: d.parentesco ?? "", celular: d.celular })),
+  };
+}
 
 /** Até quantos titulares a busca devolve (proteção técnica da tela, não regra do sindicato). */
 const MAXIMO_DA_BUSCA = 20;
@@ -148,16 +167,7 @@ export async function buscarPessoas(termo: string, deps: Deps): Promise<PessoaDa
     )
     .orderBy(asc(pessoaAtendida.nomeBusca), asc(pessoaAtendida.id));
 
-  return titulares.map((t) => ({
-    id: t.id,
-    nome: t.nome,
-    celular: t.celular,
-    empresa: t.empresa,
-    matricula: t.matricula,
-    dependentes: dependentes
-      .filter((d) => d.titularId === t.id)
-      .map((d) => ({ id: d.id, nome: d.nome, parentesco: d.parentesco ?? "", celular: d.celular })),
-  }));
+  return titulares.map((t) => paraBusca(t, dependentes));
 }
 
 /**
@@ -176,15 +186,5 @@ export async function pessoaPorId(id: string, deps: Deps): Promise<{ pessoa: Pes
     .from(pessoaAtendida)
     .where(eq(pessoaAtendida.titularId, titularId))
     .orderBy(asc(pessoaAtendida.nomeBusca), asc(pessoaAtendida.id));
-  return {
-    escolhida: linha.id,
-    pessoa: {
-      id: titular.id,
-      nome: titular.nome,
-      celular: titular.celular,
-      empresa: titular.empresa,
-      matricula: titular.matricula,
-      dependentes: dependentes.map((d) => ({ id: d.id, nome: d.nome, parentesco: d.parentesco ?? "", celular: d.celular })),
-    },
-  };
+  return { escolhida: linha.id, pessoa: paraBusca(titular, dependentes) };
 }
