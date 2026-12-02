@@ -161,8 +161,8 @@ export function AreaPessoas({
         </div>
       ) : (
         <>
-          {/* Computador e tablet deitado: tabela (sem frame no Figma, E50). */}
-          <div className="hidden overflow-hidden rounded-[20px] border border-borda-padrao bg-fundo-superficie lg:block">
+          {/* Computador: tabela (sem frame no Figma, E50). Abaixo de xl as colunas não cabem com os botões. */}
+          <div className="hidden overflow-hidden rounded-[20px] border border-borda-padrao bg-fundo-superficie xl:block">
             <table className="w-full">
               <caption className="sr-only">Pessoas atendidas</caption>
               <thead className="bg-fundo-superficie-alt">
@@ -203,7 +203,8 @@ export function AreaPessoas({
                       <th scope="row" className="py-3 pr-3 pl-12 text-left align-top font-normal">
                         <span className="break-words texto-corpo text-texto-primario">{d.nome}</span>
                         <span className="block texto-pequeno text-texto-secundario">
-                          {d.parentesco} de {p.nome}
+                          {d.parentesco}
+                          <span className="sr-only"> de {p.nome}</span>
                         </span>
                       </th>
                       <td className="px-3 py-3 align-top texto-pequeno text-texto-primario tabular-nums whitespace-nowrap">
@@ -221,8 +222,8 @@ export function AreaPessoas({
             </table>
           </div>
 
-          {/* Celular e tablet em pé: cartões (E50). */}
-          <ul className="flex flex-col gap-3 lg:hidden">
+          {/* Celular, tablet e notebook: cartões (E50), em duas colunas a partir de lg. */}
+          <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:hidden">
             {pessoas.map((p) => (
               <li key={p.id} data-testid="cartao-pessoa" className="flex flex-col gap-3 rounded-[20px] border border-borda-padrao bg-fundo-superficie p-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
@@ -277,7 +278,7 @@ type AcoesDaPessoa = {
   acrescentarDependente: (gatilho: HTMLElement, titular: PessoaDaBusca) => void;
 };
 
-const CLASSE_DOS_BOTOES = "flex flex-wrap gap-2 lg:flex-nowrap lg:justify-end";
+const CLASSE_DOS_BOTOES = "flex flex-wrap gap-2 xl:flex-nowrap xl:justify-end";
 
 function BotoesDoTitular({ pessoa, acoes }: { pessoa: PessoaDaBusca; acoes: AcoesDaPessoa }) {
   return (

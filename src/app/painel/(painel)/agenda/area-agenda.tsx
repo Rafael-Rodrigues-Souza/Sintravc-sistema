@@ -242,7 +242,7 @@ export function AreaAgenda({
               <div className="lg:hidden">
                 <ListaDoDia itens={dias[0]!.itens} porId={porId} endereco={endereco} dia={dia} vazio="Sem atendimento neste dia nos serviços escolhidos." />
               </div>
-              <div className="hidden gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+              <div className="hidden gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
                 {servicosVisiveis.map((s) => (
                   <ColunaDoServico key={s.id} servico={s} itens={dias[0]!.itens.filter((i) => i.servicoId === s.id)} endereco={endereco} dia={dia} />
                 ))}
@@ -330,7 +330,11 @@ function CartaoDoAgendamento({ item, servico }: { item: Extract<ItemDaAgenda, { 
     >
       <span className="w-14 shrink-0 pt-0.5 texto-titulo-card-pequeno text-destaque-azul tabular-nums">{horaDaGrade(item.inicio)}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="min-w-0 break-words texto-corpo-destaque text-texto-primario">{item.pessoa}</p>
+        {/* O selo desce para baixo do nome quando a coluna é estreita, em vez de espremer o nome. */}
+        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+          <p className="min-w-[10rem] flex-1 break-words texto-corpo-destaque text-texto-primario">{item.pessoa}</p>
+          <SeloDoEstado estado={item.estado} />
+        </div>
         <p className="texto-pequeno text-texto-secundario">
           {[servico?.nome, item.titular ? `dependente de ${item.titular}` : null, item.origem ? NOME_DA_ORIGEM[item.origem] : null].filter(Boolean).join(" · ")}
         </p>
@@ -338,7 +342,6 @@ function CartaoDoAgendamento({ item, servico }: { item: Extract<ItemDaAgenda, { 
           <span className="w-fit rounded-full bg-destaque-azul-suave px-2.5 py-0.5 texto-pequeno font-semibold text-destaque-azul">Exceção ao limite</span>
         ) : null}
       </div>
-      <SeloDoEstado estado={item.estado} />
     </li>
   );
 }

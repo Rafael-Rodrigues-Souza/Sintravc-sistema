@@ -181,6 +181,8 @@ test("só com o teclado: busca, escolhe, horário pelas setas, confirma; Esc fec
   await page.keyboard.press("Escape");
   await expect(painel(page)).toBeHidden();
   await expect(novo).toBeFocused();
+  // Fechar tira o ?novo=1 do endereço: o Enter de novo só reabre depois disso.
+  await expect(page).not.toHaveURL(/novo=1/);
 
   await page.keyboard.press("Enter");
   const busca = painel(page).getByLabel("Quem vai ser atendido *");

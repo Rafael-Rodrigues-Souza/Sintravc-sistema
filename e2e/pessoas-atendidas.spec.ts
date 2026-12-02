@@ -79,7 +79,7 @@ test("acrescenta um dependente, edita sem celular e agenda para ele pelo botão"
   await novo.getByLabel("Parentesco *").fill("Filho");
   await novo.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText(`Cadastro salvo: ${nomeDependente}.`)).toBeVisible();
-  await expect(doTitular(page, titular.nome)).toContainText(`Filho de ${titular.nome}`);
+  await expect(doTitular(page, titular.nome)).toContainText(nomeDependente);
 
   const dependente = await pessoaPeloNome(nomeDependente);
   expect(dependente).toMatchObject({ titular_id: titular.id, parentesco: "Filho", celular: null });
