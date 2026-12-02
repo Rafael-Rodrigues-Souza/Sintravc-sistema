@@ -71,3 +71,27 @@ export async function agendamentosDo(servicoId: string) {
     from agendamento a join pessoa_atendida p on p.id = a.pessoa_atendida_id
     where a.servico_id = ${servicoId} order by a.id`);
 }
+
+/** Um dependente direto no banco, ligado a um titular de `pessoaNoBanco`. */
+export async function dependenteNoBanco(titularId: string, nome: string, parentesco = "Filho") {
+  const [autor] = await consultar((sql) => sql<{ id: string }[]>`select id from pessoa_equipe where perfil = 'ADM' order by criado_em limit 1`);
+  const completo = `${nome} ${MARCA_PESSOA}`;
+  const [linha] = await consultar((sql) => sql<{ id: string }[]>`
+    insert into pessoa_atendida (nome, nome_busca, titular_id, parentesco, criado_por, atualizado_por)
+    values (${completo}, ${completo.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()}, ${titularId}, ${parentesco}, ${autor!.id}, ${autor!.id})
+    returning id`);
+  return { id: linha!.id, nome: completo };
+}
+
+/** A linha gravada de uma pessoa atendida, pelo nome. */
+export async function pessoaPeloNome(nome: string) {
+  const [linha] = await consultar((sql) => sql<
+    { id: string; celular: string | null; empresa: string | null; matricula: string | null; titular_id: string | null; parentesco: string | null }[]
+  >`select id, celular, empresa, matricula, titular_id, parentesco from pessoa_atendida where nome = ${nome}`);
+  return linha;
+}
+
+/** A Atividade de um alvo, na ordem em que foi gravada (id é uuidv7). */
+export async function atividadesDoAlvo(id: string) {
+  return consultar((sql) => sql<{ acao: string; detalhe: Record<string, unknown> }[]>`select acao, detalhe from atividade where alvo_id = ${id} order by id`);
+}

@@ -17,34 +17,30 @@ const LETRAS_MINIMAS = 2;
 /**
  * Busca no cadastro de pessoas atendidas por nome, celular ou matrícula (E67), com espera entre as teclas.
  * O resultado fica junto do termo buscado: enquanto o do termo atual não chega, `buscando` é verdadeiro.
- * Com `listarSemTermo`, o termo vazio lista os titulares por nome (a aba Pessoas atendidas).
+ * (A aba Pessoas atendidas busca pelo endereço, no servidor; este é o do Novo agendamento.)
  */
-export function useBuscaDePessoas(termo: string, { listarSemTermo = false, recarga = 0 } = {}) {
+export function useBuscaDePessoas(termo: string) {
   const limpo = termo.trim();
-  const curto = limpo.length < LETRAS_MINIMAS && !(listarSemTermo && limpo === "");
-  const chave = `${limpo}|${recarga}`;
-  const [achados, setAchados] = React.useState<{ chave: string; pessoas: PessoaDaBusca[]; erro: string | null } | null>(null);
+  const curto = limpo.length < LETRAS_MINIMAS;
+  const [achados, setAchados] = React.useState<{ termo: string; pessoas: PessoaDaBusca[]; erro: string | null } | null>(null);
 
   React.useEffect(() => {
     if (curto) return;
     let valido = true;
-    const espera = setTimeout(
-      () => {
-        void acaoBuscarPessoas(limpo)
-          .catch(() => SEM_CONEXAO)
-          .then((r) => {
-            if (valido) setAchados(r.tipo === "ok" ? { chave, pessoas: r.pessoas, erro: null } : { chave, pessoas: [], erro: r.mensagem });
-          });
-      },
-      limpo === "" ? 0 : ESPERA_DA_BUSCA_MS,
-    );
+    const espera = setTimeout(() => {
+      void acaoBuscarPessoas(limpo)
+        .catch(() => SEM_CONEXAO)
+        .then((r) => {
+          if (valido) setAchados(r.tipo === "ok" ? { termo: limpo, pessoas: r.pessoas, erro: null } : { termo: limpo, pessoas: [], erro: r.mensagem });
+        });
+    }, ESPERA_DA_BUSCA_MS);
     return () => {
       valido = false;
       clearTimeout(espera);
     };
-  }, [limpo, curto, chave]);
+  }, [limpo, curto]);
 
-  const atual = !curto && achados?.chave === chave ? achados : null;
+  const atual = !curto && achados?.termo === limpo ? achados : null;
   return {
     /** `null` com o termo curto ou enquanto busca. */
     resultados: atual?.pessoas ?? null,

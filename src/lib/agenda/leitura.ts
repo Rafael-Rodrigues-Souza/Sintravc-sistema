@@ -190,3 +190,11 @@ export async function horariosLivres(
     : null;
   return { horarios, uso };
 }
+
+/** Se `quem` marca em algum serviço disponível (a aba Pessoas atendidas mostra “Agendar” só assim). */
+export async function marcaEmAlgumServico(deps: Deps): Promise<boolean> {
+  exigir(deps.quem, "ver", { tipo: "agenda" });
+  return (await servicosComResponsaveis()).some(
+    (cadastrado) => !cadastrado.indisponivel && pode(deps.quem, "agendar_balcao", { tipo: "agenda", servico: { responsaveisIds: cadastrado.responsaveisIds } }),
+  );
+}
