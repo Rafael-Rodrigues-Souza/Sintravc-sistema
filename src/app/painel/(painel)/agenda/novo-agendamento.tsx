@@ -142,10 +142,10 @@ export function NovoAgendamento({
       aoEnviar={() => void confirmar()}
       botoes={
         <>
-          <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="flex-1 sm:flex-none">
+          <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             Cancelar
           </Button>
-          <Button type="submit" disabled={gravando || !!uso?.ativoEm} className="flex-1 sm:flex-none">
+          <Button type="submit" disabled={gravando || !!uso?.ativoEm} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             {gravando ? "Marcando…" : precisaMotivo ? "Confirmar com exceção" : "Confirmar agendamento"}
           </Button>
         </>
