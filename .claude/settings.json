@@ -7,5 +7,30 @@
       "mcp__figma__get_metadata",
       "mcp__figma__get_variable_defs"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/antes-do-commit.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/portas-livres.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
