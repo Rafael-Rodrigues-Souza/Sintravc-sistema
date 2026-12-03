@@ -20,7 +20,7 @@ Stack: `stack.md`, sem mudanças. Hospedagem detalhada no E26.
 
 | Fase | Entra | Não entra |
 |---|---|---|
-| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis (E66);</li><li>Agenda virtual da equipe: pessoas atendidas (cadastro local, sem CPF), agenda do dia e da semana e novo agendamento pelo balcão ou telefone (E67);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
+| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis (E66);</li><li>Agenda virtual da equipe: pessoas atendidas (cadastro local, sem CPF), agenda do dia e da semana e novo agendamento pelo balcão ou telefone (E67); detalhe com histórico, presença, Pendente de registro, cancelar, remarcar, bloqueios e suspensão por faltas (E68);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
 | **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: bloqueios, relatórios, mobile (os serviços entram na Fase 1, E66, e a agenda e o balcão da equipe, E67); ligar as pessoas atendidas ao Associado da API (E67).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
 | **Fora desta versão** | <ul><li>Edição da Diretoria pelo painel (C15).</li><li>Migração de conteúdo do site atual (B1).</li><li>Carteirinha digital (RN40).</li><li>E-mail de avisos para associados (E19).</li><li>Mais de um perfil por pessoa (E09).</li><li>Formulário de filiação (RN03).</li></ul> | — |
 
@@ -84,10 +84,10 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Servico** | `id`; `nome`; `descricao`; `icone`; `duracao_min`; `capacidade`; `limite_mensal?` (vazio = sem limite); `local`; `aberto_no_site` (“Aparece no site”); `indisponivel` | Só o ADM cria e altera nome, descrição, ícone, capacidade, limite, indisponível, responsáveis e “Aparece no site”. O ATD responsável altera duração, horários e local (RN19, RN37). Sem excluir: desligado do site, fica só para a equipe (RN22, E66). As mudanças valem só para novos agendamentos (R15, na Fase 2). A Chamada da Home aponta para o `servico_id` (E66). |
 | **ServicoHorario** | `servico_id` FK; `dia_semana` (0 = domingo); `inicio`; `fim` (várias faixas por dia) | Hora local da Bahia, sem conversão para UTC; faixas do mesmo dia não se sobrepõem (E66). |
 | **PessoaAtendida** (Fase 1, E67) | `id`; `nome`; `nome_busca` (sem acento e em minúsculas, para a busca); `celular?` (só dígitos); `empresa?`; `matricula?` (UQ entre os titulares); `titular_id?` FK PessoaAtendida; `parentesco?`; `associado_id?` (ligação com o Associado da API, na Fase 2); `criado_por` FK; `atualizado_por` FK | Cadastro local de quem é atendido, enquanto a API (D1) não existe. **Sem CPF** e sem a situação da filiação (dado sensível): a recepção confere na hora. Titular: nome, celular e empresa obrigatórios. Dependente: ligado a um titular, com nome e parentesco; não tem dependente. Busca por nome, celular ou matrícula. Criar e editar vão para a Atividade. LGPD: D13. |
-| **Bloqueio** + **BloqueioServico** | `id`; `de`; `ate`; `dia_inteiro`; `faixa_inicio?`; `faixa_fim?`; `motivo` (visível ao associado); `criado_por` · N:N com Servico | Cancela e avisa quem já tinha horário (RN35). |
-| **Agendamento** | `id`; `servico_id` FK; `pessoa_atendida_id` FK (Fase 1, E67; no lugar de `associado_id` e `dependente_id`); `inicio`; `fim`; `estado` (confirmado, concluido, faltou, cancelado, pendente_registro); `origem` (site, balcao, telefone); `criado_por?` FK; `excecao_limite`; `motivo_excecao?` · da #83 em diante: `cancelado_por_tipo?` (associado, equipe, bloqueio, sistema); `motivo_cancelamento?`; `mensagem_associado?`; `presenca_por?`; `presenca_em?` · na Fase 2: `consulta_api_em`; `reconferir` | Capacidade, 1 ativo por serviço e limite são conferidos **na mesma transação**, com lock por (pessoa atendida, serviço) e depois por (serviço, início), sempre nessa ordem (RNF05, E67). Capacidade: todo estado não cancelado. Ativo (RN25): confirmado com início no futuro. Limite (RN26): confirmado, pendente de registro, concluído e faltou, no mês do atendimento na Bahia. |
-| **Remarcacao** | `agendamento_id` FK; `inicio_anterior`; `por_tipo`; `por_id?`; `motivo?` | Remarcar não conta novo uso (RN26). |
-| **Suspensao** | `id`; `associado_id`; `dependente_id?`; `inicio`; `fim` (+15 dias) | Vale por pessoa (E29). |
+| **Bloqueio** + **BloqueioServico** (Fase 1, E68) | `id`; `de`; `ate` (dias da Bahia); `dia_inteiro`; `faixa_inicio?`; `faixa_fim?`; `motivo`; `criado_por` FK; `removido_em?`; `removido_por?` · N:N com Servico | Cancela, na mesma transação, os confirmados que ainda não começaram, com o motivo do bloqueio; a recepção avisa a pessoa (RN35, E68). Feriado é um bloqueio comum com todos os serviços. Remover só o que não terminou; os cancelados não voltam. |
+| **Agendamento** | `id`; `servico_id` FK; `pessoa_atendida_id` FK (Fase 1, E67; no lugar de `associado_id` e `dependente_id`); `inicio`; `fim`; `estado` (confirmado, concluido, faltou, cancelado, pendente_registro); `origem` (site, balcao, telefone); `criado_por?` FK; `excecao_limite`; `motivo_excecao?` · da #83 em diante (E68): `cancelado_por_tipo?` (associado, equipe, bloqueio, sistema); `cancelado_por?` FK; `cancelado_em?`; `motivo_cancelamento?`; `mensagem_pessoa?` (a mensagem pronta para a recepção avisar); `presenca_por?` FK; `presenca_em?`; `bloqueio_id?` FK · na Fase 2: `consulta_api_em`; `reconferir` | Capacidade, 1 ativo por serviço e limite são conferidos **na mesma transação**, com lock por (pessoa atendida, serviço) e depois por (serviço, início), sempre nessa ordem (RNF05, E67). Capacidade: todo estado não cancelado. Ativo (RN25): confirmado com início no futuro. Limite (RN26): confirmado, pendente de registro, concluído e faltou, no mês do atendimento na Bahia. |
+| **Remarcacao** (Fase 1, E68) | `id`; `agendamento_id` FK; `inicio_anterior`; `inicio_novo`; `por_tipo`; `por_id?`; `motivo` | Remarcar não conta novo uso nem confere o limite do mês novo (RN26, E68). |
+| **Suspensao** (Fase 1, E68) | `id`; `pessoa_atendida_id` FK (na Fase 2, ligada ao associado ou dependente); `inicio`; `fim` (+15 dias); `falta_agendamento_id` FK; `encerrada_em?`; `encerrada_por?`; `motivo_encerramento?` | Vale por pessoa (E29) enquanto `fim` não passou. Encerra antes só ao corrigir uma falta e as faltas do mês ficarem abaixo do limite (E68). |
 
 **Relações principais.**
 - Associado 1:N Dependente.
@@ -95,6 +95,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 - Servico N:N PessoaEquipe (responsáveis).
 - Servico 1:N ServicoHorario.
 - Servico N:N Bloqueio.
+- Agendamento 1:N Remarcacao; PessoaAtendida 1:N Suspensao (Fase 1, E68).
 - Agendamento N:1 Servico.
 - Agendamento N:1 PessoaAtendida (Fase 1, E67); PessoaAtendida N:1 titular (dependentes) e, na Fase 2, N:1 Associado.
 - Conteudo 1:1 Noticia ou Documento.
@@ -149,6 +150,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 
 ### 3.3 Agendamentos (Fase 2; a agenda e o balcão da equipe na Fase 1, E67)
 - **Fase 1 (E67):** só a equipe marca, pelo balcão ou pelo telefone, para uma pessoa do cadastro local (sem CPF e sem conferir a filiação no sistema). Valem a antecedência (RN24), a capacidade (RN36), o 1 ativo por serviço (RN25) e o limite mensal com exceção (RN26, RN33). Serviço indisponível não recebe agendamento.
+- **Fase 1, dia a dia (E68):** detalhe com histórico (da Atividade); presença “Atendido · Faltou” só a partir do horário e “Corrigir presença” com motivo; cancelar e remarcar com motivo e mensagem pronta, que a recepção manda por telefone ou WhatsApp (sem e-mail); bloqueios na aba Bloqueios; a suspensão por faltas vale por pessoa atendida, com exceção só pelo ADM geral e pelo ADM Atendimento, com motivo.
 - **Confirmação:** automática, depois de conferir a filiação. Só horários livres, com até 30 dias de antecedência (RN23, RN24).
 - **Por pessoa** (associado ou dependente):
   - 1 agendamento ativo por serviço (RN25);
@@ -219,7 +221,8 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Bloquear horário | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
 | Agenda: ver grade e nomes | ✔ | — | ✔ todos os serviços | — | ✔ todos os serviços (só consulta nos de outros, RN56) | — | — |
 | Pessoas atendidas: buscar, cadastrar, editar (E67) | ✔ | — | ✔ | — | ✔ | — | — |
-| Agenda: abrir detalhe, presença, cancelar, remarcar, balcão, exceção | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
+| Agenda: abrir detalhe (com histórico), presença e corrigir presença, cancelar, remarcar, balcão, exceção ao limite (E68) | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
+| Agenda: marcar para pessoa suspensa (exceção à suspensão, com motivo, E68) | ✔ | — | ✔ todos os serviços | — | — | — | — |
 | Histórico do associado no detalhe | ✔ tudo | — | ✔ tudo | — | ◐ só os seus serviços | — | — |
 | Relatórios e exportação | ✔ todos | — | ✔ todos | — | ◐ só os seus | — | — |
 | Área do associado: os próprios dados, agendamentos (para si e dependentes), notificações | — | — | — | — | — | ✔ | — |
@@ -253,7 +256,7 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - Comunicados (e mobile), Rádio Chofer, Página inicial, Benefícios, Mídia.
 - **Painel · atendimento:**
   - Serviços e horários (ATD, ADM), editar e novo, e a versão mobile (E66);
-  - Agenda do dia (ATD, todos os serviços, outro responsável, ADM) e da semana, Pessoas atendidas e Agendar no balcão com exceção ao limite (E67). Detalhe, presença, cancelar, remarcar e bloqueios chegam com a #83.
+  - Agenda do dia (ATD, todos os serviços, outro responsável, ADM) e da semana, Pessoas atendidas e Agendar no balcão com exceção ao limite (E67). Detalhe com histórico, presença pendente (244:37671), cancelar, remarcar, aba Bloqueios e aba Atendimentos da pessoa atendida (E68).
 - **Painel · administração:**
   - Atividade;
   - Equipe e perfis: convidar, editar, menu de ações, redefinir duas etapas, desativar (N5);
@@ -310,8 +313,8 @@ Todas as tarefas são idempotentes, com nova tentativa e registro de falha (RNF1
 | T09 | Backup | Diário 03h00 | Dump criptografado → servidor do sindicato; rotação 7/4/12 (E27). | 1 |
 | T10 | Limpeza | Diário 04h00 | Logs com mais de 6 meses, notificações com mais de 90 dias, tokens vencidos (E25). | 1 |
 | T11 | Lembretes | 1 dia antes e 2 h antes | E-mail e notificação (RN29). | 2 |
-| T12 | Pendente de registro | Diário 23h59 | Confirmado sem presença → pendente; avisa os responsáveis e manda um resumo ao ADM (E16). | 2 |
-| T13 | Suspensão | Na 2ª falta do mês; fim diário 00h05 | Cria e encerra a suspensão (RN31). | 2 |
+| T12 | Pendente de registro | Diário 23h59 (Bahia) | Todo confirmado que já terminou → pendente, com a Atividade do sistema; recupera o dia em que não rodou (`missed: "once"`). Notificação a cada responsável e resumo a cada ADM geral e ADM Atendimento ativo, sem duplicar (chave única). Sem e-mail (E16, E68). | 1 (E68) |
+| T13 | Suspensão | Na 2ª falta do mês | Cria a suspensão na transação da falta (RN31). Não há tarefa de encerrar: a suspensão vale enquanto o fim não passou (E68). | 1 (E68) |
 | T14 | Verificação da filiação | Diário 02h00 + no login | Atualiza a cópia local; se não ativo, cancela os agendamentos futuros e avisa. Falha da API não cancela nada (RN32, E22). | 2 |
 | T15 | Avisos do sindicato | Ao publicar edital, acordo, comunicado ou parceiro | Cria o aviso (E20). | 2 |
 | T16 | Contas inativas | Diário | 2 anos sem login → e-mail; 30 dias depois → exclusão do acesso (E25). | 2 |

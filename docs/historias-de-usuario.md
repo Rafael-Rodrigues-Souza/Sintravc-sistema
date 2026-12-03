@@ -151,10 +151,10 @@ Cada história segue o formato **Como** <perfil>, **quero** <ação>, **para** <
 |---|---|---|---|---|
 | US32 | Como **Administrador geral** , quero criar serviços e definir responsáveis e limites, para organizar o atendimento do sindicato. | Alta | 1 (E66) | RF62, RF61 |
 | US33 | Como **Atendimento** , quero ver a agenda do dia dos meus serviços, para organizar os atendimentos. | Alta | 1 (E67) | RF56, RF67 |
-| US34 | Como **Atendimento** , quero registrar a presença dos associados, para ter relatórios corretos. | Alta | 2 | RF57, RF64 |
+| US34 | Como **Atendimento** , quero registrar a presença dos associados, para ter relatórios corretos. | Alta | 1 (E68) | RF57, RF64 |
 | US35 | Como **Atendimento** , quero agendar no balcão para quem veio à sede, para atender quem não usa o site. | Alta | 1 (E67) | RF59, RF60 |
-| US36 | Como **Atendimento** , quero cancelar ou remarcar um agendamento, para resolver imprevistos do sindicato. | Alta | 2 | RF58 |
-| US37 | Como **Atendimento** , quero ajustar horários e bloquear datas dos meus serviços, para refletir feriados e imprevistos. | Média | 2 | RF61, RF63 |
+| US36 | Como **Atendimento** , quero cancelar ou remarcar um agendamento, para resolver imprevistos do sindicato. | Alta | 1 (E68) | RF58 |
+| US37 | Como **Atendimento** , quero ajustar horários e bloquear datas dos meus serviços, para refletir feriados e imprevistos. | Média | 1 (E68) | RF61, RF63 |
 | US38 | Como **Atendimento / Administrador geral** , quero gerar e exportar relatórios de atendimento, para prestar contas à diretoria. | Alta | 2 | RF65, RF66 |
 
 ### 3.17 Integração com a API do sindicato

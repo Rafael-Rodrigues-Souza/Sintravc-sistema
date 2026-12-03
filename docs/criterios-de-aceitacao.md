@@ -1149,6 +1149,16 @@ Como Atendimento, quero registrar a presença dos associados, para ter relatóri
 
 **Então** o atendimento vira “Pendente de registro”, sou avisado e ele fica fora do relatório até eu resolver
 
+> **Fase 1 (E68):** o cartão da agenda abre o detalhe, com “Atendido · Faltou” a partir do horário do atendimento. Às 23h59 da Bahia, o confirmado sem registro vira Pendente de registro, e a agenda mostra a faixa “N atendimentos com presença pendente”. O aviso fica nas notificações do painel (o sino chega com a #23), sem e-mail. Corrigir a presença pede motivo. A 2ª falta do mês suspende a pessoa por 15 dias.
+
+**CA-US34.4 · Histórico do atendimento (E68)**
+
+**Dado que** um atendimento foi criado por uma pessoa, remarcado por outra e cancelado por uma terceira
+
+**Quando** abro o detalhe
+
+**Então** o Histórico mostra as três ações, com nome, data, hora e motivo
+
 ### US35 · Agendar no balcão para quem veio à sede
 
 Como Atendimento, quero agendar no balcão para quem veio à sede, para atender quem não usa o site. · Requisitos: RF59, RF60
@@ -1199,6 +1209,8 @@ Como Atendimento, quero cancelar ou remarcar um agendamento, para resolver impre
 
 **Então** o associado recebe aviso por e-mail e notificação
 
+> **Fase 1 (E68):** a pessoa atendida não entra no site, então não há e-mail nem notificação. Depois de confirmar, a tela mostra a mensagem pronta (editável antes de confirmar) com os botões Ligar e WhatsApp, para a recepção avisar. Remarcar não conta novo uso no limite do mês.
+
 ### US37 · Ajustar horários e bloquear datas dos meus serviços
 
 Como Atendimento, quero ajustar horários e bloquear datas dos meus serviços, para refletir feriados e imprevistos. · Requisitos: RF61, RF63
@@ -1218,6 +1230,8 @@ Como Atendimento, quero ajustar horários e bloquear datas dos meus serviços, p
 **Quando** confirmo
 
 **Então** os agendamentos do período são cancelados e os associados avisados
+
+> **Fase 1 (E68):** o bloqueio fica na aba Bloqueios da área Agendamentos. Antes de confirmar, vejo quais atendimentos serão cancelados; depois, a lista fica na tela com Ligar e WhatsApp em cada um. Os que já começaram não são cancelados.
 
 ### US38 · Gerar e exportar relatórios de atendimento
 
