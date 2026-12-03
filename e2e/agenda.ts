@@ -11,6 +11,9 @@ export const MARCA_PESSOA = "e2e-agenda";
 export async function limparAgenda() {
   const servicos = `%${MARCA_AGENDA.replace(/[\%_]/g, "\$&")}`;
   const pessoas = `%${MARCA_PESSOA}%`;
+  // Bloqueios dos serviços de teste (o bloqueio_servico cascateia; os agendamentos soltam o bloqueio_id).
+  await consultar((sql) => sql`
+    delete from bloqueio where id in (select bloqueio_id from bloqueio_servico where servico_id in (select id from servico where nome like ${servicos})) returning id`);
   await consultar((sql) => sql`
     delete from agendamento where servico_id in (select id from servico where nome like ${servicos})
       or pessoa_atendida_id in (select id from pessoa_atendida where nome like ${pessoas}) returning id`);
@@ -56,11 +59,25 @@ export async function pessoaNoBanco(nome: string, { matricula = null as string |
   return { id: linha!.id, nome: completo };
 }
 
-/** Um agendamento já existente, gravado direto (a presença chega com a #83). */
+/** Um agendamento já existente, gravado direto. Devolve o id. */
 export async function agendamentoNoBanco(servicoId: string, pessoaId: string, inicio: Date, estado = "confirmado") {
-  await consultar((sql) => sql`
+  const [linha] = await consultar((sql) => sql<{ id: string }[]>`
     insert into agendamento (servico_id, pessoa_atendida_id, inicio, fim, estado, origem)
     values (${servicoId}, ${pessoaId}, ${inicio}, ${new Date(inicio.getTime() + 30 * 60_000)}, ${estado}, 'balcao') returning id`);
+  return linha!.id;
+}
+
+/** O agendamento gravado, para conferir o resultado da tela (E68). */
+export async function agendamentoPeloId(id: string) {
+  const [linha] = await consultar((sql) => sql<
+    { estado: string; inicio: Date; cancelado_por_tipo: string | null; motivo_cancelamento: string | null; mensagem_pessoa: string | null; presenca_por: string | null }[]
+  >`select estado, inicio, cancelado_por_tipo, motivo_cancelamento, mensagem_pessoa, presenca_por from agendamento where id = ${id}`);
+  return linha!;
+}
+
+/** Hoje no calendário da Bahia ("2026-12-03"). */
+export function hoje(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia" }).format(new Date());
 }
 
 /** Os agendamentos de um serviço, para conferir o resultado da tela. */

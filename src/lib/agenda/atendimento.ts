@@ -6,6 +6,7 @@ import { agendamento, pessoaAtendida, servico, servicoResponsavel } from "@/lib/
 import { exigir, type AcaoDe, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { ErroAgenda } from "./agendar";
+import { MENSAGEM_MAXIMO } from "./atendimento-limites";
 
 /**
  * O agendamento de uma ação da equipe (presença, cancelar, remarcar, E68), lido e travado (FOR UPDATE) na
@@ -43,8 +44,6 @@ export const detalheDoAtendimento = (a: AtendimentoParaAcao) => ({
   inicio: a.linha.inicio.toISOString(),
 });
 
-/** Até quantas letras a mensagem pronta para a pessoa pode ter (conferido também no banco). */
-export const MENSAGEM_MAXIMO = 1000;
 
 /** A mensagem para a pessoa sem espaços sobrando nas pontas; vazia vira null (E68). */
 export function mensagemLimpa(mensagem: string | undefined): string | null {

@@ -5,9 +5,15 @@ import { z } from "zod";
 
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import { agendar, ErroAgenda, esquemaDoPedido } from "@/lib/agenda/agendar";
+import type { ContatoDaPessoa } from "@/lib/agenda/atendimento";
+import { cancelarAgendamento, esquemaCancelar } from "@/lib/agenda/cancelar";
 import type { UsoDaPessoa } from "@/lib/agenda/contagens";
 import { esquemaFiltroAgenda } from "@/lib/agenda/filtro";
+import { detalheDoAtendimento, type DetalheDoAtendimento } from "@/lib/agenda/historico";
 import { horariosLivres, salvarFiltro } from "@/lib/agenda/leitura";
+import { listarPendentes, type PendenteDaLista } from "@/lib/agenda/pendentes";
+import { corrigirPresenca, esquemaCorrecao, esquemaPresenca, registrarPresenca } from "@/lib/agenda/presenca";
+import { esquemaRemarcar, remarcarAgendamento } from "@/lib/agenda/remarcar";
 import { buscarPessoas, salvarPessoa, type PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
 import { ErroPessoaAtendida } from "@/lib/pessoas-atendidas/regras";
 import { SemPermissao } from "@/lib/permissoes";
@@ -76,6 +82,78 @@ export async function acaoAgendar(pedido: unknown): Promise<Resposta<{ id: strin
   } catch (erro) {
     if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo, precisaExcecao: erro.precisaExcecao };
     return falha("marcar o atendimento", erro, SEM_PERMISSAO_AGENDA);
+  }
+}
+
+// --- Dia a dia (E68) ---------------------------------------------------------------------------
+
+const SEM_PERMISSAO_ATENDIMENTO = "Você só mexe nos atendimentos dos serviços em que é responsável.";
+
+/** A resposta de uma ação do dia a dia: o erro traz o código, para a tela levar o foco ao campo certo. */
+type RespostaDaAcao<T = object> = Resposta<T> | (Erro & { codigo: string });
+
+async function rodar<T extends object>(area: string, acao: () => Promise<T>): Promise<RespostaDaAcao<T>> {
+  try {
+    const r = await acao();
+    revalidatePath(CAMINHO, "layout");
+    return { tipo: "ok", ...r };
+  } catch (erro) {
+    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
+    return falha(area, erro, SEM_PERMISSAO_ATENDIMENTO);
+  }
+}
+
+/** O detalhe do atendimento com o histórico (RF57, E68). `detalhe: null` quando não existe mais. */
+export async function acaoDetalhe(id: unknown): Promise<Resposta<{ detalhe: DetalheDoAtendimento | null }>> {
+  const lido = z.uuid().safeParse(id);
+  if (!lido.success) return { tipo: "ok", detalhe: null };
+  try {
+    const { quem } = await sessaoDaEquipe();
+    return { tipo: "ok", detalhe: await detalheDoAtendimento(lido.data, { quem }) };
+  } catch (erro) {
+    return falha("abrir o atendimento", erro, "Este atendimento é de um serviço de outra pessoa: a agenda dele é só para consulta.");
+  }
+}
+
+/** “Atendido · Faltou” (E18, E68). */
+export async function acaoRegistrarPresenca(pedido: unknown): Promise<RespostaDaAcao<{ suspensaAte: string | null }>> {
+  const lido = esquemaPresenca.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("registrar a presença", () => registrarPresenca(lido.data, { quem }));
+}
+
+/** Corrigir presença, com motivo (E68). */
+export async function acaoCorrigirPresenca(pedido: unknown): Promise<RespostaDaAcao<{ suspensaAte: string | null }>> {
+  const lido = esquemaCorrecao.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("corrigir a presença", () => corrigirPresenca(lido.data, { quem }));
+}
+
+/** Cancelar pela equipe, com motivo e a mensagem pronta (RN28, E68). */
+export async function acaoCancelar(pedido: unknown): Promise<RespostaDaAcao<{ contato: ContatoDaPessoa | null }>> {
+  const lido = esquemaCancelar.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("cancelar o atendimento", () => cancelarAgendamento(lido.data, { quem }));
+}
+
+/** Remarcar pela equipe, com motivo e a mensagem pronta (RN26, RN28, E68). */
+export async function acaoRemarcar(pedido: unknown): Promise<RespostaDaAcao<{ contato: ContatoDaPessoa | null }>> {
+  const lido = esquemaRemarcar.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("remarcar o atendimento", () => remarcarAgendamento(lido.data, { quem }));
+}
+
+/** Os atendimentos com presença pendente que a pessoa resolve (faixa da agenda, 244:37671). */
+export async function acaoListarPendentes(): Promise<Resposta<{ pendentes: PendenteDaLista[] }>> {
+  try {
+    const { quem } = await sessaoDaEquipe();
+    return { tipo: "ok", pendentes: await listarPendentes({ quem }) };
+  } catch (erro) {
+    return falha("listar as pendências", erro, SEM_PERMISSAO_ATENDIMENTO);
   }
 }
 
