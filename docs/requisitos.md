@@ -205,11 +205,11 @@ Agenda do dia, presença, balcão, serviços e horários, bloqueios, relatórios
 
 | **ID** | **Requisito** | **Perfil** | **Fase** | **Regras** |
 |---|---|---|---|---|
-| RF56 | Agenda do dia com filtro “Mostrar: Meus serviços \| Todos \| <serviço>”, lista por horário e estado. | ADM, ATD | 2 | RN20, RN21 |
+| RF56 | Agenda do dia com filtro “Mostrar: Meus serviços \| Todos \| <serviço>”, lista por horário e estado. | ADM, ADM_ATD, ATD | 1 (E67) | RN20, RN21 |
 | RF57 | Painel lateral de detalhe do agendamento com registro de presença (Concluído ou Faltou) e histórico do associado restrito aos serviços de quem vê. | ADM, ATD | 2 | RN30, RN56 |
 | RF58 | Cancelar e remarcar agendamento pelo painel, com motivo obrigatório e aviso ao associado. | ADM, ATD | 2 | RN28 |
-| RF59 | Agendar para associado no balcão: buscar por nome, CPF ou matrícula, escolher associado ou dependente e horário. | ADM, ATD | 2 | RN33 |
-| RF60 | Permitir exceção ao limite no balcão, com motivo obrigatório. | ADM, ATD | 2 | RN33 |
+| RF59 | Agendar para associado no balcão: buscar por nome, CPF ou matrícula, escolher associado ou dependente e horário. Na Fase 1, pelo balcão ou pelo telefone, para uma pessoa do cadastro local, buscada por nome, celular ou matrícula (E67). | ADM, ADM_ATD, ATD | 1 (E67) | RN33 |
+| RF60 | Permitir exceção ao limite no balcão, com motivo obrigatório. | ADM, ADM_ATD, ATD | 1 (E67) | RN33 |
 | RF61 | Serviços e horários: listar serviços com duração, capacidade, limite e situação; editar serviço (Atendimento: duração, dias/horários e local). | ADM, ATD | 1 (E66) | RN19, RN22, RN36 |
 | RF62 | Novo serviço (Administrador geral): nome, descrição, ícone, responsáveis, duração, atendimentos ao mesmo tempo, limite por associado, dias e horários, local e “Abrir no site agora”. | ADM | 1 (E66) | RN19, RN22, RN26 |
 | RF63 | Bloquear horários e feriados por serviço ou para todos, cancelando e avisando quem já tinha horário. | ADM, ATD | 2 | RN35 |

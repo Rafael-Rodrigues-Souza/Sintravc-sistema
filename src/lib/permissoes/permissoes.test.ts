@@ -78,6 +78,9 @@ const matriz: Linha[] = [
   ),
   ["Serviços: abrir a área", (q) => pode(q, "ver", { tipo: "servico", responsaveisIds: [] }), ATENDIMENTO],
   ["Agenda: ver grade e nomes (todos os serviços)", (q) => pode(q, "ver", { tipo: "agenda" }), ATENDIMENTO],
+  ...(["ver", "cadastrar", "editar"] as const).map(
+    (acao): Linha => [`Pessoas atendidas: ${acao} (E67)`, (q) => pode(q, acao, { tipo: "pessoa_atendida" }), ATENDIMENTO],
+  ),
   ["Relatórios: abrir a área", (q) => pode(q, "abrir", { tipo: "relatorio" }), ATENDIMENTO],
   ["Filiar-se (WhatsApp)", (q) => pode(q, "filiar_se", { tipo: "filiacao" }), c(N, N, N, N, N, N, S)],
 ];
@@ -235,7 +238,7 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
     ]);
   });
 
-  it("ADM vê também Benefícios, Serviços (E66), Atividade, Equipe e Configurações; sem Agenda e Relatórios", () => {
+  it("ADM vê também Benefícios, Agenda (E67), Serviços (E66), Atividade, Equipe e Configurações; sem Relatórios", () => {
     expect(areasDoPainel(adm)).toEqual([
       "visao_geral",
       "conteudos",
@@ -244,6 +247,7 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
       "pagina_inicial",
       "midia",
       "beneficios",
+      "agenda",
       "servicos",
       "atividade",
       "equipe",
@@ -266,13 +270,13 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
     expect(areasDoPainel(admCom, { fase: 2 })).toEqual(areasDoPainel(admCom));
   });
 
-  it("ADM Atendimento: na Fase 1, só Serviços (E66); na Fase 2, Agenda, Serviços e Relatórios (E65)", () => {
-    expect(areasDoPainel(admAtd)).toEqual(["servicos"]);
+  it("ADM Atendimento: na Fase 1, Agenda (E67) e Serviços (E66); na Fase 2, também Relatórios (E65)", () => {
+    expect(areasDoPainel(admAtd)).toEqual(["agenda", "servicos"]);
     expect(areasDoPainel(admAtd, { fase: 2 })).toEqual(["agenda", "servicos", "relatorios"]);
   });
 
-  it("Na Fase 1, o ATD vê só Serviços (E66)", () => {
-    expect(areasDoPainel(atd)).toEqual(["servicos"]);
+  it("Na Fase 1, o ATD vê Agenda (E67) e Serviços (E66)", () => {
+    expect(areasDoPainel(atd)).toEqual(["agenda", "servicos"]);
   });
 
   it("Na Fase 2, o ATD vê Agenda, Serviços e Relatórios", () => {

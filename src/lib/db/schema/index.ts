@@ -12,3 +12,4 @@ export * from "./episodio";
 export * from "./pagina-inicial";
 export * from "./parceiro";
 export * from "./servico";
+export * from "./agenda";

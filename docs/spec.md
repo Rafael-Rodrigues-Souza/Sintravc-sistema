@@ -20,8 +20,8 @@ Stack: `stack.md`, sem mudanças. Hospedagem detalhada no E26.
 
 | Fase | Entra | Não entra |
 |---|---|---|
-| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis, sem agendamento (E66);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
-| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: agenda, balcão, bloqueios, relatórios, mobile (os serviços entram na Fase 1, E66).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
+| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis (E66);</li><li>Agenda virtual da equipe: pessoas atendidas (cadastro local, sem CPF), agenda do dia e da semana e novo agendamento pelo balcão ou telefone (E67);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
+| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: bloqueios, relatórios, mobile (os serviços entram na Fase 1, E66, e a agenda e o balcão da equipe, E67); ligar as pessoas atendidas ao Associado da API (E67).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
 | **Fora desta versão** | <ul><li>Edição da Diretoria pelo painel (C15).</li><li>Migração de conteúdo do site atual (B1).</li><li>Carteirinha digital (RN40).</li><li>E-mail de avisos para associados (E19).</li><li>Mais de um perfil por pessoa (E09).</li><li>Formulário de filiação (RN03).</li></ul> | — |
 
 ---
@@ -73,7 +73,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Parametro** | `chave` PK; `valor` (JSON); `descricao`; `regra` | Valores do `regras-de-negocio.md` §3, criados pela migração e lidos com cache de 60 s (T4, E35). Só o ADM altera, direto no banco. |
 | **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral são do #23; a limpeza de 90 dias, do #25. |
 
-### 2.4 Associado e agendamentos (Fase 2; Servico e ServicoHorario na Fase 1, E66)
+### 2.4 Associado e agendamentos (Fase 2; Servico e ServicoHorario na Fase 1, E66; PessoaAtendida e Agendamento na Fase 1, E67)
 
 | Entidade | Campos | Regras |
 |---|---|---|
@@ -83,8 +83,9 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **AvisoAssociado** + **LeituraAviso** | Aviso: `id`; `tipo`; `titulo`; `texto`; `link?`; `para` (todos ou associado_id); `criado_em`. Leitura: `aviso_id`; `associado_id`; `lida_em` | Os avisos gerais são gravados **uma vez** e a leitura fica por associado (§11, T3). Guardados por 90 dias. |
 | **Servico** | `id`; `nome`; `descricao`; `icone`; `duracao_min`; `capacidade`; `limite_mensal?` (vazio = sem limite); `local`; `aberto_no_site` (“Aparece no site”); `indisponivel` | Só o ADM cria e altera nome, descrição, ícone, capacidade, limite, indisponível, responsáveis e “Aparece no site”. O ATD responsável altera duração, horários e local (RN19, RN37). Sem excluir: desligado do site, fica só para a equipe (RN22, E66). As mudanças valem só para novos agendamentos (R15, na Fase 2). A Chamada da Home aponta para o `servico_id` (E66). |
 | **ServicoHorario** | `servico_id` FK; `dia_semana` (0 = domingo); `inicio`; `fim` (várias faixas por dia) | Hora local da Bahia, sem conversão para UTC; faixas do mesmo dia não se sobrepõem (E66). |
+| **PessoaAtendida** (Fase 1, E67) | `id`; `nome`; `nome_busca` (sem acento e em minúsculas, para a busca); `celular?` (só dígitos); `empresa?`; `matricula?` (UQ entre os titulares); `titular_id?` FK PessoaAtendida; `parentesco?`; `associado_id?` (ligação com o Associado da API, na Fase 2); `criado_por` FK; `atualizado_por` FK | Cadastro local de quem é atendido, enquanto a API (D1) não existe. **Sem CPF** e sem a situação da filiação (dado sensível): a recepção confere na hora. Titular: nome, celular e empresa obrigatórios. Dependente: ligado a um titular, com nome e parentesco; não tem dependente. Busca por nome, celular ou matrícula. Criar e editar vão para a Atividade. LGPD: D13. |
 | **Bloqueio** + **BloqueioServico** | `id`; `de`; `ate`; `dia_inteiro`; `faixa_inicio?`; `faixa_fim?`; `motivo` (visível ao associado); `criado_por` · N:N com Servico | Cancela e avisa quem já tinha horário (RN35). |
-| **Agendamento** | `id`; `servico_id` FK; `associado_id` FK; `dependente_id?` FK; `inicio`; `fim`; `estado` (confirmado, concluido, faltou, cancelado, pendente_registro); `origem` (site, balcao); `criado_por?` FK; `excecao_limite`; `motivo_excecao?`; `cancelado_por_tipo?` (associado, equipe, bloqueio, sistema); `motivo_cancelamento?`; `mensagem_associado?`; `presenca_por?`; `presenca_em?`; `consulta_api_em`; `reconferir` | Capacidade e limite são conferidos **na mesma transação**, com lock por (serviço, início) (RNF05). |
+| **Agendamento** | `id`; `servico_id` FK; `pessoa_atendida_id` FK (Fase 1, E67; no lugar de `associado_id` e `dependente_id`); `inicio`; `fim`; `estado` (confirmado, concluido, faltou, cancelado, pendente_registro); `origem` (site, balcao, telefone); `criado_por?` FK; `excecao_limite`; `motivo_excecao?` · da #83 em diante: `cancelado_por_tipo?` (associado, equipe, bloqueio, sistema); `motivo_cancelamento?`; `mensagem_associado?`; `presenca_por?`; `presenca_em?` · na Fase 2: `consulta_api_em`; `reconferir` | Capacidade, 1 ativo por serviço e limite são conferidos **na mesma transação**, com lock por (pessoa atendida, serviço) e depois por (serviço, início), sempre nessa ordem (RNF05, E67). Capacidade: todo estado não cancelado. Ativo (RN25): confirmado com início no futuro. Limite (RN26): confirmado, pendente de registro, concluído e faltou, no mês do atendimento na Bahia. |
 | **Remarcacao** | `agendamento_id` FK; `inicio_anterior`; `por_tipo`; `por_id?`; `motivo?` | Remarcar não conta novo uso (RN26). |
 | **Suspensao** | `id`; `associado_id`; `dependente_id?`; `inicio`; `fim` (+15 dias) | Vale por pessoa (E29). |
 
@@ -95,8 +96,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 - Servico 1:N ServicoHorario.
 - Servico N:N Bloqueio.
 - Agendamento N:1 Servico.
-- Agendamento N:1 Associado.
-- Agendamento N:1 Dependente (opcional).
+- Agendamento N:1 PessoaAtendida (Fase 1, E67); PessoaAtendida N:1 titular (dependentes) e, na Fase 2, N:1 Associado.
 - Conteudo 1:1 Noticia ou Documento.
 - Conteudo 1:N ConteudoVersao.
 - Conteudo 1:N ConteudoLink.
@@ -147,11 +147,12 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 - **Imagens:** JPG, PNG, WebP e HEIC (convertido); o texto alternativo é obrigatório para publicar (RN15), menos no logo do parceiro, que o gera a partir do nome (“Logo de <nome>”, E64). Só pode excluir mídia sem uso (RN16). A Mídia também aceita PDF, DOCX, XLSX, ODT e ODS; SVG, GIF e Office com macro ficam de fora (E39). Nos detalhes, a imagem abre inteira numa janela por cima da Mídia, com zoom por botões, roda, pinça, duplo clique, toque duplo e teclado, e fecha pelo X, pelo Esc, pelo voltar do celular e por um clique no fundo, fora da imagem; o PDF abre no leitor do navegador pela rota do painel (`inline`), e o documento tem “Baixar” com o nome original. O “Copiar link” continua baixando (E53).
 - **Sem internet:** só o rascunho do editor fica guardado no navegador (E02).
 
-### 3.3 Agendamentos (Fase 2)
+### 3.3 Agendamentos (Fase 2; a agenda e o balcão da equipe na Fase 1, E67)
+- **Fase 1 (E67):** só a equipe marca, pelo balcão ou pelo telefone, para uma pessoa do cadastro local (sem CPF e sem conferir a filiação no sistema). Valem a antecedência (RN24), a capacidade (RN36), o 1 ativo por serviço (RN25) e o limite mensal com exceção (RN26, RN33). Serviço indisponível não recebe agendamento.
 - **Confirmação:** automática, depois de conferir a filiação. Só horários livres, com até 30 dias de antecedência (RN23, RN24).
 - **Por pessoa** (associado ou dependente):
   - 1 agendamento ativo por serviço (RN25);
-  - limite mensal pela data do atendimento: conta confirmado, concluído e faltou; cancelado não conta; remarcar não conta (RN26).
+  - limite mensal pela data do atendimento: conta confirmado, pendente de registro, concluído e faltou, no mês da Bahia; cancelado não conta; remarcar não conta (RN26, E67).
 - **Pelo associado:** cancela ou remarca até 2 h antes (RN27).
 - **Pela equipe:** cancelar ou remarcar exige motivo e avisa o associado (RN28).
 - **Lembretes:** 1 dia antes e 2 h antes; sem e-mail, não há lembrete (RN29).
@@ -216,7 +217,8 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Serviços: criar, alterar nome, ícone, limite e responsáveis, abrir no site | ✔ | — | — | — | — | — | — |
 | Serviços: alterar duração, horários e local | ✔ | — | — | — | ◐ só os seus | — | — |
 | Bloquear horário | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
-| Agenda: ver grade e nomes | ✔ | — | ✔ todos os serviços | — | ✔ todos os serviços | — | — |
+| Agenda: ver grade e nomes | ✔ | — | ✔ todos os serviços | — | ✔ todos os serviços (só consulta nos de outros, RN56) | — | — |
+| Pessoas atendidas: buscar, cadastrar, editar (E67) | ✔ | — | ✔ | — | ✔ | — | — |
 | Agenda: abrir detalhe, presença, cancelar, remarcar, balcão, exceção | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
 | Histórico do associado no detalhe | ✔ tudo | — | ✔ tudo | — | ◐ só os seus serviços | — | — |
 | Relatórios e exportação | ✔ todos | — | ✔ todos | — | ◐ só os seus | — | — |
@@ -249,7 +251,9 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - Conteúdos: lista, Comunicação, menu Criar, edição rápida, calendário;
   - Editor: notícia, documento, confirmar, pré-visualizar, histórico de versões (N14), conflito de versões (N4);
   - Comunicados (e mobile), Rádio Chofer, Página inicial, Benefícios, Mídia.
-- **Painel · atendimento:** Serviços e horários (ATD, ADM), editar e novo, e a versão mobile (E66). Os bloqueios ficam na Fase 2.
+- **Painel · atendimento:**
+  - Serviços e horários (ATD, ADM), editar e novo, e a versão mobile (E66);
+  - Agenda do dia (ATD, todos os serviços, outro responsável, ADM) e da semana, Pessoas atendidas e Agendar no balcão com exceção ao limite (E67). Detalhe, presença, cancelar, remarcar e bloqueios chegam com a #83.
 - **Painel · administração:**
   - Atividade;
   - Equipe e perfis: convidar, editar, menu de ações, redefinir duas etapas, desativar (N5);

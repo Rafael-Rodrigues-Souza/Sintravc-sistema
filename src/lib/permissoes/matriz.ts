@@ -45,6 +45,7 @@ export type Recurso =
   | { tipo: "notificacao_painel" }
   | ({ tipo: "servico" } & DoServico)
   | { tipo: "agenda"; servico?: DoServico }
+  | { tipo: "pessoa_atendida" }
   | { tipo: "historico_associado"; servico?: DoServico }
   | { tipo: "relatorio"; servicos?: readonly DoServico[] }
   | { tipo: "area_associado"; associadoId?: string }
@@ -192,6 +193,9 @@ export const matriz = {
     agendar_balcao: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     conceder_excecao: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
   },
+
+  // Cadastro local de quem é atendido (E67): toda a equipe do atendimento busca, cadastra e edita.
+  pessoa_atendida: { ver: ATENDIMENTO, cadastrar: ATENDIMENTO, editar: ATENDIMENTO },
 
   historico_associado: {
     ver: (quem, historico) => admOuAtdResponsavel(quem, historico.servico),

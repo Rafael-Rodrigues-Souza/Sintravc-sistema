@@ -1161,6 +1161,8 @@ Como Atendimento, quero agendar no balcão para quem veio à sede, para atender 
 
 **Então** encontro o associado e posso escolher ele ou um dependente
 
+> **Fase 1 (E67):** a tela é o “Novo agendamento” da área Agendamentos, e a busca é no cadastro local de pessoas atendidas, por nome, celular ou matrícula, sem CPF. Encontrada a pessoa (ou cadastrada ali mesmo), escolho ela ou um dependente. A recepção confere a filiação na hora. A busca por CPF volta na Fase 2, com a API do sindicato.
+
 **CA-US35.2 · Exceção ao limite**
 
 **Dado que** a pessoa já atingiu o limite do mês
