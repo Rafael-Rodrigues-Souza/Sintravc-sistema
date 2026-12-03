@@ -42,3 +42,25 @@ export const detalheDoAtendimento = (a: AtendimentoParaAcao) => ({
   servico: a.servico.nome,
   inicio: a.linha.inicio.toISOString(),
 });
+
+/** Até quantas letras a mensagem pronta para a pessoa pode ter (conferido também no banco). */
+export const MENSAGEM_MAXIMO = 1000;
+
+/** A mensagem para a pessoa sem espaços sobrando nas pontas; vazia vira null (E68). */
+export function mensagemLimpa(mensagem: string | undefined): string | null {
+  const limpa = (mensagem ?? "").trim();
+  if (limpa.length > MENSAGEM_MAXIMO) throw new ErroAgenda("dados", `A mensagem pode ter até ${MENSAGEM_MAXIMO} letras.`);
+  return limpa === "" ? null : limpa;
+}
+
+export type ContatoDaPessoa = { celular: string; doTitular: boolean };
+
+/** O celular para avisar a pessoa (E68): o dela ou, no dependente sem celular, o do titular. */
+export async function contatoDaPessoa(db: Pick<Transacao, "select">, pessoaId: string): Promise<ContatoDaPessoa | null> {
+  const [pessoa] = await db.select({ celular: pessoaAtendida.celular, titularId: pessoaAtendida.titularId }).from(pessoaAtendida).where(eq(pessoaAtendida.id, pessoaId));
+  if (!pessoa) return null;
+  if (pessoa.celular) return { celular: pessoa.celular, doTitular: false };
+  if (!pessoa.titularId) return null;
+  const [titular] = await db.select({ celular: pessoaAtendida.celular }).from(pessoaAtendida).where(eq(pessoaAtendida.id, pessoa.titularId));
+  return titular?.celular ? { celular: titular.celular, doTitular: true } : null;
+}
