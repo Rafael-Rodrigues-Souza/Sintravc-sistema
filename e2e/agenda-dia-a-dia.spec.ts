@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
-import { agendamentoNoBanco, agendamentoPeloId, amanha, atividadesDoAlvo, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
+import { agendamentoNoBanco, agendamentoPeloId, agendamentosDo, amanha, atividadesDoAlvo, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda, suspensaNoBanco } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { consultar } from "./radio";
@@ -191,6 +191,73 @@ test("nos serviços de outra pessoa, o Atendimento não abre o cartão (só cons
   await expect(cartao(page, gil.nome)).toHaveCount(0);
 });
 
+/** Monta a pessoa suspensa e devolve como escolher ela no Novo agendamento, amanhã, no serviço. */
+async function suspensaNoNovo(page: Page) {
+  const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  const lia = await pessoaNoBanco("Lia Suspensa", { matricula: "MAT-E2E-SUSP" });
+  await suspensaNoBanco(servico.id, lia.id);
+  const novo = page.getByRole("dialog", { name: "Novo agendamento" });
+  const escolher = async () => {
+    await page.getByRole("link", { name: "Novo agendamento" }).click();
+    await novo.getByLabel("Quem vai ser atendido *").fill("MAT-E2E-SUSP");
+    await novo.getByRole("button", { name: `Escolher ${lia.nome}` }).click();
+    await novo.getByLabel("Serviço *").selectOption({ label: servico.nome });
+    await novo.getByLabel("Dia *").fill(amanha());
+    await expect(novo.getByText("Carregando os horários…")).toBeHidden();
+    await expect(novo.getByText(new RegExp(`${escapar(lia.nome)} está suspensa por faltas até \\d{2}/\\d{2}/\\d{4}`))).toBeVisible();
+  };
+  return { servico, lia, novo, escolher };
+}
+
+test("suspensa: o Atendimento vê o aviso e o botão de marcar fica travado (E68)", async ({ page }) => {
+  const { novo, escolher } = await suspensaNoNovo(page);
+  await entrarComo(page, pessoas.atd, "/painel/agenda");
+  await escolher();
+  await expect(novo.getByText("Só o Administrador geral ou o ADM Atendimento pode marcar durante a suspensão.")).toBeVisible();
+  await expect(novo.getByRole("button", { name: "Confirmar com exceção" })).toBeDisabled();
+});
+
+test("suspensa: o ADM Atendimento marca com o motivo, que vai para a Atividade", async ({ page }) => {
+  const { servico, novo, escolher } = await suspensaNoNovo(page);
+  await entrarComo(page, pessoas.admAtd, "/painel/agenda");
+  await escolher();
+  await novo.getByRole("radio", { name: "06h30, 1 vaga" }).click();
+  await novo.getByRole("button", { name: "Confirmar com exceção" }).click();
+  await expect(novo.getByText("Escreva o motivo para marcar durante a suspensão.")).toBeVisible();
+  await expect(novo.getByLabel("Motivo para marcar durante a suspensão *")).toBeFocused();
+  await novo.getByLabel("Motivo para marcar durante a suspensão *").fill("Falta com atestado médico");
+  await novo.getByRole("button", { name: "Confirmar com exceção" }).click();
+  await expect(page.getByText(/^Marcado: Lia Suspensa/)).toBeVisible();
+
+  const marcado = (await agendamentosDo(servico.id)).find((a) => a.estado === "confirmado")!;
+  const [registro] = await atividadesDoAlvo(marcado.id);
+  expect(registro!.detalhe).toMatchObject({ excecao_suspensao: true, motivo_excecao_suspensao: "Falta com atestado médico" });
+});
+
+test("o cadastro da pessoa tem a aba Atendimentos; o Atendimento só vê os dos seus serviços e abre o detalhe", async ({ page }) => {
+  const meu = await servicoDaAgenda("Salão masculino", { responsaveis: [pessoas.atd.id] });
+  const deOutro = await servicoDaAgenda("Assessoria de outra pessoa");
+  const nina = await pessoaNoBanco("Nina Cadastro");
+  const dia = amanha();
+  const id = await agendamentoNoBanco(meu.id, nina.id, naBahia(dia, "08:00"));
+  await agendamentoNoBanco(deOutro.id, nina.id, naBahia(dia, "09:00"));
+
+  await entrarComo(page, pessoas.atd, "/painel/agenda/pessoas");
+  await page.getByLabel("Buscar pessoa").fill("Nina Cadastro");
+  await page.getByRole("link", { name: nina.nome }).locator("visible=true").first().click();
+  await expect(page.getByRole("heading", { name: nina.nome })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pessoas atendidas", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Atendimentos (1)" }).click();
+  const lista = page.getByRole("list", { name: `Atendimentos de ${nina.nome}` });
+  await expect(lista.getByRole("link")).toHaveCount(1);
+  await expect(lista).toContainText(meu.nome);
+  await expect(lista).not.toContainText(deOutro.nome);
+
+  await lista.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`agendamento=${id}`));
+  await expect(detalhe(page).getByText("Histórico", { exact: true })).toBeVisible();
+});
+
 test.describe("Detalhe no celular", { tag: "@responsivo" }, () => {
   test("toca no cartão, a folha de baixo abre e registra a presença, sem rolagem lateral e com alvos de toque", async ({ page, hasTouch }) => {
     const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
@@ -199,6 +266,8 @@ test.describe("Detalhe no celular", { tag: "@responsivo" }, () => {
 
     await entrarComo(page, pessoas.atd, "/painel/agenda", { toque: hasTouch });
     await page.getByLabel("Mostrar").selectOption("meus");
+    // O filtro fica salvo e a agenda recarrega: espera antes de tocar no cartão.
+    await page.waitForLoadState("networkidle");
     await abrir(page, helena.nome, hasTouch);
     await semRolagemLateral(page);
     if (hasTouch) {

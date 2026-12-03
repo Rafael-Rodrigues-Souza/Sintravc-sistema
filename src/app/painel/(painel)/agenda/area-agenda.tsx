@@ -50,6 +50,7 @@ export function AreaAgenda({
   visiveis,
   dias,
   podeCadastrarPessoa,
+  podeExcecaoSuspensao,
   podeCriarServico,
   novo,
   agendamentoInicial,
@@ -66,6 +67,7 @@ export function AreaAgenda({
   visiveis: string[];
   dias: DiaDaAgenda[];
   podeCadastrarPessoa: boolean;
+  podeExcecaoSuspensao: boolean;
   /** Só o Administrador geral cria serviço: o vazio leva a Serviços só para quem pode. */
   podeCriarServico: boolean;
   novo: PedidoDeNovo | null;
@@ -288,6 +290,7 @@ export function AreaAgenda({
           hoje={hoje}
           ultimoDia={ultimoDia}
           podeCadastrarPessoa={podeCadastrarPessoa}
+          podeExcecaoSuspensao={podeExcecaoSuspensao}
           aoFechar={() => router.replace(endereco({ novo: null }), { scroll: false })}
           aoMarcar={(quando) => {
             router.replace(endereco({ novo: null, dia: quando }), { scroll: false });

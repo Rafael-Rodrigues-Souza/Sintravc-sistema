@@ -53,6 +53,7 @@ export default async function PaginaAgenda({
       visiveis={agenda.visiveis}
       dias={agenda.dias}
       podeCadastrarPessoa={pode(pessoa.quem, "cadastrar", { tipo: "pessoa_atendida" })}
+      podeExcecaoSuspensao={pode(pessoa.quem, "excecao_suspensao", { tipo: "agenda", servico: { responsaveisIds: [] } })}
       podeCriarServico={pode(pessoa.quem, "criar", { tipo: "servico", responsaveisIds: [] })}
       agendamentoInicial={ehUuid(pedido.agendamento) ? pedido.agendamento : null}
       pendentes={pendentes}

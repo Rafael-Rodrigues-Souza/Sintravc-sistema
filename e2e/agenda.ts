@@ -112,3 +112,11 @@ export async function pessoaPeloNome(nome: string) {
 export async function atividadesDoAlvo(id: string) {
   return consultar((sql) => sql<{ acao: string; detalhe: Record<string, unknown> }[]>`select acao, detalhe from atividade where alvo_id = ${id} order by id`);
 }
+
+/** Suspende a pessoa por faltas daqui até `dias` à frente (com uma falta de hoje cedo como origem, E68). */
+export async function suspensaNoBanco(servicoId: string, pessoaId: string, dias = 15) {
+  const falta = await agendamentoNoBanco(servicoId, pessoaId, naBahia(hoje(), "00:00"), "faltou");
+  await consultar((sql) => sql`
+    insert into suspensao (pessoa_atendida_id, inicio, fim, falta_agendamento_id)
+    values (${pessoaId}, now(), now() + make_interval(days => ${dias}), ${falta}) returning id`);
+}

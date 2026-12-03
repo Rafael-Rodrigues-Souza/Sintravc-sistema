@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import { agendar, ErroAgenda, esquemaDoPedido } from "@/lib/agenda/agendar";
+import { type AfetadoPeloBloqueio, bloquearHorario, esquemaBloqueio, previaDoBloqueio, removerBloqueio } from "@/lib/agenda/bloqueios";
 import type { ContatoDaPessoa } from "@/lib/agenda/atendimento";
 import { cancelarAgendamento, esquemaCancelar } from "@/lib/agenda/cancelar";
 import type { UsoDaPessoa } from "@/lib/agenda/contagens";
@@ -154,6 +155,53 @@ export async function acaoListarPendentes(): Promise<Resposta<{ pendentes: Pende
     return { tipo: "ok", pendentes: await listarPendentes({ quem }) };
   } catch (erro) {
     return falha("listar as pendências", erro, SEM_PERMISSAO_ATENDIMENTO);
+  }
+}
+
+// --- Bloqueios (E68) -----------------------------------------------------------------------------
+
+const SEM_PERMISSAO_BLOQUEIO = "Você só bloqueia horários dos serviços em que é responsável.";
+
+/** Quais atendimentos o bloqueio vai cancelar, antes de confirmar. */
+export async function acaoPreviaBloqueio(pedido: unknown): Promise<RespostaDaAcao<{ afetados: AfetadoPeloBloqueio[] }>> {
+  const lido = esquemaBloqueio.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: "Escolha os serviços, o período e, se não for o dia inteiro, o horário.", codigo: "dados" };
+  try {
+    const { quem } = await sessaoDaEquipe();
+    return { tipo: "ok", ...(await previaDoBloqueio(lido.data, { quem })) };
+  } catch (erro) {
+    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
+    return falha("conferir o bloqueio", erro, SEM_PERMISSAO_BLOQUEIO);
+  }
+}
+
+/** Bloqueia o horário e cancela os atendimentos da prévia, com o motivo (RN35). */
+export async function acaoBloquear(pedido: unknown): Promise<RespostaDaAcao<{ id: string; cancelados: AfetadoPeloBloqueio[] }>> {
+  const lido = esquemaBloqueio.safeParse(pedido);
+  if (!lido.success) return { tipo: "erro", mensagem: "Escolha os serviços, o período e, se não for o dia inteiro, o horário.", codigo: "dados" };
+  try {
+    const { quem } = await sessaoDaEquipe();
+    const r = await bloquearHorario(lido.data, { quem });
+    revalidatePath(CAMINHO, "layout");
+    return { tipo: "ok", ...r };
+  } catch (erro) {
+    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
+    return falha("bloquear o horário", erro, SEM_PERMISSAO_BLOQUEIO);
+  }
+}
+
+/** Remove o bloqueio: o horário volta a ficar livre (os cancelados não voltam). */
+export async function acaoRemoverBloqueio(id: unknown): Promise<RespostaDaAcao> {
+  const lido = z.uuid().safeParse(id);
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
+  try {
+    const { quem } = await sessaoDaEquipe();
+    await removerBloqueio({ id: lido.data }, { quem });
+    revalidatePath(CAMINHO, "layout");
+    return { tipo: "ok" };
+  } catch (erro) {
+    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
+    return falha("remover o bloqueio", erro, SEM_PERMISSAO_BLOQUEIO);
   }
 }
 
