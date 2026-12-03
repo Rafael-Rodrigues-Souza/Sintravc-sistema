@@ -161,6 +161,7 @@ describe("pode(): linhas condicionais (◐)", () => {
   for (const acao of [
     "abrir_detalhe",
     "registrar_presenca",
+    "corrigir_presenca",
     "cancelar",
     "remarcar",
     "agendar_balcao",
@@ -177,6 +178,14 @@ describe("pode(): linhas condicionais (◐)", () => {
       expect(pode(com, acao, { tipo: "agenda", servico: doAtd })).toBe(false);
     });
   }
+
+  it("Agenda: exceção à suspensão só para ADM e ADM Atendimento, nem para o ATD responsável (E68)", () => {
+    expect(pode(adm, "excecao_suspensao", { tipo: "agenda", servico: deOutro })).toBe(true);
+    expect(pode(admAtd, "excecao_suspensao", { tipo: "agenda", servico: deOutro })).toBe(true);
+    expect(pode(atd, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
+    expect(pode(admCom, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
+    expect(pode(com, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
+  });
 
   it("Histórico do associado: ADM e ADM Atendimento veem tudo; ATD só o dos seus serviços; COM nada", () => {
     expect(pode(adm, "ver", { tipo: "historico_associado" })).toBe(true);

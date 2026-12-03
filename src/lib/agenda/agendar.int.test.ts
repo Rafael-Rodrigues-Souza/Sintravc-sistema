@@ -61,11 +61,12 @@ async function novaPessoa(quem?: QuemDaEquipe) {
   return { id: p!.id, nome };
 }
 
-/** Um agendamento já existente, gravado direto (presença e cancelamento chegam com a #83). */
+/** Um agendamento já existente, gravado direto. O cancelado leva o tipo e o motivo, como pede o banco (E68). */
 async function existente(servicoId: string, pessoaId: string, inicio: Date, estado: (typeof agendamento.$inferInsert)["estado"]) {
+  const cancelamento = estado === "cancelado" ? { canceladoPorTipo: "equipe" as const, canceladoEm: inicio, motivoCancelamento: "Teste" } : {};
   await banco()
     .insert(agendamento)
-    .values({ servicoId, pessoaAtendidaId: pessoaId, inicio, fim: new Date(inicio.getTime() + 30 * 60_000), estado, origem: "balcao" });
+    .values({ servicoId, pessoaAtendidaId: pessoaId, inicio, fim: new Date(inicio.getTime() + 30 * 60_000), estado, origem: "balcao", ...cancelamento });
 }
 
 const pedido = (servicoId: string, pessoaAtendidaId: string, hora = "08:00", mais: Partial<EntradaAgendar> = {}): EntradaAgendar => ({

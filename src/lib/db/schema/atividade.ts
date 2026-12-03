@@ -1,4 +1,4 @@
-import { jsonb, pgEnum, pgTable, text } from "drizzle-orm/pg-core";
+import { index, jsonb, pgEnum, pgTable, text } from "drizzle-orm/pg-core";
 
 import { dataHora, idUuid } from "./comum";
 
@@ -20,4 +20,6 @@ export const atividade = pgTable("atividade", {
   alvoRotulo: text().notNull(),
   detalhe: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   motivo: text(),
-});
+},
+// O histórico de um item (ex.: o atendimento, E68) lê pela dupla (alvo_tipo, alvo_id).
+(t) => [index().on(t.alvoTipo, t.alvoId)]);
