@@ -236,8 +236,10 @@ for (const tema of ["claro", "escuro"] as const) {
         await semAnimacao(page);
         // O corpo da folha é o que rola (encolhe de propósito); os itens dentro dele, não.
         expect(await itensEsmagados(folha.locator("[data-slot=drawer-body]")), "nenhum item do “Mais” encolhe").toEqual([]);
+        // Rola a folha até o fim (com a Agenda na Fase 1, o “Mais” do ADM já não cabe sem rolar). O
+        // scrollIntoViewIfNeeded para quando o nome encosta na borda e deixa meio pixel de fora.
+        await folha.locator("[data-slot=drawer-body]").evaluate((corpo) => corpo.scrollTo({ top: corpo.scrollHeight }));
         const nome = folha.getByText(pessoas.adm.nome, { exact: true });
-        await nome.scrollIntoViewIfNeeded();
         await expect(nome).toBeInViewport({ ratio: 1 });
         await expect(folha.getByRole("button", { name: "Sair do painel" })).toBeInViewport({ ratio: 1 });
         expect(await textoCortado(nome), "o nome aparece inteiro, sem reticências").toBe(false);
