@@ -8,9 +8,9 @@ import { lerParametro } from "@/lib/parametros";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 import { faixaDoBanco, resumoDosHorarios, type Faixa, type IconeDeServico } from "@/lib/servicos/regras";
 
-import { agoraDe, ocupacaoDosHorarios, usoDaPessoa, type UsoDaPessoa } from "./contagens";
+import { agoraDe, bloqueioDoHorario, bloqueiosNoPeriodo, ocupacaoDosHorarios, usoDaPessoa, type UsoDaPessoa } from "./contagens";
 import { esquemaFiltroAgenda, FILTRO_MEUS, FILTRO_TODOS, servicoNoFiltro, type FiltroAgenda } from "./filtro";
-import { diaAceitaAgendamento, horariosDoDia } from "./regras";
+import { bloqueioCobre, diaAceitaAgendamento, gradeDoDia, horariosDoDia } from "./regras";
 
 export type { FiltroAgenda, UsoDaPessoa };
 
@@ -47,7 +47,9 @@ export type ItemDaAgenda =
       excecao: boolean;
     }
   /** Horário com lugar e que ainda aceita agendamento. */
-  | { tipo: "livre"; servicoId: string; inicio: string; vagas: number };
+  | { tipo: "livre"; servicoId: string; inicio: string; vagas: number }
+  /** Os horários do dia que um bloqueio cobre num serviço, do primeiro ao último, com o motivo (RN35, E68). */
+  | { tipo: "bloqueado"; servicoId: string; inicio: string; fim: string; motivo: string };
 
 export type DiaDaAgenda = { dia: string; itens: ItemDaAgenda[] };
 
@@ -130,6 +132,9 @@ export async function agendaDosDias(
     .where(and(inArray(agendamento.servicoId, visiveis), ne(agendamento.estado, "cancelado"), gte(agendamento.inicio, de), lt(agendamento.inicio, ate)))
     .orderBy(asc(agendamento.inicio), asc(agendamento.id));
 
+  const bloqueios = await bloqueiosNoPeriodo(banco(), visiveis, ordenados[0]!, ordenados.at(-1)!);
+  const ordemDoTipo = { agendamento: 0, bloqueado: 1, livre: 2 } as const;
+
   const resultado = dias.map((dia): DiaDaAgenda => {
     const inicioDoDia = bahiaParaUtc(dia, "00:00")!.getTime();
     const fimDoDia = bahiaParaUtc(somarDias(dia, 1), "00:00")!.getTime();
@@ -145,24 +150,35 @@ export async function agendaDosDias(
       origem: l.origem,
       excecao: l.excecao,
     }));
+    // Um item por bloqueio e serviço no dia, do primeiro ao último horário coberto da grade.
+    for (const visto of todos.filter((t) => visiveis.includes(t.id))) {
+      const grade = gradeDoDia({ faixas: visto.faixas, duracaoMin: visto.duracaoMin, dia });
+      for (const b of bloqueios.filter((x) => x.servicoId === visto.id)) {
+        const cobertos = grade.filter((h) => bloqueioCobre(b, h));
+        if (cobertos.length) {
+          itens.push({ tipo: "bloqueado", servicoId: visto.id, inicio: cobertos[0]!.inicio.toISOString(), fim: cobertos.at(-1)!.fim.toISOString(), motivo: b.motivo });
+        }
+      }
+    }
     if (diaAceitaAgendamento(dia, agora, antecedenciaDias)) {
       for (const aberto of todos.filter((t) => visiveis.includes(t.id) && !t.indisponivel)) {
         for (const h of horariosDoDia({ faixas: aberto.faixas, duracaoMin: aberto.duracaoMin, dia, agora, antecedenciaDias })) {
+          if (bloqueioDoHorario(bloqueios, aberto.id, h)) continue;
           // `linhas` já é “todo agendamento não cancelado”: a mesma conta de ocupacaoDosHorarios (RN36).
           const ocupados = doDia.filter((l) => l.servicoId === aberto.id && l.inicio.getTime() === h.inicio.getTime()).length;
           if (ocupados < aberto.capacidade) itens.push({ tipo: "livre", servicoId: aberto.id, inicio: h.inicio.toISOString(), vagas: aberto.capacidade - ocupados });
         }
       }
     }
-    // Por horário; no mesmo horário, os agendamentos antes do “Livre”.
-    itens.sort((a, b) => a.inicio.localeCompare(b.inicio) || (a.tipo === b.tipo ? 0 : a.tipo === "agendamento" ? -1 : 1));
+    // Por horário; no mesmo horário, os agendamentos, depois o bloqueio e por último o “Livre”.
+    itens.sort((a, b) => a.inicio.localeCompare(b.inicio) || ordemDoTipo[a.tipo] - ordemDoTipo[b.tipo]);
     return { dia, itens };
   });
   return { servicos, visiveis, dias: resultado };
 }
 
 /**
- * Os horários que ainda dá para marcar num serviço e dia (sem os lotados, RN36) e, com a pessoa escolhida,
+ * Os horários que ainda dá para marcar num serviço e dia (sem os lotados, RN36, e sem os bloqueados, RN35) e, com a pessoa escolhida,
  * o uso dela (RN25, RN26), com as mesmas contas de `agendar()` (contagens.ts). Quem decide é `agendar()`.
  */
 export async function horariosLivres(
@@ -179,7 +195,10 @@ export async function horariosLivres(
     lerParametro("agendamento.antecedencia_maxima_dias"),
     lerParametro("agendamento.ativos_por_servico_por_pessoa"),
   ]);
-  const grade = horariosDoDia({ faixas: escolhido.faixas, duracaoMin: escolhido.duracaoMin, dia, agora, antecedenciaDias });
+  const bloqueios = await bloqueiosNoPeriodo(banco(), [escolhido.id], dia, dia);
+  const grade = horariosDoDia({ faixas: escolhido.faixas, duracaoMin: escolhido.duracaoMin, dia, agora, antecedenciaDias }).filter(
+    (h) => !bloqueioDoHorario(bloqueios, escolhido.id, h),
+  );
   const ocupacao = await ocupacaoDosHorarios(banco(), escolhido.id, grade.map((h) => h.inicio));
   const horarios = grade
     .map((h) => ({ inicio: h.inicio.toISOString(), vagas: escolhido.capacidade - (ocupacao.get(h.inicio.getTime()) ?? 0) }))

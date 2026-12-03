@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import { banco } from "@/lib/db";
 import { agendamento, atividade, bloqueio, bloqueioServico, notificacaoEquipe, pessoaAtendida, servico, servicoHorario, servicoResponsavel } from "@/lib/db/schema";
@@ -99,3 +99,14 @@ export const lerAgendamento = async (id: string) => (await banco().select().from
 
 /** As linhas da Atividade de um alvo, na ordem em que foram gravadas (id é uuidv7). */
 export const atividadesDe = (id: string) => banco().select().from(atividade).where(eq(atividade.alvoId, id)).orderBy(asc(atividade.id));
+
+/** Espera até alguma conexão ficar parada num lock (até 5 s), para a corrida acontecer de verdade. */
+export async function esperarAlguemTravado() {
+  for (let i = 0; i < 100; i++) {
+    const [linha] = await banco().execute<{ n: number }>(
+      sql`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`,
+    );
+    if ((linha?.n ?? 0) > 0) return;
+    await new Promise((ok) => setTimeout(ok, 50));
+  }
+}

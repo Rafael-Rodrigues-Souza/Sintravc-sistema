@@ -8,7 +8,7 @@ import { bahiaEmCampos } from "@/lib/datas";
 import { lerParametro } from "@/lib/parametros";
 import { faixaDoBanco } from "@/lib/servicos/regras";
 
-import { ErroAgenda, motivoLimpo, travar, type Deps } from "./agendar";
+import { chaveDoBloqueio, ErroAgenda, motivoLimpo, recusarSeBloqueado, travar, travarCompartilhado, type Deps } from "./agendar";
 import { atendimentoParaAcao, contatoDaPessoa, detalheDoAtendimento, mensagemLimpa, rotuloDoAtendimento, type ContatoDaPessoa } from "./atendimento";
 import { agoraDe, ocupacaoDosHorarios } from "./contagens";
 import { horariosDoDia } from "./regras";
@@ -25,7 +25,8 @@ export const esquemaRemarcar = z.object({
  * dentro da antecedência (RN24), com a capacidade conferida (RN36). Atualiza a mesma linha e grava a
  * `remarcacao`. Não é uso novo: não confere o limite do mês (nem o do mês novo), o 1 ativo nem a suspensão.
  *
- * Travas na ordem do E67 (pessoa e serviço, depois serviço e início novo) e só então a linha (FOR UPDATE):
+ * Travas como em `agendar` (o serviço contra o bloqueio, compartilhado; pessoa e serviço; serviço e início novo)
+ * e só então a linha (FOR UPDATE):
  * quem bloqueia horário trava o serviço e depois as linhas, então a linha nunca vem antes do serviço.
  */
 export async function remarcarAgendamento(entrada: z.infer<typeof esquemaRemarcar>, deps: Deps): Promise<{ contato: ContatoDaPessoa | null }> {
@@ -41,6 +42,7 @@ export async function remarcarAgendamento(entrada: z.infer<typeof esquemaRemarca
       .from(agendamento)
       .where(eq(agendamento.id, pedido.data.id));
     if (!previa) throw new ErroAgenda("agendamento", "Este atendimento não existe mais. Atualize a página.");
+    await travarCompartilhado(tx, chaveDoBloqueio(previa.servicoId));
     await travar(tx, `agenda-pessoa:${previa.pessoaId}:${previa.servicoId}`);
     await travar(tx, `agenda-horario:${previa.servicoId}:${inicio.toISOString()}`);
 
@@ -55,6 +57,7 @@ export async function remarcarAgendamento(entrada: z.infer<typeof esquemaRemarca
     const grade = horariosDoDia({ faixas, duracaoMin: doServico!.duracaoMin, dia: bahiaEmCampos(inicio).data, agora, antecedenciaDias });
     const horario = grade.find((h) => h.inicio.getTime() === inicio.getTime());
     if (!horario || horario.inicio.getTime() === a.linha.inicio.getTime()) throw new ErroAgenda("horario_invalido", "Este horário não está disponível. Escolha outro.");
+    await recusarSeBloqueado(tx, doServico!.id, horario);
     const ocupados = (await ocupacaoDosHorarios(tx, doServico!.id, [horario.inicio])).get(horario.inicio.getTime()) ?? 0;
     if (ocupados >= doServico!.capacidade) throw new ErroAgenda("lotado", "Este horário acabou de lotar. Escolha outro.");
 

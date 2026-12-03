@@ -5,6 +5,7 @@ import { banco } from "@/lib/db";
 import { agendamento, atividade, pessoaAtendida, servico, servicoHorario, servicoResponsavel } from "@/lib/db/schema";
 import { nomeParaBusca } from "@/lib/pessoas-atendidas/regras";
 import { SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
+import { esperarAlguemTravado } from "@/testes/agenda";
 import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
@@ -77,16 +78,6 @@ const pedido = (servicoId: string, pessoaAtendidaId: string, hora = "08:00", mai
   ...mais,
 });
 
-/** Espera até alguma conexão ficar parada num lock (até 5 s), para a corrida acontecer de verdade. */
-async function esperarAlguemTravado() {
-  for (let i = 0; i < 100; i++) {
-    const [linha] = await banco().execute<{ n: number }>(
-      sql`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`,
-    );
-    if ((linha?.n ?? 0) > 0) return;
-    await new Promise((ok) => setTimeout(ok, 50));
-  }
-}
 
 const contar = async (servicoId: string) => (await banco().select({ id: agendamento.id }).from(agendamento).where(eq(agendamento.servicoId, servicoId))).length;
 

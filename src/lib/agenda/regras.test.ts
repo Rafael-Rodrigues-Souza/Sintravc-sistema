@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { horaNaBahia } from "@/lib/datas";
 import { naBahia } from "@/testes/datas";
 
-import { diaCurto, diaDaSemana, diaPorExtenso, diasDaSemanaDe, horaDaGrade, horaFalada, horariosDoDia, mesDoAtendimento } from "./regras";
+import { bloqueioCobre, diaCurto, diaDaSemana, diaPorExtenso, diasDaSemanaDe, horaDaGrade, horaFalada, horariosDoDia, mesDoAtendimento } from "./regras";
 
 // 2030-03-04 é uma segunda-feira.
 const SEG = "2030-03-04";
@@ -73,5 +73,27 @@ describe("textos de data", () => {
     expect(diaCurto("2026-10-28")).toBe("Qua, 28/10");
     expect(horaDaGrade("2030-03-04T11:00:00.000Z")).toBe("08:00");
     expect(horaFalada("2030-03-04T12:30:00.000Z")).toBe("09h30");
+  });
+});
+
+describe("bloqueioCobre (RN35, E68)", () => {
+  const h = (hora: string, min = 30) => {
+    const inicio = naBahia("2030-03-04", hora);
+    return { inicio, fim: new Date(inicio.getTime() + min * 60_000) };
+  };
+  const diaInteiro = { de: "2030-03-04", ate: "2030-03-05", diaInteiro: true, faixaInicio: null, faixaFim: null };
+  const faixa = { de: "2030-03-04", ate: "2030-03-04", diaInteiro: false, faixaInicio: "09:00:00", faixaFim: "10:00:00" };
+
+  it("dia inteiro cobre todo horário do período, no calendário da Bahia", () => {
+    expect(bloqueioCobre(diaInteiro, h("08:00"))).toBe(true);
+    expect(bloqueioCobre(diaInteiro, h("23:30"))).toBe(true);
+    expect(bloqueioCobre({ ...diaInteiro, de: "2030-03-05" }, h("23:30"))).toBe(false);
+  });
+
+  it("faixa cobre o horário que encosta nela, e só esse", () => {
+    expect(bloqueioCobre(faixa, h("08:30"))).toBe(false); // termina às 9h
+    expect(bloqueioCobre(faixa, h("08:45"))).toBe(true); // 08h45–09h15
+    expect(bloqueioCobre(faixa, h("09:30"))).toBe(true);
+    expect(bloqueioCobre(faixa, h("10:00"))).toBe(false);
   });
 });

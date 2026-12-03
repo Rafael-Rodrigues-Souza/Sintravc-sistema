@@ -9,7 +9,7 @@ import { lerParametro } from "@/lib/parametros";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 import { faixaDoBanco } from "@/lib/servicos/regras";
 
-import { agoraDe, ocupacaoDosHorarios, usoDaPessoa } from "./contagens";
+import { agoraDe, bloqueioDoHorario, bloqueiosNoPeriodo, ocupacaoDosHorarios, usoDaPessoa } from "./contagens";
 import { horariosDoDia, MOTIVO_EXCECAO_MAXIMO, ORIGENS_DA_EQUIPE } from "./regras";
 
 export type Deps = { quem: QuemDaEquipe; agora?: () => Date };
@@ -32,7 +32,9 @@ export type CodigoErroAgenda =
   /** A ação não vale no estado atual do agendamento (ex.: cancelar um concluído, E68). */
   | "estado"
   /** Presença antes do horário do atendimento (E68). */
-  | "cedo";
+  | "cedo"
+  /** O horário está bloqueado (RN35, E68). */
+  | "bloqueado";
 
 /** Recusa com uma frase para a tela e um código para ela reagir (ex.: abrir o campo de motivo no `limite`). */
 export class ErroAgenda extends Error {
@@ -67,6 +69,24 @@ export async function travar(tx: Transacao, chave: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${chave}, 0))`);
 }
 
+/**
+ * O mesmo lock, compartilhado: vários `agendar` e `remarcar` no serviço andam juntos, mas esperam o bloqueio de
+ * horário (que pega o exclusivo) terminar (E68).
+ */
+export async function travarCompartilhado(tx: Transacao, chave: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtextextended(${chave}, 0))`);
+}
+
+/** O lock do serviço contra o bloqueio de horário (E68). Vem sempre antes dos locks do E67. */
+export const chaveDoBloqueio = (servicoId: string) => `agenda-bloqueio:${servicoId}`;
+
+/** Recusa o horário coberto por um bloqueio (RN35, E68). */
+export async function recusarSeBloqueado(tx: Transacao, servicoId: string, horario: { inicio: Date; fim: Date }) {
+  const dia = bahiaEmCampos(horario.inicio).data;
+  const coberto = bloqueioDoHorario(await bloqueiosNoPeriodo(tx, [servicoId], dia, dia), servicoId, horario);
+  if (coberto) throw new ErroAgenda("bloqueado", `Este horário está bloqueado: ${coberto.motivo}. Escolha outro.`);
+}
+
 /** O motivo sem espaços sobrando; recusa vazio ou longo demais (até `MOTIVO_EXCECAO_MAXIMO` letras). */
 export function motivoLimpo(motivo: string | undefined, frase: string, precisaExcecao = false): string {
   const limpo = (motivo ?? "").replace(/\s+/g, " ").trim();
@@ -76,10 +96,11 @@ export function motivoLimpo(motivo: string | undefined, frase: string, precisaEx
 
 /**
  * Marca um atendimento pela equipe, no balcão ou pelo telefone (E67, RF59, RF60). Tudo numa transação:
- * 1. travas, sempre nesta ordem: (pessoa atendida, serviço) e depois (serviço, início) (RNF05);
+ * 1. travas, sempre nesta ordem: o serviço contra o bloqueio (compartilhado, E68), (pessoa atendida, serviço) e
+ *    depois (serviço, início) (RNF05);
  * 2. a permissão, com os responsáveis lidos já com o serviço travado: quem tirou alguém de responsável
  *    agora há pouco é respeitado (RN56);
- * 3. o horário precisa estar na grade de hoje (RN24) e o serviço, disponível;
+ * 3. o horário precisa estar na grade de hoje (RN24), sem bloqueio (RN35), e o serviço, disponível;
  * 4. capacidade: todo agendamento não cancelado no horário (RN36);
  * 5. 1 ativo por serviço: confirmado com início no futuro (RN25), sem exceção;
  * 6. suspensão por faltas (RN31, E68): só com a exceção do ADM geral ou do ADM Atendimento, com motivo;
@@ -102,6 +123,7 @@ export async function agendar(entrada: EntradaAgendar, deps: Deps): Promise<{ id
   ]);
 
   return banco().transaction(async (tx) => {
+    await travarCompartilhado(tx, chaveDoBloqueio(pedido.servicoId));
     await travar(tx, `agenda-pessoa:${pedido.pessoaAtendidaId}:${pedido.servicoId}`);
     await travar(tx, `agenda-horario:${pedido.servicoId}:${inicio.toISOString()}`);
 
@@ -126,6 +148,7 @@ export async function agendar(entrada: EntradaAgendar, deps: Deps): Promise<{ id
     const grade = horariosDoDia({ faixas, duracaoMin: servicoEscolhido.duracaoMin, dia: bahiaEmCampos(inicio).data, agora, antecedenciaDias });
     const horario = grade.find((h) => h.inicio.getTime() === inicio.getTime());
     if (!horario) throw new ErroAgenda("horario_invalido", "Este horário não está mais disponível. Escolha outro.");
+    await recusarSeBloqueado(tx, servicoEscolhido.id, horario);
 
     const ocupados = (await ocupacaoDosHorarios(tx, servicoEscolhido.id, [horario.inicio])).get(horario.inicio.getTime()) ?? 0;
     if (ocupados >= servicoEscolhido.capacidade) throw new ErroAgenda("lotado", "Este horário acabou de lotar. Escolha outro.");

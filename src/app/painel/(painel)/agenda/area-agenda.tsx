@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { Ban, CalendarDays, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -346,6 +346,22 @@ function CartaoDoAgendamento({ item, servico }: { item: Extract<ItemDaAgenda, { 
   );
 }
 
+/** Os horários do dia cobertos por um bloqueio, com o motivo (RN35, E68). Só informa: a aba Bloqueios remove. */
+function CartaoBloqueado({ item, servico }: { item: Extract<ItemDaAgenda, { tipo: "bloqueado" }>; servico?: ServicoDaAgenda }) {
+  return (
+    <li data-testid="bloqueado" className="flex items-start gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie-alt p-3">
+      <span className="w-14 shrink-0 pt-0.5 texto-titulo-card-pequeno text-texto-secundario tabular-nums">{horaDaGrade(item.inicio)}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-1.5 texto-corpo-destaque text-texto-primario">
+          <Ban aria-hidden className="size-4 shrink-0 text-texto-secundario" />
+          Bloqueado até {horaDaGrade(item.fim)}
+        </span>
+        <span className="break-words texto-pequeno text-texto-secundario">{[servico?.nome, item.motivo].filter(Boolean).join(" · ")}</span>
+      </span>
+    </li>
+  );
+}
+
 /** Um horário livre: abre o Novo agendamento naquele horário, se a pessoa marca neste serviço. */
 function CartaoLivre({ item, servico, endereco, dia, comServico }: { item: Extract<ItemDaAgenda, { tipo: "livre" }>; servico?: ServicoDaAgenda; endereco: Endereco; dia: string; comServico: boolean }) {
   const vagas = item.vagas > 1 ? ` · ${item.vagas} vagas` : "";
@@ -391,6 +407,8 @@ function ListaDoDia({ itens, porId, endereco, dia, vazio }: { itens: ItemDaAgend
       {itens.map((item) =>
         item.tipo === "agendamento" ? (
           <CartaoDoAgendamento key={item.id} item={item} servico={porId.get(item.servicoId)} />
+        ) : item.tipo === "bloqueado" ? (
+          <CartaoBloqueado key={`b-${item.servicoId}-${item.inicio}`} item={item} servico={porId.get(item.servicoId)} />
         ) : (
           <CartaoLivre key={`${item.servicoId}-${item.inicio}`} item={item} servico={porId.get(item.servicoId)} endereco={endereco} dia={dia} comServico />
         ),
@@ -435,6 +453,8 @@ function ColunaDoServico({ servico, itens, endereco, dia }: { servico: ServicoDa
           {itens.map((item) =>
             item.tipo === "agendamento" ? (
               <CartaoDoAgendamento key={item.id} item={item} />
+            ) : item.tipo === "bloqueado" ? (
+              <CartaoBloqueado key={`b-${item.inicio}`} item={item} />
             ) : (
               <CartaoLivre key={item.inicio} item={item} servico={servico} endereco={endereco} dia={dia} comServico={false} />
             ),
