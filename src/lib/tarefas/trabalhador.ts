@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { PgBoss, type Db } from "pg-boss";
 
+import { marcarPendentes } from "@/lib/agenda/pendentes";
 import { executarViradaDoComunicado } from "@/lib/comunicados/tarefa";
 import { executarDesafixar } from "@/lib/conteudos/desafixar";
 import { executarEntradaDoEpisodio } from "@/lib/episodios/tarefa";
@@ -20,6 +21,7 @@ import {
   FILA_EPISODIO,
   FILA_PARCEIRO,
   FILA_PARCEIROS_DIARIO,
+  FILA_PENDENTES_DIARIO,
   FILA_PUBLICAR_AGENDADO,
   FILA_PUBLICAR_AGENDADO_FALHOU,
   type Fila,
@@ -151,6 +153,7 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
       await boss.offWork(FILA_DESTAQUE, { wait: true });
       await boss.offWork(FILA_PARCEIRO, { wait: true });
       await boss.offWork(FILA_PARCEIROS_DIARIO, { wait: true });
+      await boss.offWork(FILA_PENDENTES_DIARIO, { wait: true });
     },
     async parar() {
       await boss.stop({ graceful: true, timeout: ESPERA_AO_DESLIGAR_MS });
@@ -215,6 +218,13 @@ async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fi
   await boss.schedule(FILA_PARCEIROS_DIARIO, "5 0 * * *", null, { tz: FUSO, missed: "once" });
   await boss.work(FILA_PARCEIROS_DIARIO, busca, async ([job]) => {
     if (job) await varrerParceiros();
+  });
+  // T12, diária às 23h59 da Bahia (E68): confirmado que já terminou → Pendente de registro, com os avisos.
+  // Pega todos os vencidos, então o dia em que o servidor estava fora do ar entra na próxima vez.
+  await garantirFila(boss, FILA_PENDENTES_DIARIO, { retryLimit: tentativas, retryDelay: intervalo });
+  await boss.schedule(FILA_PENDENTES_DIARIO, "59 23 * * *", null, { tz: FUSO, missed: "once" });
+  await boss.work(FILA_PENDENTES_DIARIO, busca, async ([job]) => {
+    if (job) await marcarPendentes();
   });
   // Rede de segurança: a tarefa que nem chegou a terminar (servidor caiu no meio, tempo esgotado).
   await boss.work<PedidoPublicacao>(FILA_PUBLICAR_AGENDADO_FALHOU, busca, async ([job]) => {

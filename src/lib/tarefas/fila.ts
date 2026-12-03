@@ -15,6 +15,8 @@ export const FILA_DESTAQUE = "destaque-home-virada";
 export const FILA_PARCEIRO = "parceiro-virada";
 /** Varredura diária da T06 às 00h05 da Bahia, a rede de segurança dos pedidos no horário (E64). */
 export const FILA_PARCEIROS_DIARIO = "parceiros-diario";
+/** T12 (spec §6, E68): às 23h59 da Bahia, o confirmado que já terminou vira Pendente de registro. */
+export const FILA_PENDENTES_DIARIO = "agenda-pendentes-diario";
 
 /**
  * O pedido guardado na fila: a notícia e a hora marcada, em texto ISO (UTC). A hora vai junto
