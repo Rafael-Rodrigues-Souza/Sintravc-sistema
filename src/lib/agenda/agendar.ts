@@ -4,9 +4,9 @@ import { z } from "zod";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco, type Transacao } from "@/lib/db";
 import { agendamento, pessoaAtendida, servico, servicoHorario, servicoResponsavel } from "@/lib/db/schema";
-import { bahiaEmCampos } from "@/lib/datas";
+import { bahiaEmCampos, dataNaBahia } from "@/lib/datas";
 import { lerParametro } from "@/lib/parametros";
-import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
+import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 import { faixaDoBanco } from "@/lib/servicos/regras";
 
 import { agoraDe, ocupacaoDosHorarios, usoDaPessoa } from "./contagens";
@@ -15,7 +15,24 @@ import { horariosDoDia, MOTIVO_EXCECAO_MAXIMO, ORIGENS_DA_EQUIPE } from "./regra
 export type Deps = { quem: QuemDaEquipe; agora?: () => Date };
 
 
-export type CodigoErroAgenda = "dados" | "servico" | "pessoa" | "indisponivel" | "horario_invalido" | "lotado" | "ja_tem_ativo" | "limite" | "motivo";
+export type CodigoErroAgenda =
+  | "dados"
+  | "servico"
+  | "pessoa"
+  | "indisponivel"
+  | "horario_invalido"
+  | "lotado"
+  | "ja_tem_ativo"
+  | "limite"
+  | "motivo"
+  /** Pessoa suspensa por faltas (RN31, E68): só com a exceção do ADM geral ou do ADM Atendimento. */
+  | "suspensa"
+  /** O agendamento não existe mais (E68). */
+  | "agendamento"
+  /** A ação não vale no estado atual do agendamento (ex.: cancelar um concluído, E68). */
+  | "estado"
+  /** Presença antes do horário do atendimento (E68). */
+  | "cedo";
 
 /** Recusa com uma frase para a tela e um código para ela reagir (ex.: abrir o campo de motivo no `limite`). */
 export class ErroAgenda extends Error {
@@ -39,13 +56,22 @@ export const esquemaDoPedido = z.object({
   inicio: z.iso.datetime({ offset: true }),
   origem: z.enum(ORIGENS_DA_EQUIPE),
   excecao: z.object({ motivo: z.string().max(2000) }).optional(),
+  /** Marcar para quem está suspenso por faltas: só ADM geral e ADM Atendimento, com motivo (E68). */
+  excecaoSuspensao: z.object({ motivo: z.string().max(2000) }).optional(),
 });
 
 export type EntradaAgendar = z.infer<typeof esquemaDoPedido>;
 
 /** Lock da transação por uma chave de texto (RNF05). Sai sozinho no fim da transação. */
-async function travar(tx: Transacao, chave: string) {
+export async function travar(tx: Transacao, chave: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${chave}, 0))`);
+}
+
+/** O motivo sem espaços sobrando; recusa vazio ou longo demais (até `MOTIVO_EXCECAO_MAXIMO` letras). */
+export function motivoLimpo(motivo: string | undefined, frase: string, precisaExcecao = false): string {
+  const limpo = (motivo ?? "").replace(/\s+/g, " ").trim();
+  if (limpo === "" || limpo.length > MOTIVO_EXCECAO_MAXIMO) throw new ErroAgenda("motivo", `${frase} (até ${MOTIVO_EXCECAO_MAXIMO} letras).`, precisaExcecao);
+  return limpo;
 }
 
 /**
@@ -56,7 +82,8 @@ async function travar(tx: Transacao, chave: string) {
  * 3. o horário precisa estar na grade de hoje (RN24) e o serviço, disponível;
  * 4. capacidade: todo agendamento não cancelado no horário (RN36);
  * 5. 1 ativo por serviço: confirmado com início no futuro (RN25), sem exceção;
- * 6. limite mensal: confirmado, pendente de registro, concluído e faltou no mês da Bahia (RN26); estourado,
+ * 6. suspensão por faltas (RN31, E68): só com a exceção do ADM geral ou do ADM Atendimento, com motivo;
+ * 6a. limite mensal: confirmado, pendente de registro, concluído e faltou no mês da Bahia (RN26); estourado,
  *    só com a exceção e o motivo, por quem pode concedê-la (RN33);
  * 7. a Atividade, na mesma transação, com quem marcou, a origem, a pessoa, o serviço, o horário e a exceção.
  */
@@ -108,6 +135,18 @@ export async function agendar(entrada: EntradaAgendar, deps: Deps): Promise<{ id
       throw new ErroAgenda("ja_tem_ativo", `${pessoa.nome} já tem um horário marcado em ${servicoEscolhido.nome}. Só dá para marcar outro depois desse.`);
     }
 
+    // Suspensão por faltas (RN31, E68): só ADM geral e ADM Atendimento marcam, com motivo.
+    let motivoSuspensao: string | null = null;
+    if (uso.suspensaAte) {
+      const ate = dataNaBahia(new Date(uso.suspensaAte));
+      if (!pedido.excecaoSuspensao) {
+        const quemPode = pode(deps.quem, "excecao_suspensao", recurso) ? "Para marcar, escreva o motivo da exceção." : "Só o Administrador geral ou o ADM Atendimento pode marcar.";
+        throw new ErroAgenda("suspensa", `${pessoa.nome} está suspensa por faltas até ${ate}. ${quemPode}`);
+      }
+      exigir(deps.quem, "excecao_suspensao", recurso);
+      motivoSuspensao = motivoLimpo(pedido.excecaoSuspensao.motivo, "Escreva o motivo para marcar durante a suspensão");
+    }
+
     let excecaoLimite = false;
     let motivoExcecao: string | null = null;
     if (uso.limiteAtingido) {
@@ -119,12 +158,8 @@ export async function agendar(entrada: EntradaAgendar, deps: Deps): Promise<{ id
         );
       }
       exigir(deps.quem, "conceder_excecao", recurso);
-      const motivo = pedido.excecao.motivo.replace(/\s+/g, " ").trim();
-      if (motivo === "" || motivo.length > MOTIVO_EXCECAO_MAXIMO) {
-        throw new ErroAgenda("motivo", `Escreva o motivo da exceção (até ${MOTIVO_EXCECAO_MAXIMO} letras).`, true);
-      }
       excecaoLimite = true;
-      motivoExcecao = motivo;
+      motivoExcecao = motivoLimpo(pedido.excecao.motivo, "Escreva o motivo da exceção", true);
     }
 
     const [novo] = await tx
@@ -157,6 +192,7 @@ export async function agendar(entrada: EntradaAgendar, deps: Deps): Promise<{ id
         inicio: horario.inicio.toISOString(),
         fim: horario.fim.toISOString(),
         excecao_limite: excecaoLimite,
+        ...(motivoSuspensao ? { excecao_suspensao: true, motivo_excecao_suspensao: motivoSuspensao } : {}),
       },
       motivo: motivoExcecao ?? undefined,
     });

@@ -1,7 +1,7 @@
-import { and, asc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 
 import type { Banco, Transacao } from "@/lib/db";
-import { agendamento } from "@/lib/db/schema";
+import { agendamento, suspensao } from "@/lib/db/schema";
 
 import { ESTADOS_DO_LIMITE, mesDoAtendimento } from "./regras";
 
@@ -37,12 +37,29 @@ export type UsoDaPessoa = {
   limiteMensal: number | null;
   /** O limite do mês já foi atingido: só com a exceção e o motivo (RN33). */
   limiteAtingido: boolean;
+  /** Até quando a pessoa está suspensa por faltas (RN31, E68), ou null. */
+  suspensaAte: string | null;
 };
+
+/**
+ * A suspensão que vale agora para a pessoa (RN31, E68): começou, não terminou e não foi encerrada antes.
+ * Havendo mais de uma (não deveria), a que termina por último.
+ */
+export async function suspensaoAtiva(db: Leitor, pessoaAtendidaId: string, agora: Date) {
+  const [linha] = await db
+    .select()
+    .from(suspensao)
+    .where(and(eq(suspensao.pessoaAtendidaId, pessoaAtendidaId), isNull(suspensao.encerradaEm), lte(suspensao.inicio, agora), gt(suspensao.fim, agora)))
+    .orderBy(desc(suspensao.fim), desc(suspensao.id))
+    .limit(1);
+  return linha ?? null;
+}
 
 /**
  * O uso de uma pessoa num serviço:
  * - ativo (RN25) é só confirmado com início no futuro; concluído, faltou e pendente de registro não contam;
- * - o limite (RN26) conta confirmado, pendente de registro, concluído e faltou no mês da Bahia do atendimento.
+ * - o limite (RN26) conta confirmado, pendente de registro, concluído e faltou no mês da Bahia do atendimento;
+ * - a suspensão por faltas (RN31, E68) vale para qualquer serviço.
  */
 export async function usoDaPessoa(
   db: Leitor,
@@ -56,7 +73,7 @@ export async function usoDaPessoa(
 ): Promise<UsoDaPessoa> {
   const daPessoa = and(eq(agendamento.pessoaAtendidaId, pessoaAtendidaId), eq(agendamento.servicoId, servico.id));
   const mes = mesDoAtendimento(inicio);
-  const [ativos, [noMes]] = await Promise.all([
+  const [ativos, [noMes], suspensa] = await Promise.all([
     db
       .select({ inicio: agendamento.inicio })
       .from(agendamento)
@@ -68,6 +85,7 @@ export async function usoDaPessoa(
           .select({ total: sql<number>`count(*)::int` })
           .from(agendamento)
           .where(and(daPessoa, inArray(agendamento.estado, [...ESTADOS_DO_LIMITE]), gte(agendamento.inicio, mes.inicio), lt(agendamento.inicio, mes.fim))),
+    suspensaoAtiva(db, pessoaAtendidaId, agora),
   ]);
   const usadosNoMes = noMes?.total ?? 0;
   return {
@@ -75,5 +93,6 @@ export async function usoDaPessoa(
     usadosNoMes,
     limiteMensal: servico.limiteMensal,
     limiteAtingido: servico.limiteMensal !== null && usadosNoMes >= servico.limiteMensal,
+    suspensaAte: suspensa?.fim.toISOString() ?? null,
   };
 }

@@ -385,12 +385,12 @@ describe("a tela e o servidor contam igual (contagens.ts)", () => {
     const noLimite = await novaPessoa();
     await existente(s.id, noLimite.id, naBahia("2030-03-01", "08:00"), "concluido");
     const limite = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: noLimite.id }, { quem: adm, agora });
-    expect(limite.uso).toEqual({ ativoEm: null, usadosNoMes: 1, limiteMensal: 1, limiteAtingido: true });
+    expect(limite.uso).toEqual({ ativoEm: null, usadosNoMes: 1, limiteMensal: 1, limiteAtingido: true, suspensaAte: null });
     await expect(agendar(pedido(s.id, noLimite.id), { quem: adm, agora })).rejects.toMatchObject({ codigo: "limite" });
 
     const livre = await novaPessoa();
     const semUso = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: livre.id }, { quem: adm, agora });
-    expect(semUso.uso).toEqual({ ativoEm: null, usadosNoMes: 0, limiteMensal: 1, limiteAtingido: false });
+    expect(semUso.uso).toEqual({ ativoEm: null, usadosNoMes: 0, limiteMensal: 1, limiteAtingido: false, suspensaAte: null });
     await agendar(pedido(s.id, livre.id), { quem: adm, agora });
   });
 });
