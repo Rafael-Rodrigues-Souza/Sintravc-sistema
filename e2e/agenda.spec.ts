@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, agendamentosDo, amanha, limparAgenda, MARCA_PESSOA, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // Agenda virtual da equipe (E67) pela tela, como cada pessoa usaria: a recepção (ADM Atendimento) marca

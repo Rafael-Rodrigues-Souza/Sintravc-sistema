@@ -6,7 +6,7 @@ import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 import { limparServicos, MARCA_SERVICOS, servicoNoBanco, servicoPeloNome } from "./servicos";
 

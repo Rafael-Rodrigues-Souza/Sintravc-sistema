@@ -8,7 +8,7 @@ import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { diaNaBahiaDaquiA, publicarDocumentoPelaTela } from "./documentos";
 import { apertar } from "./entrar";
 import { cadastrarParceiroPelaTela, limparBeneficios, prepararBeneficios } from "./parceiros";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral, telaEstreita } from "./responsivo";
 
 // Perfis ADM Comunicação e ADM Atendimento (issue #80, E65), pela tela, como cada pessoa usaria.

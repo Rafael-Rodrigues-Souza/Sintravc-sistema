@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 
 /**
  * Ajudantes dos e2e da Página inicial (E62). A Home é uma só no banco: cada teste volta ao estado da

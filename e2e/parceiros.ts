@@ -3,7 +3,7 @@ import sharp from "sharp";
 
 import { bahiaEmCampos, somarDias } from "../src/lib/datas";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 
 /**
  * Ajudantes dos e2e dos Benefícios (E64). Cada teste começa sem parceiros e com as categorias de

@@ -488,7 +488,7 @@ Não são contradições, mas precisam entrar no spec ou ser descartadas. **[FAT
 | R14 | Exceção ao limite só no balcão; conta no relatório como atendimento normal e aparece marcada. | 243:36540 |
 | R15 | Editar serviço só vale para novos agendamentos; os já marcados não mudam. | 191:26080 |
 | R16 | Mudança de perfil ou serviços vale na hora; agendamentos marcados continuam. | 202:31493 |
-| R17 | Exportar relatório com o mês aberto mostra o aviso “exporte a partir de 1º de novembro para a prestação final”. | 218:35770 |
+| R17 | Exportar relatório com o mês aberto mostra o aviso “exporte a partir de 1º de novembro para a prestação final”. Feito na #84 (E69), para Dia, Mês, Ano e Personalizado. | 218:35770 |
 | R18 | Atividade é “visível apenas para administradores”. | 116:3074 |
 | R19 | Notícia tem versões (“versão 3”). Há histórico de versões consultável ou só um contador? | 112:1091 |
 | R20 | Documento tem “texto pesquisável”, provavelmente extraído do PDF para a busca. | 114:1972 |

@@ -23,12 +23,16 @@ export function dataCurtaNaBahia(data: Date): string {
   return `${parte("day")} ${MESES_CURTOS[Number(parte("month")) - 1]} ${parte("year")}`;
 }
 
-const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+/** O primeiro ano que o sistema aceita num endereço ou num campo de data (E69): antes dele não há dado. */
+export const ANO_MINIMO = 2000;
+
+/** Os nomes dos meses, de Janeiro (índice 0) a Dezembro. */
+export const NOMES_DOS_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"] as const;
 
 /** O mês de uma data no horário da Bahia: `chave` "2026-10" (para agrupar) e `rotulo` "Outubro de 2026". */
 export function mesNaBahia(data: Date): { chave: string; rotulo: string } {
   const parte = partesNaBahia(data, { month: "2-digit", year: "numeric" });
-  return { chave: `${parte("year")}-${parte("month")}`, rotulo: `${MESES[Number(parte("month")) - 1]} de ${parte("year")}` };
+  return { chave: `${parte("year")}-${parte("month")}`, rotulo: `${NOMES_DOS_MESES[Number(parte("month")) - 1]} de ${parte("year")}` };
 }
 
 /**
@@ -106,6 +110,12 @@ export function bahiaParaUtc(data: string, hora: string): Date | null {
 export function bahiaEmCampos(instante: Date): { data: string; hora: string } {
   const parte = partesNaBahia(instante, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   return { data: `${parte("year")}-${parte("month")}-${parte("day")}`, hora: `${parte("hour")}:${parte("minute")}` };
+}
+
+/** Um dia ("2026-11-03") em números: "03/11", ou "03/11/2026" com o ano. */
+export function diaEmNumeros(dia: string, { comAno = false }: { comAno?: boolean } = {}): string {
+  const [ano, mes, d] = dia.split("-");
+  return comAno ? `${d}/${mes}/${ano}` : `${d}/${mes}`;
 }
 
 /** "03/11/2026 às 08h00", a partir dos campos da tela (que já estão no horário da Bahia). */

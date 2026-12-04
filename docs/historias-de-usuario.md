@@ -155,7 +155,7 @@ Cada história segue o formato **Como** <perfil>, **quero** <ação>, **para** <
 | US35 | Como **Atendimento** , quero agendar no balcão para quem veio à sede, para atender quem não usa o site. | Alta | 1 (E67) | RF59, RF60 |
 | US36 | Como **Atendimento** , quero cancelar ou remarcar um agendamento, para resolver imprevistos do sindicato. | Alta | 1 (E68) | RF58 |
 | US37 | Como **Atendimento** , quero ajustar horários e bloquear datas dos meus serviços, para refletir feriados e imprevistos. | Média | 1 (E68) | RF61, RF63 |
-| US38 | Como **Atendimento / Administrador geral** , quero gerar e exportar relatórios de atendimento, para prestar contas à diretoria. | Alta | 2 | RF65, RF66 |
+| US38 | Como **Atendimento / Administrador geral** , quero gerar e exportar relatórios de atendimento, para prestar contas à diretoria. | Alta | 1 (E69) | RF65, RF66 |
 
 ### 3.17 Integração com a API do sindicato
 
