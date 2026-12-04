@@ -5,7 +5,7 @@ import { z } from "zod";
 import { banco, type Transacao } from "@/lib/db";
 import { agendamento, pessoaAtendida, pessoaEquipe, servico, servicoResponsavel } from "@/lib/db/schema";
 import { FUSO } from "@/lib/datas";
-import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
+import { exigir, pode, SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 import type { IconeDeServico } from "@/lib/servicos/regras";
 
 import { responsaveisPorServico } from "../atendimento";
@@ -20,6 +20,9 @@ import {
   rotuloDoPeriodo,
   type Periodo,
 } from "./periodo";
+import { ESCOLHA_MEUS, ESCOLHA_TODOS, POR_PAGINA, type EscolhaDeServico, type ListaDoRelatorio, type NumerosDoServico } from "./tipos";
+
+export { POR_PAGINA } from "./tipos";
 
 /**
  * Os números dos Relatórios de atendimento (RF65, RN38, E69).
@@ -32,17 +35,7 @@ import {
 
 type Leitor = ReturnType<typeof banco> | Transacao;
 
-/** "todos", "meus" ou o id de um serviço. */
-export type EscolhaDeServico = string;
-export const ESCOLHA_TODOS = "todos";
-export const ESCOLHA_MEUS = "meus";
-
-export const LISTAS = ["realizados", "faltas", "cancelados"] as const;
-export type ListaDoRelatorio = (typeof LISTAS)[number];
 const ESTADO_DA_LISTA = { realizados: "concluido", faltas: "faltou", cancelados: "cancelado" } as const;
-
-/** Linhas por página na Lista de atendimentos da tela. O arquivo exportado leva todas. */
-export const POR_PAGINA = 20;
 
 export class ServicoNaoEncontrado extends Error {
   constructor() {
@@ -86,8 +79,6 @@ export async function servicosDoRelatorio(db: Leitor, quem: QuemDaEquipe, escolh
   if (!(escolha === ESCOLHA_MEUS && escolhidos.length === 0)) exigir(quem, "ver", { tipo: "relatorio", servicos: escolhidos });
   return { escolha, opcoes, escolhidos };
 }
-
-export type NumerosDoServico = { realizados: number; faltas: number; canceladosEquipe: number; canceladosBloqueio: number; cancelados: number; pessoas: number };
 
 const ZERO: NumerosDoServico = { realizados: 0, faltas: 0, canceladosEquipe: 0, canceladosBloqueio: 0, cancelados: 0, pessoas: 0 };
 
@@ -260,16 +251,13 @@ export async function lerRelatorio(db: Leitor, entrada: EntradaDoRelatorio, deps
       barras: chavesDoGrafico(periodo).map((chave) => ({ chave, rotulo: rotuloDoEixo(chave), total: porChave.get(chave) ?? 0 })),
     },
     porServico: escolhidos.map((s) => ({ id: s.id, nome: s.nome, icone: s.icone, indisponivel: s.indisponivel, ...(atual.porServico.get(s.id) ?? ZERO) })),
+    podeExportar: escolhidos.length > 0 && pode(deps.quem, "exportar", { tipo: "relatorio", servicos: escolhidos }),
     ids,
     intervalo,
   };
 }
 
 export type Relatorio = Awaited<ReturnType<typeof lerRelatorio>>;
-
-/** Comparecimento = realizados ÷ (realizados + faltas); null sem presença registrada. */
-export const comparecimento = (n: Pick<NumerosDoServico, "realizados" | "faltas">) =>
-  n.realizados + n.faltas === 0 ? null : n.realizados / (n.realizados + n.faltas);
 
 /** A tela de Relatórios: os números e uma página da lista escolhida. */
 export async function relatorioDeAtendimento(
@@ -303,3 +291,18 @@ function semInterno<T extends { ids: unknown; intervalo: unknown }>(relatorio: T
 }
 
 export type TelaDoRelatorio = Awaited<ReturnType<typeof relatorioDeAtendimento>>;
+
+/**
+ * A conferência que o layout da Agenda faz antes da tela de carregando (para responder 403 de verdade a quem
+ * digita o endereço com um serviço de outro responsável): "ok", "negado" ou "nao_encontrado".
+ */
+export async function conferirEscolhaDoRelatorio(quem: QuemDaEquipe, escolha: EscolhaDeServico | undefined): Promise<"ok" | "negado" | "nao_encontrado"> {
+  try {
+    await servicosDoRelatorio(banco(), quem, escolha);
+    return "ok";
+  } catch (erro) {
+    if (erro instanceof SemPermissao) return "negado";
+    if (erro instanceof ServicoNaoEncontrado) return "nao_encontrado";
+    throw erro;
+  }
+}

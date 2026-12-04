@@ -1,0 +1,156 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { RESPONSIVO } from "../playwright.config";
+import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
+import { agendamentoNoBanco, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
+import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { apertar } from "./entrar";
+import { consultar } from "./radio";
+import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
+
+// Relatórios de atendimento (E69) pela tela, como a recepção e o Atendimento usariam: a aba, o mês anterior
+// pela seta, o serviço no seletor, a troca da lista e o período personalizado. O banco só monta os
+// atendimentos que já existiam e confere o resultado.
+
+const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "atd" | "admAtd" | "com", PessoaDeTeste>;
+
+test.beforeEach(() => limparAgenda());
+test.afterAll(() => limparAgenda());
+
+/** Um dia do mês passado no calendário da Bahia ("2026-11-10"). */
+function doMesPassado(dia: number): string {
+  const [a, m] = hoje().split("-").map(Number) as [number, number];
+  const data = new Date(Date.UTC(a, m - 2, dia));
+  return data.toISOString().slice(0, 10);
+}
+
+async function concluido(servicoId: string, pessoaId: string, inicio: Date, presencaPor: string) {
+  const id = await agendamentoNoBanco(servicoId, pessoaId, inicio, "concluido");
+  await consultar((sql) => sql`update agendamento set presenca_por = ${presencaPor}, presenca_em = ${inicio} where id = ${id} returning id`);
+  return id;
+}
+
+async function cancelado(servicoId: string, pessoaId: string, inicio: Date, porBloqueio = false) {
+  const [linha] = await consultar((sql) => sql<{ id: string }[]>`
+    insert into agendamento (servico_id, pessoa_atendida_id, inicio, fim, estado, origem, cancelado_por_tipo, cancelado_em, motivo_cancelamento)
+    values (${servicoId}, ${pessoaId}, ${inicio}, ${new Date(inicio.getTime() + 30 * 60_000)}, 'cancelado', 'balcao', ${porBloqueio ? "bloqueio" : "equipe"}, ${inicio}, 'Teste e2e')
+    returning id`);
+  return linha!.id;
+}
+
+/** O valor de um dos quatro números (Atendimentos realizados, Pessoas atendidas, Faltas, Cancelados). */
+const numero = (page: Page, rotulo: string) => page.locator("dl > div").filter({ has: page.getByText(rotulo, { exact: true }) }).locator("dd").first();
+
+/** Um mês passado com 2 concluídos (de pessoas diferentes), 1 falta, 1 pendente, 1 confirmado vencido e 2 cancelados. */
+async function mesComAtendimentos(servicoId: string) {
+  const [ana, beto] = [await pessoaNoBanco("Ana Relatório", { matricula: "MAT-REL-1" }), await pessoaNoBanco("Beto Relatório")];
+  await concluido(servicoId, ana.id, naBahia(doMesPassado(3), "08:00"), pessoas.atd.id);
+  await concluido(servicoId, beto.id, naBahia(doMesPassado(4), "09:00"), pessoas.atd.id);
+  await agendamentoNoBanco(servicoId, beto.id, naBahia(doMesPassado(5), "08:00"), "faltou");
+  await agendamentoNoBanco(servicoId, ana.id, naBahia(doMesPassado(6), "08:00"), "pendente_registro");
+  await agendamentoNoBanco(servicoId, ana.id, naBahia(doMesPassado(7), "08:00"), "confirmado");
+  await cancelado(servicoId, beto.id, naBahia(doMesPassado(8), "08:00"));
+  await cancelado(servicoId, beto.id, naBahia(doMesPassado(8), "09:00"), true);
+  return { ana, beto };
+}
+
+test("a recepção abre a aba, volta ao mês passado e vê só a presença registrada como realizada", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  const { ana, beto } = await mesComAtendimentos(servico.id);
+
+  await entrarComo(page, pessoas.admAtd, "/painel/agenda");
+  await page.getByRole("navigation", { name: "Seções de Agendamentos" }).getByRole("link", { name: "Relatórios" }).click();
+  await expect(page).toHaveURL(/\/painel\/agenda\/relatorios/);
+  await page.getByRole("link", { name: "Mês anterior" }).click();
+  await expect(page).toHaveURL(new RegExp(`ref=${doMesPassado(1).slice(0, 7)}`));
+  await page.getByLabel("Serviço", { exact: true }).selectOption({ label: servico.nome });
+  await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
+
+  await expect(numero(page, "Atendimentos realizados")).toHaveText("2");
+  await expect(numero(page, "Pessoas atendidas")).toHaveText("2");
+  await expect(numero(page, "Faltas")).toHaveText("1");
+  await expect(numero(page, "Cancelados")).toHaveText("2");
+  await expect(page.getByText("1 pela equipe · 1 por bloqueio")).toBeVisible();
+  await expect(page.getByText("33,3% das presenças registradas")).toBeVisible();
+  // O pendente e o confirmado vencido ficam fora dos totais e aparecem na faixa (RN30, RN38).
+  await expect(page.getByRole("alert").filter({ hasText: "2 atendimentos aguardam o registro de presença" })).toBeVisible();
+
+  const linhas = page.getByTestId("linha-relatorio").locator("visible=true");
+  await expect(linhas).toHaveCount(2);
+  await expect(linhas.first()).toContainText(beto.nome);
+  await expect(linhas.nth(1)).toContainText("MAT-REL-1");
+  await expect(linhas.nth(1)).toContainText(ana.nome);
+
+  await page.getByRole("navigation", { name: "Qual lista" }).getByRole("link", { name: /^Faltas/ }).click();
+  await expect(page.getByRole("navigation", { name: "Qual lista" }).getByRole("link", { name: /^Faltas/ })).toHaveAttribute("aria-current", "page");
+  await expect(linhas).toHaveCount(1);
+  await expect(linhas.first()).toContainText(beto.nome);
+  await expect(linhas.first()).toContainText("Faltou");
+});
+
+test("o Atendimento vê só os seus serviços e o endereço com o serviço de outro dá 403", async ({ page }) => {
+  const meu = await servicoDaAgenda("Salão masculino", { responsaveis: [pessoas.atd.id] });
+  const deOutro = await servicoDaAgenda("Assessoria jurídica");
+
+  await entrarComo(page, pessoas.atd, "/painel/agenda/relatorios");
+  const seletor = page.getByLabel("Serviço", { exact: true });
+  await expect(seletor).toHaveValue("meus");
+  await expect(seletor.locator("option")).toHaveText(["Meus serviços", meu.nome]);
+  await expect(page.getByText(/Você vê só os seus serviços \(.*Salão masculino/)).toBeVisible();
+
+  const resposta = await page.goto(`/painel/agenda/relatorios?servico=${deOutro.id}`);
+  expect(resposta?.status()).toBe(403);
+  await expect(page.getByText("O Atendimento vê só os relatórios dos serviços pelos quais é responsável.", { exact: false })).toBeVisible();
+  expect((await page.goto("/painel/agenda/relatorios?servico=todos"))?.status()).toBe(403);
+});
+
+test("a Comunicação não tem Agendamentos nem os Relatórios (403)", async ({ page }) => {
+  await entrarComo(page, pessoas.com, "/painel");
+  expect((await page.goto("/painel/agenda/relatorios"))?.status()).toBe(403);
+});
+
+test("só com o teclado: troca para Ano e escolhe um período personalizado", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  await mesComAtendimentos(servico.id);
+  await entrarComo(page, pessoas.adm, `/painel/agenda/relatorios?servico=${servico.id}`);
+
+  await page.getByRole("link", { name: "Ano", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Ano", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/periodo=ano/);
+  await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
+
+  await page.getByRole("link", { name: "Personalizado", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("De", { exact: true })).toBeVisible();
+  const [de, ate] = [doMesPassado(3), doMesPassado(4)];
+  await page.getByLabel("De", { exact: true }).fill(de);
+  await page.getByLabel("Até", { exact: true }).fill(ate);
+  await page.getByLabel("Até", { exact: true }).press("Enter");
+  await expect(page).toHaveURL(new RegExp(`de=${de}&ate=${ate}`));
+  await expect(numero(page, "Atendimentos realizados")).toHaveText("2");
+  await expect(numero(page, "Faltas")).toHaveText("0");
+});
+
+test.describe("Relatórios no celular e no tablet", { tag: "@responsivo" }, () => {
+  test("números, Por serviço e a lista em cartões, sem rolagem lateral; o gráfico só do tablet deitado em diante", async ({ page, hasTouch }) => {
+    const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+    await mesComAtendimentos(servico.id);
+    await entrarComo(page, pessoas.atd, "/painel/agenda/relatorios", { toque: hasTouch });
+    await apertar(page.getByRole("link", { name: "Mês anterior" }), hasTouch);
+    await expect(numero(page, "Atendimentos realizados")).toHaveText("2");
+    await expect(page.getByRole("heading", { name: "Por serviço" })).toBeVisible();
+    await expect(page.getByTestId("linha-relatorio").locator("visible=true")).toHaveCount(2);
+
+    const largo = page.viewportSize()!.width >= RESPONSIVO.menuLateralAPartirDe;
+    await expect(page.getByRole("heading", { name: "Atendimentos realizados por dia" })).toBeVisible({ visible: largo });
+    await semRolagemLateral(page);
+    if (hasTouch) {
+      await semAnimacao(page);
+      const pequenos = await page.evaluate(alvosDeToquePequenos, RESPONSIVO.alvoDeToque);
+      expect(pequenos.map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
+    }
+  });
+});
