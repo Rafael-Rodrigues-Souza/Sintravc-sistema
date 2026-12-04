@@ -188,10 +188,16 @@ export const matriz = {
     ver: ATENDIMENTO,
     abrir_detalhe: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     registrar_presenca: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
+    // Trocar Concluído por Faltou ou o contrário, com motivo: quem registra também corrige (E68).
+    corrigir_presenca: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     cancelar: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     remarcar: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     agendar_balcao: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
     conceder_excecao: (quem, agenda) => admOuAtdResponsavel(quem, agenda.servico),
+    // Marcar para quem está suspenso por faltas, com motivo: só os administradores do atendimento (E68).
+    excecao_suspensao: ADMS_DO_ATENDIMENTO,
+    // O resumo diário das presenças pendentes (RN30, E65, E68): os administradores do atendimento.
+    receber_resumo_pendentes: ADMS_DO_ATENDIMENTO,
   },
 
   // Cadastro local de quem é atendido (E67): toda a equipe do atendimento busca, cadastra e edita.

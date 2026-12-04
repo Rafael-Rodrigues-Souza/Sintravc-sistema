@@ -150,3 +150,14 @@ describe("fila real (pg-boss): varredura diária dos parceiros (T06, E64)", () =
     expect([...linhas]).toEqual([{ cron: "5 0 * * *", timezone: "America/Bahia" }]);
   }, 30_000);
 });
+
+describe("fila real (pg-boss): Pendente de registro (T12, E68)", () => {
+  it("fica marcada às 23h59 da Bahia, uma vez só, mesmo ligando o trabalhador de novo", async () => {
+    await ligar();
+    await ligar();
+    const linhas = await banco().execute<{ cron: string; timezone: string }>(
+      sql`SELECT cron, timezone FROM pgboss.schedule WHERE name = 'agenda-pendentes-diario'`,
+    );
+    expect([...linhas]).toEqual([{ cron: "59 23 * * *", timezone: "America/Bahia" }]);
+  }, 30_000);
+});

@@ -1,10 +1,11 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { banco } from "@/lib/db";
 import { agendamento, atividade, pessoaAtendida, servico, servicoHorario, servicoResponsavel } from "@/lib/db/schema";
 import { nomeParaBusca } from "@/lib/pessoas-atendidas/regras";
 import { SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
+import { esperarAlguemTravado } from "@/testes/agenda";
 import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
@@ -61,11 +62,12 @@ async function novaPessoa(quem?: QuemDaEquipe) {
   return { id: p!.id, nome };
 }
 
-/** Um agendamento já existente, gravado direto (presença e cancelamento chegam com a #83). */
+/** Um agendamento já existente, gravado direto. O cancelado leva o tipo e o motivo, como pede o banco (E68). */
 async function existente(servicoId: string, pessoaId: string, inicio: Date, estado: (typeof agendamento.$inferInsert)["estado"]) {
+  const cancelamento = estado === "cancelado" ? { canceladoPorTipo: "equipe" as const, canceladoEm: inicio, motivoCancelamento: "Teste" } : {};
   await banco()
     .insert(agendamento)
-    .values({ servicoId, pessoaAtendidaId: pessoaId, inicio, fim: new Date(inicio.getTime() + 30 * 60_000), estado, origem: "balcao" });
+    .values({ servicoId, pessoaAtendidaId: pessoaId, inicio, fim: new Date(inicio.getTime() + 30 * 60_000), estado, origem: "balcao", ...cancelamento });
 }
 
 const pedido = (servicoId: string, pessoaAtendidaId: string, hora = "08:00", mais: Partial<EntradaAgendar> = {}): EntradaAgendar => ({
@@ -76,16 +78,6 @@ const pedido = (servicoId: string, pessoaAtendidaId: string, hora = "08:00", mai
   ...mais,
 });
 
-/** Espera até alguma conexão ficar parada num lock (até 5 s), para a corrida acontecer de verdade. */
-async function esperarAlguemTravado() {
-  for (let i = 0; i < 100; i++) {
-    const [linha] = await banco().execute<{ n: number }>(
-      sql`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`,
-    );
-    if ((linha?.n ?? 0) > 0) return;
-    await new Promise((ok) => setTimeout(ok, 50));
-  }
-}
 
 const contar = async (servicoId: string) => (await banco().select({ id: agendamento.id }).from(agendamento).where(eq(agendamento.servicoId, servicoId))).length;
 
@@ -384,12 +376,12 @@ describe("a tela e o servidor contam igual (contagens.ts)", () => {
     const noLimite = await novaPessoa();
     await existente(s.id, noLimite.id, naBahia("2030-03-01", "08:00"), "concluido");
     const limite = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: noLimite.id }, { quem: adm, agora });
-    expect(limite.uso).toEqual({ ativoEm: null, usadosNoMes: 1, limiteMensal: 1, limiteAtingido: true });
+    expect(limite.uso).toEqual({ ativoEm: null, usadosNoMes: 1, limiteMensal: 1, limiteAtingido: true, suspensaAte: null });
     await expect(agendar(pedido(s.id, noLimite.id), { quem: adm, agora })).rejects.toMatchObject({ codigo: "limite" });
 
     const livre = await novaPessoa();
     const semUso = await horariosLivres({ servicoId: s.id, dia: SEG, pessoaAtendidaId: livre.id }, { quem: adm, agora });
-    expect(semUso.uso).toEqual({ ativoEm: null, usadosNoMes: 0, limiteMensal: 1, limiteAtingido: false });
+    expect(semUso.uso).toEqual({ ativoEm: null, usadosNoMes: 0, limiteMensal: 1, limiteAtingido: false, suspensaAte: null });
     await agendar(pedido(s.id, livre.id), { quem: adm, agora });
   });
 });

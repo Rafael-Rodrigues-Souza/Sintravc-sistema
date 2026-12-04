@@ -218,6 +218,13 @@
       "when": 1796150704997,
       "tag": "0030_agenda_virtual",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796318442380,
+      "tag": "0031_agenda_dia_a_dia",
+      "breakpoints": true
     }
   ]
 }

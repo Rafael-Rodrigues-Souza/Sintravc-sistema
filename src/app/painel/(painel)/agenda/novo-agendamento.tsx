@@ -15,25 +15,25 @@ import { bahiaEmCampos } from "@/lib/datas";
 import type { PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
 import type { CampoDaPessoa } from "@/lib/pessoas-atendidas/regras";
 
-import { acaoAgendar } from "./acoes";
+import { acaoAgendar, acaoSuspensaoDaPessoa } from "./acoes";
 import type { PedidoDeNovo } from "./area-agenda";
 import { MensagemDoCampo } from "./mensagem-do-campo";
 import { PainelLateral } from "./painel-lateral";
 import { EscolhaDoHorario, useHorariosLivres } from "./passo-horario";
 import { EscolhaDaPessoa, nomeDaEscolhida } from "./passo-pessoa";
-import { AvisoDeAtivo, ExcecaoAoLimite } from "./passo-uso";
+import { AvisoDeAtivo, AvisoDeSuspensao, ExcecaoAoLimite } from "./passo-uso";
 
 const CLASSE_DO_SELETOR =
   "h-[52px] w-full rounded-[14px] border border-borda-forte bg-fundo-superficie px-4 texto-corpo text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15 disabled:cursor-not-allowed disabled:opacity-60";
 
-type Erro = { mensagem: string; campo?: "pessoa" | "servico" | "dia" | "horario" | "motivo" | CampoDaPessoa };
+type Erro = { mensagem: string; campo?: "pessoa" | "servico" | "dia" | "horario" | "motivo" | "motivo-suspensao" | CampoDaPessoa };
 
 /**
  * Novo agendamento pela equipe (E67, RF59, RF60; Figma 193:29683 e a exceção 243:36540). Os passos:
  * 1. a pessoa (passo-pessoa.tsx): busca por nome, celular ou matrícula, ou cadastro ali mesmo, e para quem;
  * 2. o serviço (só os que a pessoa marca e que estão disponíveis);
  * 3. o dia e um horário livre (passo-horario.tsx, que o remarcar da #83 reaproveita);
- * 4. o aviso de uso e o motivo da exceção, quando o limite do mês pede (passo-uso.tsx);
+ * 4. o aviso de uso e o motivo da exceção, quando o limite do mês ou a suspensão por faltas pede (passo-uso.tsx);
  * 5. como a pessoa pediu (balcão ou telefone).
  * A tela avisa antes o que impede, com as mesmas contas do servidor; quem decide é `agendar()`.
  */
@@ -43,6 +43,7 @@ export function NovoAgendamento({
   hoje,
   ultimoDia,
   podeCadastrarPessoa,
+  podeExcecaoSuspensao,
   aoFechar,
   aoMarcar,
 }: {
@@ -52,6 +53,8 @@ export function NovoAgendamento({
   hoje: string;
   ultimoDia: string;
   podeCadastrarPessoa: boolean;
+  /** ADM geral e ADM Atendimento marcam para quem está suspenso, com motivo (E68). */
+  podeExcecaoSuspensao: boolean;
   aoFechar: () => void;
   /** Depois de marcar, com o dia do atendimento, para a agenda ir até ele. */
   aoMarcar: (dia: string) => void;
@@ -68,6 +71,7 @@ export function NovoAgendamento({
   const [origem, setOrigem] = React.useState<OrigemDaEquipe>("balcao");
   const [pedirExcecao, setPedirExcecao] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
+  const [motivoSuspensao, setMotivoSuspensao] = React.useState("");
   const [erro, setErro] = React.useState<Erro | null>(null);
   const [gravando, setGravando] = React.useState(false);
   // Sobe quando um horário lota na hora de confirmar: pede a lista de novo.
@@ -80,6 +84,22 @@ export function NovoAgendamento({
 
   // Com um horário ativo no serviço (RN25) não há exceção: o botão fica travado e o motivo não aparece.
   const precisaMotivo = !uso?.ativoEm && (!!uso?.limiteAtingido || pedirExcecao);
+  // Suspensa por faltas (E68): vale para qualquer serviço, então o aviso vem logo ao escolher a pessoa (E29).
+  // O ADM geral e o ADM Atendimento escrevem o motivo; o Atendimento fica travado.
+  const [suspensao, setSuspensao] = React.useState<{ pessoaId: string; ate: string | null } | null>(null);
+  React.useEffect(() => {
+    if (!escolhida) return;
+    let valendo = true;
+    void acaoSuspensaoDaPessoa(escolhida)
+      .catch(() => SEM_CONEXAO)
+      .then((r) => valendo && r.tipo === "ok" && setSuspensao({ pessoaId: escolhida, ate: r.suspensaAte }));
+    return () => {
+      valendo = false;
+    };
+  }, [escolhida, recarga]);
+  const suspensaAte = (suspensao?.pessoaId === escolhida ? suspensao.ate : null) ?? (escolhida ? (uso?.suspensaAte ?? null) : null);
+  const suspensa = !!suspensaAte;
+  const travado = !!uso?.ativoEm || (suspensa && !podeExcecaoSuspensao);
   const nomeEscolhida = nomeDaEscolhida(pessoa, escolhida);
 
   // Ao fechar, o foco volta para o botão “Novo agendamento” (o painel abre pelo endereço, sem gatilho do Radix).
@@ -103,15 +123,27 @@ export function NovoAgendamento({
     if (!escolhida) return falhar({ mensagem: "Busque e escolha a pessoa que vai ser atendida.", campo: "pessoa" }, "agenda-busca");
     if (!servicoId) return falhar({ mensagem: "Escolha o serviço.", campo: "servico" }, "agenda-servico");
     if (!inicioLivre) return falhar({ mensagem: "Escolha um horário livre.", campo: "horario" }, "agenda-horarios");
+    if (suspensa && motivoSuspensao.trim() === "")
+      return falhar({ mensagem: "Escreva o motivo para marcar durante a suspensão.", campo: "motivo-suspensao" }, "agenda-motivo-suspensao");
     if (precisaMotivo && motivo.trim() === "") return falhar({ mensagem: "Escreva o motivo da exceção ao limite.", campo: "motivo" }, "agenda-motivo");
     setGravando(true);
     setErro(null);
-    const r = await acaoAgendar({ servicoId, pessoaAtendidaId: escolhida, inicio: inicioLivre, origem, excecao: precisaMotivo ? { motivo } : undefined }).catch(
-      () => SEM_CONEXAO,
-    );
+    const r = await acaoAgendar({
+      servicoId,
+      pessoaAtendidaId: escolhida,
+      inicio: inicioLivre,
+      origem,
+      excecao: precisaMotivo ? { motivo } : undefined,
+      excecaoSuspensao: suspensa ? { motivo: motivoSuspensao } : undefined,
+    }).catch(() => SEM_CONEXAO);
     setGravando(false);
     if (r.tipo === "erro") {
       const codigo = "codigo" in r ? r.codigo : undefined;
+      if (codigo === "suspensa") {
+        // A pessoa foi suspensa enquanto o painel estava aberto: recarrega o uso, que traz o aviso.
+        setRecarga((n) => n + 1);
+        return podeExcecaoSuspensao ? falhar({ mensagem: r.mensagem, campo: "motivo-suspensao" }, "agenda-motivo-suspensao") : setErro({ mensagem: r.mensagem });
+      }
       if (codigo === "limite" || codigo === "motivo") {
         setPedirExcecao(true);
         return falhar({ mensagem: r.mensagem, campo: "motivo" }, "agenda-motivo");
@@ -145,8 +177,8 @@ export function NovoAgendamento({
           <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             Cancelar
           </Button>
-          <Button type="submit" disabled={gravando || !!uso?.ativoEm} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
-            {gravando ? "Marcando…" : precisaMotivo ? "Confirmar com exceção" : "Confirmar agendamento"}
+          <Button type="submit" disabled={gravando || travado} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
+            {gravando ? "Marcando…" : precisaMotivo || suspensa ? "Confirmar com exceção" : "Confirmar agendamento"}
           </Button>
         </>
       }
@@ -178,6 +210,20 @@ export function NovoAgendamento({
           setPedirExcecao(false);
         }}
       />
+
+      {suspensa ? (
+        <AvisoDeSuspensao
+          suspensaAte={suspensaAte}
+          pessoa={nomeEscolhida}
+          podeExcecao={podeExcecaoSuspensao}
+          motivo={motivoSuspensao}
+          erro={erroNo("motivo-suspensao")}
+          aoMudar={(m) => {
+            setMotivoSuspensao(m);
+            limparErroDo("motivo-suspensao");
+          }}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">

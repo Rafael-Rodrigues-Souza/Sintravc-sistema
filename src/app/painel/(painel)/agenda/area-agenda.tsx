@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { Ban, CalendarDays, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -10,7 +10,7 @@ import { IconeDoServico } from "@/components/icone-do-servico";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
 import { FILTRO_TODOS, filtroDoValor, valorDoFiltro, type FiltroAgenda } from "@/lib/agenda/filtro";
-import type { DiaDaAgenda, EstadoDoAgendamento, ItemDaAgenda, ServicoDaAgenda } from "@/lib/agenda/leitura";
+import type { DiaDaAgenda, ItemDaAgenda, ServicoDaAgenda } from "@/lib/agenda/leitura";
 import { diaCurto, diaPorExtenso, horaDaGrade, horaFalada, NOME_DA_ORIGEM } from "@/lib/agenda/regras";
 import { somarDias } from "@/lib/datas";
 import type { PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
@@ -18,7 +18,10 @@ import { duracaoEmTexto } from "@/lib/servicos/regras";
 import { cn } from "@/lib/utils";
 
 import { acaoSalvarFiltro } from "./acoes";
+import { NOME_DO_ESTADO, SeloDoEstado } from "./selo-do-estado";
+import { DetalheAgendamento } from "./detalhe-agendamento";
 import { NovoAgendamento } from "./novo-agendamento";
+import { FaixaDePendentes, PainelDePendentes } from "./pendentes-da-agenda";
 
 export type PedidoDeNovo = {
   servicoId: string | null;
@@ -27,22 +30,14 @@ export type PedidoDeNovo = {
   pessoa: { pessoa: PessoaDaBusca; escolhida: string } | null;
 };
 
-const NOME_DO_ESTADO: Record<EstadoDoAgendamento, string> = {
-  confirmado: "Confirmado",
-  concluido: "Concluído",
-  faltou: "Faltou",
-  cancelado: "Cancelado",
-  pendente_registro: "Pendente",
-};
-
 const CLASSE_DO_SELETOR =
   "alvo-toque h-11 w-full min-w-0 rounded-full border border-borda-padrao bg-fundo-superficie px-4 texto-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:w-64";
 
 /**
  * Agenda do dia e da semana (E67, RF56). No computador, uma coluna por serviço, como no Figma (190:25249);
- * abaixo de lg e na semana, uma lista só, por horário, com o nome do serviço (M 191:26309). Os cartões
- * ainda não abrem (o detalhe chega com a #83). Nos serviços em que a pessoa não marca, tudo é só
- * consulta (RN56, correção E10); nos outros, o “Livre” abre o Novo agendamento naquele horário.
+ * abaixo de lg e na semana, uma lista só, por horário, com o nome do serviço (M 191:26309). Nos serviços em
+ * que a pessoa marca, o cartão abre o detalhe (E68, `?agendamento=`) e o “Livre” abre o Novo agendamento;
+ * nos outros, tudo é só consulta (RN56, correção E10). A faixa de presença pendente fica no topo (244:37671).
  */
 export function AreaAgenda({
   hoje,
@@ -55,8 +50,12 @@ export function AreaAgenda({
   visiveis,
   dias,
   podeCadastrarPessoa,
+  podeExcecaoSuspensao,
   podeCriarServico,
   novo,
+  agendamentoInicial,
+  pendentes,
+  verPendentes,
 }: {
   hoje: string;
   dia: string;
@@ -68,15 +67,39 @@ export function AreaAgenda({
   visiveis: string[];
   dias: DiaDaAgenda[];
   podeCadastrarPessoa: boolean;
+  podeExcecaoSuspensao: boolean;
   /** Só o Administrador geral cria serviço: o vazio leva a Serviços só para quem pode. */
   podeCriarServico: boolean;
   novo: PedidoDeNovo | null;
+  /** O atendimento aberto pelo endereço (`?agendamento=`). */
+  agendamentoInicial: string | null;
+  /** Quantos atendimentos com presença pendente a pessoa resolve. */
+  pendentes: number;
+  verPendentes: boolean;
 }) {
   const router = useRouter();
   const [filtroAtual, setFiltroAtual] = React.useState(filtro);
   const [salvandoFiltro, setSalvandoFiltro] = React.useState(false);
   const porId = React.useMemo(() => new Map(servicos.map((s) => [s.id, s])), [servicos]);
   const servicosVisiveis = servicos.filter((s) => visiveis.includes(s.id));
+  const [abertoId, setAbertoId] = React.useState(agendamentoInicial);
+  const [listaPendentes, setListaPendentes] = React.useState(verPendentes);
+  const origemDoDetalhe = React.useRef<HTMLElement | null>(null);
+
+  // O detalhe muda só o endereço (sem recarregar a página): dá para copiar o link ou voltar a ele.
+  const trocarNoEndereco = (chave: string, valor: string | null) => {
+    const url = new URL(window.location.href);
+    if (valor) url.searchParams.set(chave, valor);
+    else url.searchParams.delete(chave);
+    window.history.replaceState(null, "", url);
+  };
+  const abrirDetalhe = (id: string, origem?: HTMLElement | null) => {
+    if (origem) origemDoDetalhe.current = origem;
+    setListaPendentes(false);
+    trocarNoEndereco("pendentes", null);
+    setAbertoId(id);
+    trocarNoEndereco("agendamento", id);
+  };
   const marcaveis = servicos.filter((s) => s.podeMarcar && !s.indisponivel);
 
   const endereco = (mudanca: { dia?: string; semana?: boolean; novo?: Partial<Record<"servico" | "inicio" | "dia" | "pessoa", string>> | null }) => {
@@ -206,6 +229,14 @@ export function AreaAgenda({
         </ul>
       </div>
 
+      <FaixaDePendentes
+        total={pendentes}
+        aoVer={() => {
+          setListaPendentes(true);
+          trocarNoEndereco("pendentes", "1");
+        }}
+      />
+
       {servicos.length === 0 ? (
         podeCriarServico ? (
           <Vazio frase="Nenhum serviço cadastrado ainda. Cadastre os serviços para começar a marcar atendimentos.">
@@ -233,18 +264,18 @@ export function AreaAgenda({
                     {diaPorExtenso(d.dia)}
                     {d.dia === hoje ? " · hoje" : ""}
                   </h3>
-                  <ListaDoDia itens={d.itens} porId={porId} endereco={endereco} dia={d.dia} vazio="Sem atendimento neste dia." />
+                  <ListaDoDia itens={d.itens} porId={porId} endereco={endereco} dia={d.dia} vazio="Sem atendimento neste dia." aoAbrir={abrirDetalhe} />
                 </section>
               ))}
             </div>
           ) : (
             <>
               <div className="lg:hidden">
-                <ListaDoDia itens={dias[0]!.itens} porId={porId} endereco={endereco} dia={dia} vazio="Sem atendimento neste dia nos serviços escolhidos." />
+                <ListaDoDia itens={dias[0]!.itens} porId={porId} endereco={endereco} dia={dia} vazio="Sem atendimento neste dia nos serviços escolhidos." aoAbrir={abrirDetalhe} />
               </div>
               <div className="hidden gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
                 {servicosVisiveis.map((s) => (
-                  <ColunaDoServico key={s.id} servico={s} itens={dias[0]!.itens.filter((i) => i.servicoId === s.id)} endereco={endereco} dia={dia} />
+                  <ColunaDoServico key={s.id} servico={s} itens={dias[0]!.itens.filter((i) => i.servicoId === s.id)} endereco={endereco} dia={dia} aoAbrir={abrirDetalhe} />
                 ))}
               </div>
             </>
@@ -259,11 +290,36 @@ export function AreaAgenda({
           hoje={hoje}
           ultimoDia={ultimoDia}
           podeCadastrarPessoa={podeCadastrarPessoa}
+          podeExcecaoSuspensao={podeExcecaoSuspensao}
           aoFechar={() => router.replace(endereco({ novo: null }), { scroll: false })}
           aoMarcar={(quando) => {
             router.replace(endereco({ novo: null, dia: quando }), { scroll: false });
             router.refresh();
           }}
+        />
+      ) : null}
+      {abertoId ? (
+        <DetalheAgendamento
+          key={abertoId}
+          id={abertoId}
+          hoje={hoje}
+          ultimoDia={ultimoDia}
+          origem={origemDoDetalhe}
+          aoFechar={() => {
+            setAbertoId(null);
+            trocarNoEndereco("agendamento", null);
+          }}
+          aoMudou={() => router.refresh()}
+          aoAbrir={(id) => abrirDetalhe(id)}
+        />
+      ) : null}
+      {listaPendentes ? (
+        <PainelDePendentes
+          aoFechar={() => {
+            setListaPendentes(false);
+            trocarNoEndereco("pendentes", null);
+          }}
+          aoAbrir={(id) => abrirDetalhe(id)}
         />
       ) : null}
       {dia > ultimoDia ? (
@@ -302,46 +358,76 @@ function Vazio({ frase, children }: { frase: string; children?: React.ReactNode 
   );
 }
 
-function SeloDoEstado({ estado }: { estado: EstadoDoAgendamento }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 texto-pequeno font-semibold whitespace-nowrap",
-        estado === "confirmado" && "bg-status-sucesso-fundo text-status-sucesso-texto",
-        estado === "concluido" && "bg-status-neutro-fundo text-status-neutro-texto",
-        (estado === "faltou" || estado === "pendente_registro") && "bg-status-aviso-fundo text-status-aviso-texto",
-      )}
-    >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {NOME_DO_ESTADO[estado]}
-    </span>
-  );
-}
-
-/** Um agendamento: hora, pessoa, estado, origem e a exceção. Não abre nada até a #83. */
-function CartaoDoAgendamento({ item, servico }: { item: Extract<ItemDaAgenda, { tipo: "agendamento" }>; servico?: ServicoDaAgenda }) {
-  return (
-    <li
-      data-testid="agendamento"
-      className={cn(
-        "flex items-start gap-3 rounded-[14px] border border-borda-padrao p-3",
-        item.estado === "faltou" ? "bg-status-aviso-fundo" : "bg-fundo-superficie",
-      )}
-    >
+/**
+ * Um agendamento: hora, pessoa, estado, origem e a exceção. Nos serviços em que a pessoa marca, o cartão é um
+ * botão que abre o detalhe (E68); nos outros, só consulta (E10).
+ */
+function CartaoDoAgendamento({
+  item,
+  servico,
+  mostrarServico = false,
+  aoAbrir,
+}: {
+  item: Extract<ItemDaAgenda, { tipo: "agendamento" }>;
+  servico?: ServicoDaAgenda;
+  mostrarServico?: boolean;
+  aoAbrir: AoAbrir;
+}) {
+  const classe = cn("flex w-full items-start gap-3 rounded-[14px] border border-borda-padrao p-3 text-left", item.estado === "faltou" ? "bg-status-aviso-fundo" : "bg-fundo-superficie");
+  const conteudo = (
+    <>
       <span className="w-14 shrink-0 pt-0.5 texto-titulo-card-pequeno text-destaque-azul tabular-nums">{horaDaGrade(item.inicio)}</span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         {/* O selo desce para baixo do nome quando a coluna é estreita, em vez de espremer o nome. */}
-        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-          <p className="min-w-[10rem] flex-1 break-words texto-corpo-destaque text-texto-primario">{item.pessoa}</p>
+        <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+          <span className="min-w-[10rem] flex-1 break-words texto-corpo-destaque text-texto-primario">{item.pessoa}</span>
           <SeloDoEstado estado={item.estado} />
-        </div>
-        <p className="texto-pequeno text-texto-secundario">
-          {[servico?.nome, item.titular ? `dependente de ${item.titular}` : null, item.origem ? NOME_DA_ORIGEM[item.origem] : null].filter(Boolean).join(" · ")}
-        </p>
+        </span>
+        <span className="texto-pequeno text-texto-secundario">
+          {[mostrarServico ? servico?.nome : null, item.titular ? `dependente de ${item.titular}` : null, item.origem ? NOME_DA_ORIGEM[item.origem] : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
         {item.excecao ? (
           <span className="w-fit rounded-full bg-destaque-azul-suave px-2.5 py-0.5 texto-pequeno font-semibold text-destaque-azul">Exceção ao limite</span>
         ) : null}
-      </div>
+      </span>
+    </>
+  );
+  if (!servico?.podeMarcar) {
+    return (
+      <li data-testid="agendamento" className={classe}>
+        {conteudo}
+      </li>
+    );
+  }
+  return (
+    <li data-testid="agendamento">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`${item.pessoa} · ${servico.nome} · ${horaFalada(item.inicio)} · ${NOME_DO_ESTADO[item.estado]}`}
+        onClick={(e) => aoAbrir(item.id, e.currentTarget)}
+        className={cn(classe, "alvo-toque cursor-pointer outline-none hover:border-destaque-azul focus-visible:ring-[3px] focus-visible:ring-ring")}
+      >
+        {conteudo}
+      </button>
+    </li>
+  );
+}
+
+/** Os horários do dia cobertos por um bloqueio, com o motivo (RN35, E68). Só informa: a aba Bloqueios remove. */
+function CartaoBloqueado({ item, servico }: { item: Extract<ItemDaAgenda, { tipo: "bloqueado" }>; servico?: ServicoDaAgenda }) {
+  return (
+    <li data-testid="bloqueado" className="flex items-start gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie-alt p-3">
+      <span className="w-14 shrink-0 pt-0.5 texto-titulo-card-pequeno text-texto-secundario tabular-nums">{horaDaGrade(item.inicio)}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-1.5 texto-corpo-destaque text-texto-primario">
+          <Ban aria-hidden className="size-4 shrink-0 text-texto-secundario" />
+          Bloqueado até {horaDaGrade(item.fim)}
+        </span>
+        <span className="break-words texto-pequeno text-texto-secundario">{[servico?.nome, item.motivo].filter(Boolean).join(" · ")}</span>
+      </span>
     </li>
   );
 }
@@ -384,13 +470,31 @@ function CartaoLivre({ item, servico, endereco, dia, comServico }: { item: Extra
 }
 
 /** A lista de um dia, por horário, com o nome do serviço (celular, tablet em pé e a semana). */
-function ListaDoDia({ itens, porId, endereco, dia, vazio }: { itens: ItemDaAgenda[]; porId: Map<string, ServicoDaAgenda>; endereco: Endereco; dia: string; vazio: string }) {
+type AoAbrir = (id: string, origem?: HTMLElement | null) => void;
+
+function ListaDoDia({
+  itens,
+  porId,
+  endereco,
+  dia,
+  vazio,
+  aoAbrir,
+}: {
+  itens: ItemDaAgenda[];
+  porId: Map<string, ServicoDaAgenda>;
+  endereco: Endereco;
+  dia: string;
+  vazio: string;
+  aoAbrir: AoAbrir;
+}) {
   if (itens.length === 0) return <p className="rounded-[14px] bg-fundo-superficie-alt p-4 texto-pequeno text-texto-secundario">{vazio}</p>;
   return (
     <ul aria-label={`Horários de ${diaCurto(dia)}`} className="flex flex-col gap-2">
       {itens.map((item) =>
         item.tipo === "agendamento" ? (
-          <CartaoDoAgendamento key={item.id} item={item} servico={porId.get(item.servicoId)} />
+          <CartaoDoAgendamento key={item.id} item={item} servico={porId.get(item.servicoId)} mostrarServico aoAbrir={aoAbrir} />
+        ) : item.tipo === "bloqueado" ? (
+          <CartaoBloqueado key={`b-${item.servicoId}-${item.inicio}`} item={item} servico={porId.get(item.servicoId)} />
         ) : (
           <CartaoLivre key={`${item.servicoId}-${item.inicio}`} item={item} servico={porId.get(item.servicoId)} endereco={endereco} dia={dia} comServico />
         ),
@@ -400,7 +504,7 @@ function ListaDoDia({ itens, porId, endereco, dia, vazio }: { itens: ItemDaAgend
 }
 
 /** Uma coluna por serviço no computador (Figma 190:25249). */
-function ColunaDoServico({ servico, itens, endereco, dia }: { servico: ServicoDaAgenda; itens: ItemDaAgenda[]; endereco: Endereco; dia: string }) {
+function ColunaDoServico({ servico, itens, endereco, dia, aoAbrir }: { servico: ServicoDaAgenda; itens: ItemDaAgenda[]; endereco: Endereco; dia: string; aoAbrir: AoAbrir }) {
   const idTitulo = `coluna-${servico.id}`;
   return (
     <section
@@ -434,7 +538,9 @@ function ColunaDoServico({ servico, itens, endereco, dia }: { servico: ServicoDa
         <ul aria-label={`Horários de ${servico.nome}`} className="flex flex-col gap-2">
           {itens.map((item) =>
             item.tipo === "agendamento" ? (
-              <CartaoDoAgendamento key={item.id} item={item} />
+              <CartaoDoAgendamento key={item.id} item={item} servico={servico} aoAbrir={aoAbrir} />
+            ) : item.tipo === "bloqueado" ? (
+              <CartaoBloqueado key={`b-${item.inicio}`} item={item} />
             ) : (
               <CartaoLivre key={item.inicio} item={item} servico={servico} endereco={endereco} dia={dia} comServico={false} />
             ),

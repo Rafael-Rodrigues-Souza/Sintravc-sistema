@@ -22,6 +22,18 @@ const MAXIMO_DA_LISTA = 20;
 
 const agendarPara = (id: string) => `/painel/agenda?novo=1&pessoa=${id}`;
 
+/** O nome abre o cadastro da pessoa, com as abas Dados e Atendimentos (E68). */
+function NomeDaPessoa({ id, nome, destaque = false }: { id: string; nome: string; destaque?: boolean }) {
+  return (
+    <Link
+      href={`/painel/agenda/pessoas/${id}`}
+      className={`alvo-toque break-words ${destaque ? "texto-corpo-destaque" : "texto-corpo"} text-texto-primario underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring`}
+    >
+      {nome}
+    </Link>
+  );
+}
+
 /**
  * A lista de pessoas atendidas (E67). A busca fica no endereço (`?busca=`), então voltar e recarregar
  * mantêm o resultado. Cada titular aparece com os dependentes logo abaixo. Computador: tabela; celular e
@@ -188,7 +200,7 @@ export function AreaPessoas({
                 <tbody key={p.id} data-testid="linha-pessoa" className="border-t border-borda-padrao">
                   <tr>
                     <th scope="row" className="px-6 py-4 text-left align-top">
-                      <span className="break-words texto-corpo-destaque text-texto-primario">{p.nome}</span>
+                      <NomeDaPessoa id={p.id} nome={p.nome} destaque />
                       <span className="block texto-pequeno font-normal text-texto-secundario">Titular</span>
                     </th>
                     <td className="px-3 py-4 align-top texto-pequeno text-texto-primario tabular-nums whitespace-nowrap">{celularEmTexto(p.celular)}</td>
@@ -201,7 +213,7 @@ export function AreaPessoas({
                   {p.dependentes.map((d) => (
                     <tr key={d.id} data-testid="linha-dependente" className="bg-fundo-superficie-alt/50">
                       <th scope="row" className="py-3 pr-3 pl-12 text-left align-top font-normal">
-                        <span className="break-words texto-corpo text-texto-primario">{d.nome}</span>
+                        <NomeDaPessoa id={d.id} nome={d.nome} />
                         <span className="block texto-pequeno text-texto-secundario">
                           {d.parentesco}
                           <span className="sr-only"> de {p.nome}</span>
@@ -227,7 +239,7 @@ export function AreaPessoas({
             {pessoas.map((p) => (
               <li key={p.id} data-testid="cartao-pessoa" className="flex flex-col gap-3 rounded-[20px] border border-borda-padrao bg-fundo-superficie p-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <p className="break-words texto-corpo-destaque text-texto-primario">{p.nome}</p>
+                  <p className="break-words"><NomeDaPessoa id={p.id} nome={p.nome} destaque /></p>
                   <p className="texto-pequeno break-words text-texto-secundario">{resumoDaPessoa(p)}</p>
                 </div>
                 <BotoesDoTitular pessoa={p} acoes={acoes} />
@@ -236,7 +248,7 @@ export function AreaPessoas({
                     {p.dependentes.map((d) => (
                       <li key={d.id} data-testid="cartao-dependente" className="flex flex-col gap-2 rounded-[14px] bg-fundo-superficie-alt p-3">
                         <div className="flex min-w-0 flex-col gap-0.5">
-                          <p className="break-words texto-corpo text-texto-primario">{d.nome}</p>
+                          <p className="break-words"><NomeDaPessoa id={d.id} nome={d.nome} /></p>
                           <p className="texto-pequeno text-texto-secundario">
                             {d.parentesco}
                             {d.celular ? ` · ${celularEmTexto(d.celular)}` : ""}

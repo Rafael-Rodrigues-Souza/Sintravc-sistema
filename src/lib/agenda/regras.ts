@@ -8,6 +8,18 @@ import { bahiaEmCampos, bahiaParaUtc, somarDias } from "@/lib/datas";
 export type FaixaDoDia = { diaSemana: number; inicio: string; fim: string };
 export type Horario = { inicio: Date; fim: Date };
 
+/** O resultado da presença: a ação é “Atendido · Faltou” e o estado, Concluído ou Faltou (E18, E68). */
+export const RESULTADOS_DA_PRESENCA = ["concluido", "faltou"] as const;
+export type ResultadoDaPresenca = (typeof RESULTADOS_DA_PRESENCA)[number];
+
+/** Como a tela e o histórico chamam cada resultado. */
+export const NOME_DO_RESULTADO: Record<ResultadoDaPresenca, string> = { concluido: "Atendido", faltou: "Faltou" };
+
+export const ehResultadoDaPresenca = (estado: string): estado is ResultadoDaPresenca => (RESULTADOS_DA_PRESENCA as readonly string[]).includes(estado);
+
+/** O outro resultado, para Corrigir presença. */
+export const outroResultado = (resultado: ResultadoDaPresenca): ResultadoDaPresenca => (resultado === "concluido" ? "faltou" : "concluido");
+
 /** Estados que contam no limite mensal (RN26, E67): o cancelado não conta. */
 export const ESTADOS_DO_LIMITE = ["confirmado", "pendente_registro", "concluido", "faltou"] as const;
 
@@ -81,6 +93,23 @@ export function horariosDoDia({
 }): Horario[] {
   if (!diaAceitaAgendamento(dia, agora, antecedenciaDias)) return [];
   return gradeDoDia({ faixas, duracaoMin, dia }).filter((h) => h.inicio.getTime() > agora.getTime());
+}
+
+/** Um bloqueio de horário como as regras precisam (E68): dias da Bahia e, fora do dia inteiro, a faixa de horas. */
+export type PeriodoBloqueado = { de: string; ate: string; diaInteiro: boolean; faixaInicio: string | null; faixaFim: string | null };
+
+/**
+ * Se o bloqueio cobre o horário (RN35, E68): o dia do horário, na Bahia, está entre `de` e `ate`, e no bloqueio
+ * por faixa o horário encosta na faixa (começa antes do fim da faixa e termina depois do início).
+ */
+export function bloqueioCobre(bloqueio: PeriodoBloqueado, horario: Horario): boolean {
+  const { data, hora } = bahiaEmCampos(horario.inicio);
+  if (data < bloqueio.de || data > bloqueio.ate) return false;
+  if (bloqueio.diaInteiro) return true;
+  if (!bloqueio.faixaInicio || !bloqueio.faixaFim) return false;
+  const inicio = minutosDe(hora);
+  const fim = inicio + Math.round((horario.fim.getTime() - horario.inicio.getTime()) / 60_000);
+  return inicio < minutosDe(bloqueio.faixaFim) && fim > minutosDe(bloqueio.faixaInicio);
 }
 
 /** O mês do calendário da Bahia de um atendimento, em UTC: [00h00 do dia 1, 00h00 do dia 1 seguinte) (RN26). */

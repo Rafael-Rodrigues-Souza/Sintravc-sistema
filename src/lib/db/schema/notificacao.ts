@@ -1,4 +1,5 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
@@ -19,8 +20,13 @@ export const notificacaoEquipe = pgTable(
     texto: text().notNull(),
     /** Endereço no painel para resolver (ex.: o editor da notícia). */
     link: text(),
+    /**
+     * Quando preenchida, impede a mesma notificação duas vezes (ex.: “agenda.pendente:<dia>:<serviço>:<pessoa>”,
+     * E68): quem grava usa ON CONFLICT DO NOTHING.
+     */
+    chave: text(),
     lidaEm: dataHora(),
     ...datas,
   },
-  (tabela) => [index().on(tabela.pessoaId, tabela.lidaEm)],
+  (tabela) => [index().on(tabela.pessoaId, tabela.lidaEm), uniqueIndex("notificacao_equipe_chave").on(tabela.chave).where(sql`${tabela.chave} IS NOT NULL`)],
 );

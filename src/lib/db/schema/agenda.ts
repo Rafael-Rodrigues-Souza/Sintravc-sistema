@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { type AnyPgColumn, boolean, check, index, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, check, date, index, pgEnum, pgTable, primaryKey, text, time, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
@@ -51,12 +51,62 @@ export const pessoaAtendida = pgTable(
 
 export const estadoAgendamento = pgEnum("estado_agendamento", ["confirmado", "concluido", "faltou", "cancelado", "pendente_registro"]);
 export const origemAgendamento = pgEnum("origem_agendamento", ["site", "balcao", "telefone"]);
+/** Quem cancelou (E68): a equipe, um bloqueio de horário, o sistema ou, na Fase 2, o associado. */
+export const canceladoPorTipo = pgEnum("cancelado_por_tipo", ["equipe", "bloqueio", "sistema", "associado"]);
+
+/**
+ * Bloqueio de horário (RN35, E68): período em dias da Bahia, dia inteiro ou uma faixa de horas, em um ou mais
+ * serviços. Ao bloquear, os confirmados que ainda não começaram são cancelados na mesma transação.
+ * “Remover” só o que ainda não terminou (`removido_em`); os cancelados não voltam.
+ */
+export const bloqueio = pgTable(
+  "bloqueio",
+  {
+    id: idUuid(),
+    de: date({ mode: "string" }).notNull(),
+    ate: date({ mode: "string" }).notNull(),
+    diaInteiro: boolean().notNull(),
+    faixaInicio: time(),
+    faixaFim: time(),
+    motivo: text().notNull(),
+    criadoPor: uuid()
+      .notNull()
+      .references(() => pessoaEquipe.id),
+    removidoEm: dataHora(),
+    removidoPor: uuid().references(() => pessoaEquipe.id),
+    ...datas,
+  },
+  (t) => [
+    index().on(t.de, t.ate),
+    check("bloqueio_ate_depois_de_de", sql`${t.ate} >= ${t.de}`),
+    check(
+      "bloqueio_faixa",
+      sql`(${t.diaInteiro} AND ${t.faixaInicio} IS NULL AND ${t.faixaFim} IS NULL) OR (NOT ${t.diaInteiro} AND ${t.faixaInicio} IS NOT NULL AND ${t.faixaFim} IS NOT NULL AND ${t.faixaFim} > ${t.faixaInicio})`,
+    ),
+    check("bloqueio_motivo_ate_500", sql`char_length(btrim(${t.motivo})) BETWEEN 1 AND 500`),
+    check("bloqueio_removido_junto", sql`(${t.removidoEm} IS NULL) = (${t.removidoPor} IS NULL)`),
+  ],
+);
+
+export const bloqueioServico = pgTable(
+  "bloqueio_servico",
+  {
+    bloqueioId: uuid()
+      .notNull()
+      .references(() => bloqueio.id, { onDelete: "cascade" }),
+    servicoId: uuid()
+      .notNull()
+      .references(() => servico.id, { onDelete: "restrict" }),
+  },
+  (t) => [primaryKey({ columns: [t.bloqueioId, t.servicoId] }), index().on(t.servicoId)],
+);
 
 /**
  * Agendamento (spec §2.4, E67). Na Fase 1, só a equipe marca (balcão ou telefone) para uma pessoa atendida.
  * Capacidade, 1 ativo por serviço e limite mensal são conferidos na mesma transação, com lock por
  * (pessoa atendida, serviço) e depois por (serviço, início) (RNF05, `agendar()`).
- * Os campos de cancelamento e presença chegam com a #83.
+ * Cancelamento, presença e bloqueio (E68): `cancelado_por_tipo` e o motivo andam juntos com o estado cancelado;
+ * `mensagem_pessoa` é a mensagem pronta que a recepção manda por telefone ou WhatsApp.
  */
 export const agendamento = pgTable(
   "agendamento",
@@ -75,10 +125,19 @@ export const agendamento = pgTable(
     criadoPor: uuid().references(() => pessoaEquipe.id),
     excecaoLimite: boolean().notNull().default(false),
     motivoExcecao: text(),
+    canceladoPorTipo: canceladoPorTipo(),
+    canceladoPor: uuid().references(() => pessoaEquipe.id),
+    canceladoEm: dataHora(),
+    motivoCancelamento: text(),
+    mensagemPessoa: text(),
+    presencaPor: uuid().references(() => pessoaEquipe.id),
+    presencaEm: dataHora(),
+    bloqueioId: uuid().references(() => bloqueio.id, { onDelete: "set null" }),
     ...datas,
   },
   (t) => [
     index().on(t.servicoId, t.inicio),
+    index().on(t.estado, t.fim),
     index().on(t.pessoaAtendidaId, t.servicoId, t.estado),
     index().on(t.inicio),
     check("agendamento_fim_depois_do_inicio", sql`${t.fim} > ${t.inicio}`),
@@ -86,5 +145,53 @@ export const agendamento = pgTable(
       "agendamento_excecao_com_motivo",
       sql`(${t.excecaoLimite} AND char_length(btrim(coalesce(${t.motivoExcecao}, ''))) BETWEEN 1 AND 500) OR (NOT ${t.excecaoLimite} AND ${t.motivoExcecao} IS NULL)`,
     ),
+    check(
+      "agendamento_cancelado_com_tipo_e_motivo",
+      sql`(${t.estado} = 'cancelado') = (${t.canceladoPorTipo} IS NOT NULL AND ${t.canceladoEm} IS NOT NULL AND char_length(btrim(coalesce(${t.motivoCancelamento}, ''))) BETWEEN 1 AND 500)`,
+    ),
+    check("agendamento_mensagem_ate_1000", sql`${t.mensagemPessoa} IS NULL OR char_length(${t.mensagemPessoa}) <= 1000`),
+    check("agendamento_presenca_junta", sql`(${t.presencaEm} IS NULL) = (${t.presencaPor} IS NULL)`),
   ],
+);
+
+/** Cada remarcação de um agendamento (RN26, RN28, E68): de qual horário para qual, por quem e o motivo. */
+export const remarcacao = pgTable(
+  "remarcacao",
+  {
+    id: idUuid(),
+    agendamentoId: uuid()
+      .notNull()
+      .references(() => agendamento.id, { onDelete: "cascade" }),
+    inicioAnterior: dataHora().notNull(),
+    inicioNovo: dataHora().notNull(),
+    porTipo: canceladoPorTipo().notNull(),
+    porId: uuid().references(() => pessoaEquipe.id),
+    motivo: text().notNull(),
+    criadoEm: dataHora().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.agendamentoId), check("remarcacao_motivo_ate_500", sql`char_length(btrim(${t.motivo})) BETWEEN 1 AND 500`)],
+);
+
+/**
+ * Suspensão por faltas (RN31, E29, E68), por pessoa atendida. Vale enquanto `fim` não passou e não foi
+ * encerrada antes (`encerrada_em`, ao corrigir a falta e as faltas do mês ficarem abaixo do limite).
+ */
+export const suspensao = pgTable(
+  "suspensao",
+  {
+    id: idUuid(),
+    pessoaAtendidaId: uuid()
+      .notNull()
+      .references(() => pessoaAtendida.id, { onDelete: "cascade" }),
+    inicio: dataHora().notNull(),
+    fim: dataHora().notNull(),
+    faltaAgendamentoId: uuid()
+      .notNull()
+      .references(() => agendamento.id, { onDelete: "cascade" }),
+    encerradaEm: dataHora(),
+    encerradaPor: uuid().references(() => pessoaEquipe.id),
+    motivoEncerramento: text(),
+    criadoEm: dataHora().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.pessoaAtendidaId, t.fim), check("suspensao_fim_depois_do_inicio", sql`${t.fim} > ${t.inicio}`)],
 );

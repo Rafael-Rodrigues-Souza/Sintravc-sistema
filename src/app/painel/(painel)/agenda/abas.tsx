@@ -8,19 +8,21 @@ import { cn } from "@/lib/utils";
 const ABAS = [
   { href: "/painel/agenda", rotulo: "Agenda" },
   { href: "/painel/agenda/pessoas", rotulo: "Pessoas atendidas" },
+  { href: "/painel/agenda/bloqueios", rotulo: "Bloqueios" },
 ] as const;
 
 /**
  * As abas da área Agendamentos (E67; Figma 190:25249, com as abas da Fase 1): uma linha que rola de lado
- * no celular, se precisar (E50). O sublinhado amarelo marca a aba atual, como no Figma.
+ * no celular, se precisar (E50). O sublinhado amarelo marca a aba atual, como no Figma. A aba Bloqueios (E68)
+ * só aparece para quem bloqueia em algum serviço; o cadastro de uma pessoa fica na aba Pessoas atendidas.
  */
-export function AbasDaAgenda() {
+export function AbasDaAgenda({ verBloqueios }: { verBloqueios: boolean }) {
   const caminho = usePathname();
   return (
     <nav aria-label="Seções de Agendamentos" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
       <ul className="flex min-w-max gap-6 border-b border-borda-padrao">
-        {ABAS.map((aba) => {
-          const atual = caminho === aba.href;
+        {ABAS.filter((aba) => verBloqueios || aba.href !== "/painel/agenda/bloqueios").map((aba) => {
+          const atual = aba.href === "/painel/agenda" ? caminho === aba.href : caminho.startsWith(aba.href);
           return (
             <li key={aba.href}>
               <Link
