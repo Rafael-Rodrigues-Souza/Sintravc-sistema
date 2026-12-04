@@ -20,8 +20,8 @@ Stack: `stack.md`, sem mudanças. Hospedagem detalhada no E26.
 
 | Fase | Entra | Não entra |
 |---|---|---|
-| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis (E66);</li><li>Agenda virtual da equipe: pessoas atendidas (cadastro local, sem CPF), agenda do dia e da semana e novo agendamento pelo balcão ou telefone (E67); detalhe com histórico, presença, Pendente de registro, cancelar, remarcar, bloqueios e suspensão por faltas (E68);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
-| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: bloqueios, relatórios, mobile (os serviços entram na Fase 1, E66, e a agenda e o balcão da equipe, E67); ligar as pessoas atendidas ao Associado da API (E67).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
+| **1** | <ul><li>Site público completo, sem “Entrar” no cabeçalho (E01).</li><li>Painel:<ul><li>acesso da equipe: convite, duas etapas, recuperação;</li><li>Visão geral;</li><li>Conteúdos (notícias, editais, acordos);</li><li>Comunicados;</li><li>Rádio Chofer;</li><li>Página inicial;</li><li>Benefícios;</li><li>Serviços do sindicato: cadastro, horários e responsáveis (E66);</li><li>Agenda virtual da equipe: pessoas atendidas (cadastro local, sem CPF), agenda do dia e da semana e novo agendamento pelo balcão ou telefone (E67); detalhe com histórico, presença, Pendente de registro, cancelar, remarcar, bloqueios e suspensão por faltas (E68); relatórios de atendimento com exportação em PDF ou planilha, na aba Relatórios de Agendamentos (E69);</li><li>Mídia;</li><li>Atividade;</li><li>Equipe e perfis;</li><li>Configurações.</li></ul></li><li>Perfis ADM, ADM Comunicação, COM, ATD e ADM Atendimento (E65, E66).</li><li>Tarefas automáticas de conteúdo.</li><li>Backup e deploy.</li></ul> | <ul><li>Qualquer chamada à API do sindicato.</li><li>Associado logado.</li></ul> |
+| **2** | <ul><li>Entrar do associado: login, primeiro acesso, recuperar senha (E01).</li><li>Integração com a API (M17).</li><li>Área do associado: Início, Agendamentos, Notificações, Meus dados.</li><li>Cabeçalho conectado (sino, menu da conta, atalho Agendar).</li><li>Agendamentos no painel: versão mobile completa (os serviços entram na Fase 1, E66; a agenda e o balcão da equipe, E67; presença, bloqueios e faltas, E68; os relatórios, E69); ligar as pessoas atendidas ao Associado da API (E67).</li><li>Tarefas automáticas de agendamento.</li></ul> | — |
 | **Fora desta versão** | <ul><li>Edição da Diretoria pelo painel (C15).</li><li>Migração de conteúdo do site atual (B1).</li><li>Carteirinha digital (RN40).</li><li>E-mail de avisos para associados (E19).</li><li>Mais de um perfil por pessoa (E09).</li><li>Formulário de filiação (RN03).</li></ul> | — |
 
 ---
@@ -171,7 +171,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
   - o limite nunca é ultrapassado pelo site (RN33, R14).
 - **Bloqueio:** cancela e avisa quem já tinha horário (RN35).
 - **Capacidade:** atendimentos por horário (RN36).
-- **Relatórios:** realizado = presença registrada. A exportação em PDF ou Excel não fica no servidor e vai para a Atividade (RN38, E25).
+- **Relatórios:** realizado = presença registrada (Concluído), contado pelo dia do atendimento na Bahia; o remarcado conta uma vez, no horário final. Ficam na aba Relatórios de Agendamentos, por Dia, Mês, Ano ou Personalizado (até 366 dias) e por serviço. A exportação em PDF ou planilha (.xlsx) é gerada na hora, não fica no servidor e vai para a Atividade na mesma transação (RN38, E25, E69).
 
 ### 3.4 Notificações e e-mail
 - O e-mail é só transacional (RN59).
@@ -224,7 +224,7 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Agenda: abrir detalhe (com histórico), presença e corrigir presença, cancelar, remarcar, balcão, exceção ao limite (E68) | ✔ | — | ✔ todos os serviços | — | ◐ só os seus | — | — |
 | Agenda: marcar para pessoa suspensa (exceção à suspensão, com motivo, E68) | ✔ | — | ✔ todos os serviços | — | — | — | — |
 | Histórico do associado no detalhe | ✔ tudo | — | ✔ tudo | — | ◐ só os seus serviços | — | — |
-| Relatórios e exportação | ✔ todos | — | ✔ todos | — | ◐ só os seus | — | — |
+| Relatórios e exportação (aba de Agendamentos, E69) | ✔ todos | — | ✔ todos | — | ◐ só os seus | — | — |
 | Área do associado: os próprios dados, agendamentos (para si e dependentes), notificações | — | — | — | — | — | ✔ | — |
 | Filiar-se (WhatsApp) | — | — | — | — | — | — | ✔ |
 
@@ -283,8 +283,8 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - Agenda do dia (ATD, todos os serviços, outro responsável, ADM, pendente);
   - detalhe, cancelar, remarcar, balcão e exceção;
   - bloquear horário (os Serviços e horários entram na Fase 1, E66);
-  - Relatórios (ADM, ATD) e exportar;
-  - mobile: agenda e relatórios.
+  - Relatórios (ADM, ATD) e exportar, com o mobile (entram na Fase 1, E69);
+  - mobile: agenda.
 - **E-mails do associado** (N12, N15).
 
 **Estados não desenhados** seguem o padrão do E23:

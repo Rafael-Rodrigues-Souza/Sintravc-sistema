@@ -1237,6 +1237,8 @@ Como Atendimento, quero ajustar horários e bloquear datas dos meus serviços, p
 
 Como Atendimento / Administrador geral, quero gerar e exportar relatórios de atendimento, para prestar contas à diretoria. · Requisitos: RF65, RF66
 
+> Fase 1 (E69). Na Fase 1, “associados únicos” é “Pessoas atendidas” (o cadastro local inclui dependentes) e “realizado” é o Concluído, contado pelo dia do atendimento. O aviso de LGPD aparece no Exportar quando uma lista com nomes está marcada, com texto provisório até o advogado aprovar (D13). O servidor nega ao Atendimento os números e a exportação dos serviços de outros (403).
+
 **CA-US38.1 · Relatório do mês**
 
 **Dado que** escolho Mês = Outubro/2026
