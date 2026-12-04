@@ -9,6 +9,7 @@ import {
   lerPeriodo,
   parametrosDoPeriodo,
   periodoVizinho,
+  referenciaDoPeriodo,
   rotuloDoPeriodo,
   trechoPorExtenso,
 } from "./periodo";
@@ -16,6 +17,15 @@ import {
 const HOJE = "2026-12-04";
 
 describe("lerPeriodo (E69)", () => {
+  it("ano antes de 2000 vira o padrão do tipo em todos os tipos (E69: o ano aceito começa em 2000)", () => {
+    const mesDeHoje = { tipo: "mes", de: "2026-12-01", ate: "2026-12-31" };
+    expect(lerPeriodo({ periodo: "dia", ref: "1990-05-03" }, "2026-12-04")).toEqual({ tipo: "dia", de: "2026-12-04", ate: "2026-12-04" });
+    expect(lerPeriodo({ periodo: "mes", ref: "1990-05" }, "2026-12-04")).toEqual(mesDeHoje);
+    expect(lerPeriodo({ periodo: "ano", ref: "1999" }, "2026-12-04")).toEqual({ tipo: "ano", de: "2026-01-01", ate: "2026-12-31" });
+    expect(lerPeriodo({ periodo: "personalizado", de: "1999-12-20", ate: "2000-01-10" }, "2026-12-04")).toEqual(mesDeHoje);
+    expect(lerPeriodo({ periodo: "dia", ref: "2000-01-01" }, "2026-12-04")).toEqual({ tipo: "dia", de: "2000-01-01", ate: "2000-01-01" });
+  });
+
   it("sem nada, o mês de hoje", () => {
     expect(lerPeriodo({}, HOJE)).toEqual({ tipo: "mes", de: "2026-12-01", ate: "2026-12-31" });
   });
@@ -38,6 +48,13 @@ describe("lerPeriodo (E69)", () => {
     expect(lerPeriodo({ periodo: "semana" }, HOJE).tipo).toBe("mes");
     expect(lerPeriodo({ periodo: "personalizado", de: "2026-10-15", ate: "2026-10-01" }, HOJE)).toMatchObject({ de: "2026-10-01", ate: "2026-10-15" });
     expect(lerPeriodo({ periodo: "personalizado", de: "2024-01-01", ate: "2026-12-31" }, HOJE)).toMatchObject({ de: "2024-01-01", ate: "2024-12-31" });
+  });
+
+  it("referenciaDoPeriodo: o período no nome do arquivo", () => {
+    expect(referenciaDoPeriodo({ tipo: "dia", de: "2026-11-05", ate: "2026-11-05" })).toBe("2026-11-05");
+    expect(referenciaDoPeriodo({ tipo: "mes", de: "2026-11-01", ate: "2026-11-30" })).toBe("2026-11");
+    expect(referenciaDoPeriodo({ tipo: "ano", de: "2026-01-01", ate: "2026-12-31" })).toBe("2026");
+    expect(referenciaDoPeriodo({ tipo: "personalizado", de: "2026-11-01", ate: "2026-11-20" })).toBe("2026-11-01-a-2026-11-20");
   });
 
   it("parametrosDoPeriodo é o contrário de lerPeriodo", () => {

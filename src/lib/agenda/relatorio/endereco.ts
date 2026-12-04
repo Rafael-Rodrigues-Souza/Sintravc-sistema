@@ -1,5 +1,7 @@
 import { LISTAS, type EscolhaDeServico, type ListaDoRelatorio } from "./tipos";
-import { lerPeriodo, parametrosDoPeriodo, type Periodo } from "./periodo";
+import { type Periodo } from "@/lib/periodo";
+
+import { lerPeriodo, parametrosDoPeriodo } from "./periodo";
 
 /**
  * O endereço da aba Relatórios (E69): `/painel/agenda/relatorios?periodo=…&servico=…&lista=…&pagina=…`.

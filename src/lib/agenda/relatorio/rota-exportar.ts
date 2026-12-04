@@ -18,7 +18,7 @@ const corpoDoPedido = z.object({
   secoes: z.array(z.enum(SECOES)).min(1).max(SECOES.length),
 });
 
-const texto = (status: number, mensagem: string) =>
+const respostaEmTexto = (status: number, mensagem: string) =>
   new Response(mensagem, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store" } });
 
 /**
@@ -28,10 +28,10 @@ const texto = (status: number, mensagem: string) =>
  */
 export async function tratarExportacao(request: Request, agora: () => Date = () => new Date()): Promise<Response> {
   const pessoa = await conferirSessaoDaEquipe(request.headers);
-  if (sessaoRecusada(pessoa)) return texto(401, "Sua sessão expirou. Entre de novo no painel para exportar.");
+  if (sessaoRecusada(pessoa)) return respostaEmTexto(401, "Sua sessão expirou. Entre de novo no painel para exportar.");
 
   const lido = corpoDoPedido.safeParse(await request.json().catch(() => null));
-  if (!lido.success) return texto(400, "Pedido inválido. Escolha o formato e pelo menos uma seção.");
+  if (!lido.success) return respostaEmTexto(400, "Pedido inválido. Escolha o formato e pelo menos uma seção.");
   const { periodo, servico, formato, secoes } = lido.data;
 
   try {
@@ -48,9 +48,9 @@ export async function tratarExportacao(request: Request, agora: () => Date = () 
       },
     });
   } catch (erro) {
-    if (erro instanceof SemPermissao) return texto(403, "Você só pode exportar os relatórios dos serviços pelos quais é responsável.");
-    if (erro instanceof ServicoNaoEncontrado) return texto(404, "Serviço não encontrado.");
-    if (erro instanceof PedidoDeExportacaoInvalido) return texto(400, erro.message);
+    if (erro instanceof SemPermissao) return respostaEmTexto(403, "Você só pode exportar os relatórios dos serviços pelos quais é responsável.");
+    if (erro instanceof ServicoNaoEncontrado) return respostaEmTexto(404, "Serviço não encontrado.");
+    if (erro instanceof PedidoDeExportacaoInvalido) return respostaEmTexto(400, erro.message);
     throw erro;
   }
 }

@@ -10,6 +10,13 @@ export const ESCOLHA_MEUS = "meus";
 /** A escolha padrão do seletor: o Atendimento abre nos seus serviços; o ADM geral e o ADM Atendimento, em todos. */
 export const escolhaPadrao = (ehAtendimento: boolean): EscolhaDeServico => (ehAtendimento ? ESCOLHA_MEUS : ESCOLHA_TODOS);
 
+/** A escolha por extenso, na tela do Exportar, no arquivo e na Atividade: “Todos os serviços”, “Meus serviços” ou o nome. */
+export function nomeDaEscolha(escolha: EscolhaDeServico, servicos: readonly { nome: string }[]): string {
+  if (escolha === ESCOLHA_TODOS) return "Todos os serviços";
+  if (escolha === ESCOLHA_MEUS) return "Meus serviços";
+  return servicos[0]?.nome ?? "";
+}
+
 export const LISTAS = ["realizados", "faltas", "cancelados"] as const;
 export type ListaDoRelatorio = (typeof LISTAS)[number];
 export const NOME_DA_LISTA: Record<ListaDoRelatorio, string> = { realizados: "Realizados", faltas: "Faltas", cancelados: "Cancelados" };
@@ -35,6 +42,8 @@ export const SECOES_PADRAO: readonly SecaoDoArquivo[] = ["resumo", "por_dia", "r
 export const SECOES_COM_NOMES: readonly SecaoDoArquivo[] = ["realizados", "faltas_cancelados"];
 /** As seções que levam dados (a assinatura sozinha não forma um relatório). */
 export const temSecaoDeDados = (secoes: readonly SecaoDoArquivo[]) => secoes.some((s) => s !== "assinatura");
+/** As seções que o formato aceita, na ordem da tela: a assinatura só existe no PDF. */
+export const secoesDoFormato = (formato: FormatoDoArquivo): SecaoDoArquivo[] => SECOES.filter((s) => formato === "pdf" || s !== "assinatura");
 
 /** Linhas por página na Lista de atendimentos da tela (E69). O arquivo exportado leva todas. */
 export const POR_PAGINA = 20;

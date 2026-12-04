@@ -13,12 +13,12 @@ import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
 import { CAMINHO_DOS_RELATORIOS } from "@/lib/agenda/relatorio/endereco";
 import { parametrosDoPeriodo, trechoPorExtenso } from "@/lib/agenda/relatorio/periodo";
 import {
-  ESCOLHA_MEUS,
-  ESCOLHA_TODOS,
   NOME_DA_SECAO,
+  nomeDaEscolha,
   SECOES,
   SECOES_COM_NOMES,
   SECOES_PADRAO,
+  secoesDoFormato,
   temSecaoDeDados,
   type FormatoDoArquivo,
   type SecaoDoArquivo,
@@ -30,6 +30,8 @@ const FORMATOS_NA_TELA: { valor: FormatoDoArquivo; titulo: string; descricao: st
   { valor: "pdf", titulo: "PDF", descricao: "Pronto para imprimir e assinar, com totais e período" },
   { valor: "xlsx", titulo: "Planilha (Excel)", descricao: "Para conferir e fazer contas próprias" },
 ];
+
+const FALHA_AO_GERAR = "Não foi possível gerar o arquivo. Tente de novo em instantes.";
 
 const AINDA_NAO_TERMINOU = { dia: "O dia ainda não terminou", mes: "O mês ainda não fechou", ano: "O ano ainda não fechou", personalizado: "O período ainda não terminou" };
 
@@ -43,21 +45,20 @@ function nomeDoArquivo(disposicao: string | null, reserva: string): string {
 /**
  * O Exportar dos Relatórios (Figma 218:35770, RF66, E69): período com “Alterar”, o aviso quando o período ainda
  * não terminou (R17), PDF ou planilha, as seções e o aviso de LGPD quando vão nomes. O arquivo é gerado na hora
- * pelo servidor (POST), baixado aqui e nunca guardado; o servidor registra na Atividade.
+ * pelo servidor (POST), baixado aqui e nunca guardado; o servidor registra na Atividade. `campoDoPeriodo` é o
+ * id do campo que recebe o foco no “Alterar”.
  */
-export function ExportarRelatorio({ tela, className }: { tela: TelaDoRelatorio; className?: string }) {
+export function ExportarRelatorio({ tela, campoDoPeriodo, className }: { tela: TelaDoRelatorio; campoDoPeriodo: string; className?: string }) {
   const [aberto, setAberto] = React.useState(false);
   const [formato, setFormato] = React.useState<FormatoDoArquivo>("pdf");
   const [secoes, setSecoes] = React.useState<SecaoDoArquivo[]>([...SECOES_PADRAO]);
   const [gerando, setGerando] = React.useState(false);
   const focarOPeriodo = React.useRef(false);
 
-  const disponiveis = SECOES.filter((s) => formato === "pdf" || s !== "assinatura");
+  const disponiveis = secoesDoFormato(formato);
   const marcadas = secoes.filter((s) => disponiveis.includes(s));
   const semSecao = !temSecaoDeDados(marcadas);
   const comNomes = marcadas.some((s) => SECOES_COM_NOMES.includes(s));
-  const nomeDosServicos =
-    tela.escolha === ESCOLHA_TODOS ? "todos os serviços" : tela.escolha === ESCOLHA_MEUS ? "meus serviços" : (tela.servicos[0]?.nome ?? "");
 
   const marcar = (secao: SecaoDoArquivo, marcada: boolean) =>
     setSecoes((atual) => (marcada ? SECOES.filter((s) => s === secao || atual.includes(s)) : atual.filter((s) => s !== secao)));
@@ -71,7 +72,8 @@ export function ExportarRelatorio({ tela, className }: { tela: TelaDoRelatorio; 
         body: JSON.stringify({ periodo: parametrosDoPeriodo(tela.periodo), servico: tela.escolha, formato, secoes: marcadas }),
       });
       if (!resposta.ok) {
-        const mensagem = resposta.status === 401 ? "Sua sessão expirou. Entre de novo no painel." : (await resposta.text()) || "Não foi possível gerar o arquivo.";
+        // Os erros previstos (401, 403, 404, 400) trazem um texto próprio; um erro do servidor pode trazer HTML.
+        const mensagem = resposta.status >= 500 ? FALHA_AO_GERAR : (await resposta.text()) || FALHA_AO_GERAR;
         toast.error(mensagem, { duration: Infinity, closeButton: true });
         return;
       }
@@ -95,7 +97,8 @@ export function ExportarRelatorio({ tela, className }: { tela: TelaDoRelatorio; 
 
   const agora = new Date();
   const fimMaisUm = somarDias(tela.periodo.ate, 1);
-  const aPartirDe = trechoPorExtenso(fimMaisUm, fimMaisUm).replace(/^1 de/, "1º de");
+  // Com o ano quando ele muda: “1º de janeiro de 2027”.
+  const aPartirDe = trechoPorExtenso(fimMaisUm, fimMaisUm, { comAno: fimMaisUm.slice(0, 4) !== tela.hoje.slice(0, 4) }).replace(/^1 de/, "1º de");
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
@@ -111,17 +114,17 @@ export function ExportarRelatorio({ tela, className }: { tela: TelaDoRelatorio; 
           if (!focarOPeriodo.current) return;
           focarOPeriodo.current = false;
           e.preventDefault();
-          document.getElementById("periodo-campo")?.focus();
+          document.getElementById(campoDoPeriodo)?.focus();
         }}
       >
         <DialogHeader titulo="Exportar relatório" descricao="Para a prestação de contas. Cada arquivo gerado fica registrado em Atividade." />
         <DialogBody>
           <div className="flex flex-col gap-2">
             <p className="texto-pequeno font-semibold text-texto-primario">Período</p>
-            <div className="flex items-center gap-2.5 rounded-[12px] bg-fundo-superficie-alt py-2 pr-2 pl-3.5">
+            <div className="flex items-center gap-2.5 rounded-md bg-fundo-superficie-alt py-2 pr-2 pl-3.5">
               <CalendarDays aria-hidden className="size-[18px] shrink-0 text-texto-secundario" />
               <span className="min-w-0 flex-1 texto-corpo text-texto-primario">
-                {tela.rotulo} · {nomeDosServicos}
+                {tela.rotulo} · {nomeDaEscolha(tela.escolha, tela.servicos)}
               </span>
               <Button
                 type="button"
@@ -153,7 +156,7 @@ export function ExportarRelatorio({ tela, className }: { tela: TelaDoRelatorio; 
                 <label
                   key={f.valor}
                   className={cn(
-                    "flex cursor-pointer items-start gap-3 rounded-[14px] border p-4",
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-4",
                     formato === f.valor ? "border-destaque-azul bg-destaque-azul-suave" : "border-borda-padrao",
                   )}
                 >

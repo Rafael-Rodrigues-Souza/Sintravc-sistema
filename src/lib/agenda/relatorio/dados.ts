@@ -5,6 +5,7 @@ import { z } from "zod";
 import { banco, type Transacao } from "@/lib/db";
 import { agendamento, pessoaAtendida, pessoaEquipe, servico, servicoResponsavel } from "@/lib/db/schema";
 import { FUSO } from "@/lib/datas";
+import { type Periodo } from "@/lib/periodo";
 import { exigir, pode, SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 import type { IconeDeServico } from "@/lib/servicos/regras";
 
@@ -20,7 +21,6 @@ import {
   rotuloDoEixo,
   rotuloDoPeriodo,
   type Intervalo,
-  type Periodo,
 } from "./periodo";
 import {
   contagemDasListas,

@@ -7,11 +7,11 @@ import * as React from "react";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
 import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
-import { EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
+import { campoDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
 import { Button } from "@/components/ui/button";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
 import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
-import { periodoDoTipo, periodoEmNumeros, TIPOS_DE_PERIODO, type TipoDePeriodo } from "@/lib/agenda/relatorio/periodo";
+import { periodoDoTipo, periodoEmNumeros } from "@/lib/agenda/relatorio/periodo";
 import {
   comparecimento,
   contagemDasListas,
@@ -25,6 +25,7 @@ import {
   type NumerosDoServico,
 } from "@/lib/agenda/relatorio/tipos";
 import { bahiaEmCampos, diaEmNumeros } from "@/lib/datas";
+import { TIPOS_DE_PERIODO, type TipoDePeriodo } from "@/lib/periodo";
 import { cn } from "@/lib/utils";
 
 import { FaixaDePendentes } from "../pendentes-da-agenda";
@@ -32,6 +33,9 @@ import { SeloDoEstado } from "../selo-do-estado";
 import { Vazio } from "../vazio";
 import { ExportarRelatorio } from "./exportar-relatorio";
 import { GraficoRealizados } from "./grafico-realizados";
+
+/** Os ids dos campos do período (o “Alterar” do Exportar põe o foco no primeiro). */
+const ID_BASE_DO_PERIODO = "periodo";
 
 const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
 
@@ -75,7 +79,7 @@ export function AreaRelatorios({ tela, ehAtendimento }: { tela: TelaDoRelatorio;
             <GraficoRealizados barras={tela.grafico.barras} agrupamento={tela.grafico.agrupamento} hoje={tela.hoje} emAndamento={tela.emAndamento} />
           ) : null}
           <PorServico tela={tela} />
-          {tela.podeExportar ? <ExportarRelatorio tela={tela} className="w-full lg:hidden" /> : null}
+          {tela.podeExportar ? <ExportarRelatorio tela={tela} campoDoPeriodo={campoDoPeriodo(ID_BASE_DO_PERIODO)} className="w-full lg:hidden" /> : null}
           <ListaDeAtendimentos tela={tela} endereco={endereco} />
         </>
       )}
@@ -98,7 +102,7 @@ function BarraDoPeriodo({
   const referencia = tela.emAndamento ? tela.hoje : periodo.de;
   // Dia, Mês e Ano cabem na linha do tipo; o Personalizado (De, Até e o botão) fica na linha de baixo.
   const escolha = (
-    <EscolhaDoPeriodo idBase="periodo" periodo={periodo} hoje={tela.hoje} aoEscolher={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })} />
+    <EscolhaDoPeriodo idBase={ID_BASE_DO_PERIODO} periodo={periodo} hoje={tela.hoje} aoEscolher={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })} />
   );
 
   return (
@@ -150,7 +154,7 @@ function BarraDoPeriodo({
           </div>
         ) : null}
 
-        {tela.podeExportar ? <ExportarRelatorio tela={tela} className="hidden lg:ml-auto lg:inline-flex" /> : null}
+        {tela.podeExportar ? <ExportarRelatorio tela={tela} campoDoPeriodo={campoDoPeriodo(ID_BASE_DO_PERIODO)} className="hidden lg:ml-auto lg:inline-flex" /> : null}
       </div>
 
       {periodo.tipo === "personalizado" ? escolha : null}

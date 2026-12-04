@@ -3,26 +3,21 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { PERSONALIZADO_MAXIMO_DIAS, type Periodo } from "@/lib/agenda/relatorio/periodo";
 import { ANO_MINIMO, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
+import { doAno, doDia, doMes, PERSONALIZADO_MAXIMO_DIAS, type Periodo } from "@/lib/periodo";
 import { cn } from "@/lib/utils";
 
 import { CLASSE_DO_CAMPO_DE_DATA, EscolhaDoDia } from "./escolha-do-dia";
 
-const comDoisDigitos = (n: number) => String(n).padStart(2, "0");
-
-/** O mês inteiro ("2026-12-01" a "2026-12-31"). */
-function periodoDoMes(ano: number, mes: number): Periodo {
-  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
-  return { tipo: "mes", de: `${ano}-${comDoisDigitos(mes)}-01`, ate: `${ano}-${comDoisDigitos(mes)}-${comDoisDigitos(ultimo)}` };
-}
+/** O id do primeiro campo da escolha, para quem quiser pôr o foco nele (o “Alterar” do Exportar). */
+export const campoDoPeriodo = (idBase: string) => `${idBase}-campo`;
 
 /**
  * Escolha do período em campos, no lugar do título com setas (E69): Dia no calendário do aparelho; Mês em dois
  * seletores, mês e ano (o `<input type="month">` não funciona no Firefox nem no Safari do computador); Ano num
  * seletor, de 2000 até o ano atual; Personalizado com “De” e “Até” e o botão “Ver período”, até 366 dias.
  * O tipo (Dia, Mês, Ano, Personalizado) fica fora, com quem usa. `idBase` dá os ids dos campos: o primeiro é
- * `${idBase}-campo`, para quem quiser pôr o foco nele.
+ * `campoDoPeriodo(idBase)`.
  */
 export function EscolhaDoPeriodo({
   idBase,
@@ -39,22 +34,22 @@ export function EscolhaDoPeriodo({
   const anoAtual = Number(hoje.slice(0, 4));
   // Do ano atual para trás; um ano futuro vindo do endereço também aparece, para o seletor mostrar o que está na tela.
   const anos = Array.from({ length: Math.max(anoAtual, ano) - ANO_MINIMO + 1 }, (_, i) => Math.max(anoAtual, ano) - i);
-  const campo = `${idBase}-campo`;
+  const campo = campoDoPeriodo(idBase);
 
   switch (periodo.tipo) {
     case "dia":
-      return <EscolhaDoDia id={campo} rotulo="Dia" valor={periodo.de} aoEscolher={(dia) => aoEscolher({ tipo: "dia", de: dia, ate: dia })} />;
+      return <EscolhaDoDia id={campo} rotulo="Dia" valor={periodo.de} aoEscolher={(dia) => aoEscolher(doDia(dia))} />;
     case "mes":
       return (
         <span className="flex gap-2">
-          <Seletor id={campo} rotulo="Mês" valor={mes} aoMudar={(m) => aoEscolher(periodoDoMes(ano, m))} className="w-36">
+          <Seletor id={campo} rotulo="Mês" valor={mes} aoMudar={(m) => aoEscolher(doMes(ano, m))} className="w-36">
             {NOMES_DOS_MESES.map((nome, i) => (
               <option key={nome} value={i + 1}>
                 {nome}
               </option>
             ))}
           </Seletor>
-          <Seletor id={`${idBase}-ano`} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher(periodoDoMes(a, mes))} className="w-28">
+          <Seletor id={`${idBase}-ano`} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher(doMes(a, mes))} className="w-28">
             {anos.map((a) => (
               <option key={a} value={a}>
                 {a}
@@ -65,7 +60,7 @@ export function EscolhaDoPeriodo({
       );
     case "ano":
       return (
-        <Seletor id={campo} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher({ tipo: "ano", de: `${a}-01-01`, ate: `${a}-12-31` })} className="w-28">
+        <Seletor id={campo} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher(doAno(a))} className="w-28">
           {anos.map((a) => (
             <option key={a} value={a}>
               {a}
@@ -118,7 +113,7 @@ function Personalizado({ idBase, periodo, aoEscolher }: { idBase: string; period
         if (de && ate) aoEscolher({ tipo: "personalizado", de, ate });
       }}
     >
-      <EscolhaDoDia id={`${idBase}-campo`} rotulo="De" rotuloVisivel valor={de} aoEscolher={setDe} />
+      <EscolhaDoDia id={campoDoPeriodo(idBase)} rotulo="De" rotuloVisivel valor={de} aoEscolher={setDe} />
       <EscolhaDoDia id={`${idBase}-ate`} rotulo="Até" rotuloVisivel valor={ate} min={de} max={ateMaximo} aoEscolher={setAte} />
       <Button type="submit" variant="secundario" className="rounded-full">
         Ver período

@@ -1,31 +1,27 @@
 import { ANO_MINIMO, bahiaParaUtc, diaEmNumeros, somarDias } from "@/lib/datas";
+import {
+  anoMesDia,
+  comDoisDigitos,
+  doAno,
+  doDia,
+  doMes,
+  ehDiaValido,
+  PERSONALIZADO_MAXIMO_DIAS,
+  ultimoDiaDoMes,
+  type Periodo,
+  type TipoDePeriodo,
+} from "@/lib/periodo";
 
 /**
- * O período dos Relatórios (RF65, E69): Dia, Mês, Ano ou Personalizado, sempre em dias do calendário da Bahia.
- * Sem banco: só as contas de calendário, a leitura da URL e os rótulos.
+ * O período dos Relatórios (RF65, E69): a leitura da URL, a comparação, o gráfico e os rótulos. O tipo e a
+ * montagem de cada período ficam em `@/lib/periodo`, comum com a Agenda.
  */
-
-export const TIPOS_DE_PERIODO = ["dia", "mes", "ano", "personalizado"] as const;
-export type TipoDePeriodo = (typeof TIPOS_DE_PERIODO)[number];
-
-/** `de` e `ate` são dias da Bahia ("2026-10-01"), os dois incluídos. */
-export type Periodo = { tipo: TipoDePeriodo; de: string; ate: string };
-
-/** Proteção técnica contra um período enorme digitado à mão (E69), não regra do sindicato. */
-export const PERSONALIZADO_MAXIMO_DIAS = 366;
 /** Até quantos dias o gráfico mostra barra por dia; acima disso, por mês (E69). */
 export const GRAFICO_POR_DIA_ATE = 62;
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-const ehDia = (texto: string | undefined): texto is string => !!texto && /^\d{4}-\d{2}-\d{2}$/.test(texto) && bahiaParaUtc(texto, "00:00") !== null;
-const comDoisDigitos = (n: number) => String(n).padStart(2, "0");
-/** "2026-10-05" → [2026, 10, 5]. */
-const anoMesDia = (dia: string) => dia.split("-").map(Number) as [number, number, number];
-
-/** Último dia do mês ("2026-02" → 28). */
-const ultimoDiaDoMes = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
 
 /** Quantos dias vão de `de` até `ate`, os dois incluídos. */
 export function diasEntre(de: string, ate: string): number {
@@ -37,11 +33,6 @@ function meiaNoiteUtc(dia: string): number {
   return Date.UTC(ano, mes - 1, d);
 }
 
-function doMes(ano: number, mes: number): Periodo {
-  return { tipo: "mes", de: `${ano}-${comDoisDigitos(mes)}-01`, ate: `${ano}-${comDoisDigitos(mes)}-${comDoisDigitos(ultimoDiaDoMes(ano, mes))}` };
-}
-const doAno = (ano: number): Periodo => ({ tipo: "ano", de: `${ano}-01-01`, ate: `${ano}-12-31` });
-
 /** O período padrão: o mês de hoje. */
 export const periodoPadrao = (hoje: string): Periodo => doMes(anoMesDia(hoje)[0], anoMesDia(hoje)[1]);
 
@@ -49,24 +40,25 @@ export type ParametrosDoPeriodo = { periodo?: string; ref?: string; de?: string;
 
 /**
  * Lê o período da URL: `?periodo=dia&ref=2026-10-28`, `?periodo=mes&ref=2026-10`, `?periodo=ano&ref=2026` ou
- * `?periodo=personalizado&de=2026-10-01&ate=2026-10-15`. O que não fizer sentido vira o mês de hoje; o
- * personalizado invertido é desvirado e o longo demais é cortado em PERSONALIZADO_MAXIMO_DIAS.
+ * `?periodo=personalizado&de=2026-10-01&ate=2026-10-15`. O que não fizer sentido (inclusive ano antes de
+ * ANO_MINIMO) vira o padrão do tipo: o dia de hoje, o ano de hoje ou o mês de hoje; o personalizado invertido
+ * é desvirado e o longo demais é cortado em PERSONALIZADO_MAXIMO_DIAS.
  */
 export function lerPeriodo(p: ParametrosDoPeriodo, hoje: string): Periodo {
   switch (p.periodo) {
     case "dia":
-      return ehDia(p.ref) ? { tipo: "dia", de: p.ref, ate: p.ref } : { tipo: "dia", de: hoje, ate: hoje };
+      return doDia(ehDiaValido(p.ref) ? p.ref : hoje);
     case "mes": {
       const m = /^(\d{4})-(\d{2})$/.exec(p.ref ?? "");
       const mes = m ? Number(m[2]) : 0;
-      return m && mes >= 1 && mes <= 12 ? doMes(Number(m[1]), mes) : periodoPadrao(hoje);
+      return m && Number(m[1]) >= ANO_MINIMO && mes >= 1 && mes <= 12 ? doMes(Number(m[1]), mes) : periodoPadrao(hoje);
     }
     case "ano": {
       const m = /^(\d{4})$/.exec(p.ref ?? "");
       return m && Number(m[1]) >= ANO_MINIMO ? doAno(Number(m[1])) : doAno(anoMesDia(hoje)[0]);
     }
     case "personalizado": {
-      if (!ehDia(p.de) || !ehDia(p.ate)) return periodoPadrao(hoje);
+      if (!ehDiaValido(p.de) || !ehDiaValido(p.ate)) return periodoPadrao(hoje);
       const [de, ate] = p.de <= p.ate ? [p.de, p.ate] : [p.ate, p.de];
       const corte = somarDias(de, PERSONALIZADO_MAXIMO_DIAS - 1);
       return { tipo: "personalizado", de, ate: ate > corte ? corte : ate };
@@ -88,6 +80,14 @@ export function parametrosDoPeriodo(periodo: Periodo): Record<string, string> {
     case "personalizado":
       return { periodo: "personalizado", de: periodo.de, ate: periodo.ate };
   }
+}
+
+/** O período no nome do arquivo e na Atividade: "2026-11", "2026-11-05", "2026" ou "2026-11-01-a-2026-11-20". */
+export function referenciaDoPeriodo(periodo: Periodo): string {
+  return Object.entries(parametrosDoPeriodo(periodo))
+    .filter(([nome]) => nome !== "periodo")
+    .map(([, valor]) => valor)
+    .join("-a-");
 }
 
 /** O mesmo tipo de período que contém `hoje` (ao trocar Dia/Mês/Ano na tela, parte do dia de referência). */

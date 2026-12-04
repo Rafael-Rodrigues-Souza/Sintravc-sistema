@@ -10,14 +10,15 @@ import { bahiaEmCampos, dataHoraNaBahia, diaEmNumeros, somarDias } from "@/lib/d
 import { SemPermissao } from "@/lib/permissoes";
 
 import { lerRelatorio, linhasDaLista, realizadosPorChave, type Deps, type EntradaDoRelatorio, type LinhaDaLista } from "./dados";
-import { diasEntre, parametrosDoPeriodo, type Periodo } from "./periodo";
+import { diasEntre, referenciaDoPeriodo } from "./periodo";
 import {
   comparecimento,
   ESCOLHA_MEUS,
   ESCOLHA_TODOS,
+  nomeDaEscolha,
   numeroEmTexto,
   porcentagem,
-  SECOES,
+  secoesDoFormato,
   temSecaoDeDados,
   type FormatoDoArquivo,
   type ListaDoRelatorio,
@@ -52,7 +53,7 @@ type Tabela = { secao: SecaoDoArquivo; colunas: ColunaDoPdf[]; linhas: Celula[][
 
 export async function exportarRelatorio(pedido: PedidoDeExportacao, deps: Deps): Promise<ArquivoExportado> {
   // Na ordem da tela, sem repetir; a assinatura só existe no PDF.
-  const secoes = SECOES.filter((s) => pedido.secoes.includes(s) && (pedido.formato === "pdf" || s !== "assinatura"));
+  const secoes = secoesDoFormato(pedido.formato).filter((s) => pedido.secoes.includes(s));
   if (!temSecaoDeDados(secoes)) throw new PedidoDeExportacaoInvalido("Escolha pelo menos uma seção do relatório.");
 
   return banco().transaction(async (tx) => {
@@ -71,8 +72,7 @@ export async function exportarRelatorio(pedido: PedidoDeExportacao, deps: Deps):
     ]);
 
     const agora = deps.agora?.() ?? new Date();
-    const nomeDaEscolha =
-      relatorio.escolha === ESCOLHA_TODOS ? "Todos os serviços" : relatorio.escolha === ESCOLHA_MEUS ? "Meus serviços" : (relatorio.servicos[0]?.nome ?? "");
+    const escolhaPorExtenso = nomeDaEscolha(relatorio.escolha, relatorio.servicos);
     const informacoes = [
       `Período: ${relatorio.rotulo} (${diaEmNumeros(periodo.de, { comAno: true })} a ${diaEmNumeros(periodo.ate, { comAno: true })})`,
       ...(relatorio.emAndamento ? [`O período ainda não terminou: os números vão até ${diaEmNumeros(relatorio.hoje, { comAno: true })}.`] : []),
@@ -108,8 +108,8 @@ export async function exportarRelatorio(pedido: PedidoDeExportacao, deps: Deps):
       area: "agenda",
       alvo: {
         tipo: "relatorio",
-        id: `${Object.values(parametrosDoPeriodo(periodo)).join(":")}:${relatorio.escolha}`,
-        rotulo: `Relatório de atendimentos · ${relatorio.rotulo} · ${nomeDaEscolha}`,
+        id: `${periodo.tipo}:${referenciaDoPeriodo(periodo)}:${relatorio.escolha}`,
+        rotulo: `Relatório de atendimentos · ${relatorio.rotulo} · ${escolhaPorExtenso}`,
       },
       detalhe: {
         de: periodo.de,
@@ -121,10 +121,10 @@ export async function exportarRelatorio(pedido: PedidoDeExportacao, deps: Deps):
       },
     });
 
-    const servicoNoNome = relatorio.escolha === ESCOLHA_TODOS || relatorio.escolha === ESCOLHA_MEUS ? "" : `-${slugificar(nomeDaEscolha, "servico")}`;
+    const servicoNoNome = relatorio.escolha === ESCOLHA_TODOS || relatorio.escolha === ESCOLHA_MEUS ? "" : `-${slugificar(escolhaPorExtenso, "servico")}`;
     return {
       bytes,
-      nome: `relatorio-atendimentos-${referenciaNoNome(periodo)}${servicoNoNome}.${pedido.formato}`,
+      nome: `relatorio-atendimentos-${referenciaDoPeriodo(periodo)}${servicoNoNome}.${pedido.formato}`,
       tipo: TIPO_DO_ARQUIVO[pedido.formato],
     };
   });
@@ -138,20 +138,6 @@ const TITULO_DA_SECAO: Record<SecaoDoArquivo, string> = {
   faltas_cancelados: "Faltas e cancelamentos",
   assinatura: "Assinatura",
 };
-
-/** "2026-11", "2026-11-05", "2026" ou "2026-11-01-a-2026-11-20". */
-function referenciaNoNome(periodo: Periodo): string {
-  switch (periodo.tipo) {
-    case "dia":
-      return periodo.de;
-    case "mes":
-      return periodo.de.slice(0, 7);
-    case "ano":
-      return periodo.de.slice(0, 4);
-    case "personalizado":
-      return `${periodo.de}-a-${periodo.ate}`;
-  }
-}
 
 const emTexto = (linha: Celula[]) => linha.map((c) => (typeof c === "number" ? numeroEmTexto(c) : (c ?? "")));
 
