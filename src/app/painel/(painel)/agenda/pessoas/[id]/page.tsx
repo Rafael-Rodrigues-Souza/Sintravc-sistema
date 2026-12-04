@@ -90,7 +90,7 @@ export default async function PaginaPessoaAtendida({ params, searchParams }: { p
                 href={href}
                 aria-current={aba === chave ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex min-h-11 items-center border-b-[3px] texto-navegacao whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+                  "-mb-px flex min-h-11 min-w-11 items-center justify-center border-b-[3px] texto-navegacao whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
                   aba === chave ? "border-destaque-amarelo font-semibold text-texto-primario" : "border-transparent text-texto-secundario hover:text-texto-primario",
                 )}
               >
