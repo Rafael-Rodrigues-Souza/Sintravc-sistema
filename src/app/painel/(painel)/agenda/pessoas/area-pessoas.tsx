@@ -27,7 +27,7 @@ function NomeDaPessoa({ id, nome, destaque = false }: { id: string; nome: string
   return (
     <Link
       href={`/painel/agenda/pessoas/${id}`}
-      className={`break-words ${destaque ? "texto-corpo-destaque" : "texto-corpo"} text-texto-primario underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring`}
+      className={`alvo-toque break-words ${destaque ? "texto-corpo-destaque" : "texto-corpo"} text-texto-primario underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring`}
     >
       {nome}
     </Link>
