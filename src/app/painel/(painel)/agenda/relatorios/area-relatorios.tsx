@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { FaixaDePendentes } from "../pendentes-da-agenda";
 import { SeloDoEstado } from "../selo-do-estado";
 import { Vazio } from "../vazio";
+import { ExportarRelatorio } from "./exportar-relatorio";
 import { GraficoRealizados } from "./grafico-realizados";
 
 const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
@@ -42,7 +43,7 @@ const CLASSE_DO_CARTAO = "rounded-[20px] border border-borda-padrao bg-fundo-sup
  * período, serviço, lista e página. No celular e no tablet em pé (abaixo de lg): números 2×2, Por serviço em
  * lista, Exportar e a lista em cartões, sem gráfico; do tablet deitado em diante, gráfico e tabelas.
  */
-export function AreaRelatorios({ tela, ehAtendimento, exportar }: { tela: TelaDoRelatorio; ehAtendimento: boolean; exportar?: React.ReactNode }) {
+export function AreaRelatorios({ tela, ehAtendimento }: { tela: TelaDoRelatorio; ehAtendimento: boolean }) {
   const { periodo, escolha, lista } = tela;
   const servicoNaUrl = escolha === escolhaPadrao(ehAtendimento) ? undefined : escolha;
   const endereco = (mudanca: MudancaNoEndereco) =>
@@ -57,7 +58,7 @@ export function AreaRelatorios({ tela, ehAtendimento, exportar }: { tela: TelaDo
 
   return (
     <div className="flex flex-col gap-5">
-      <BarraDoPeriodo tela={tela} ehAtendimento={ehAtendimento} endereco={endereco} exportar={exportar} />
+      <BarraDoPeriodo tela={tela} ehAtendimento={ehAtendimento} endereco={endereco} />
 
       {semServicos ? (
         <Vazio frase="Você ainda não é responsável por nenhum serviço, então não há relatório para mostrar. Quem define os responsáveis é o Administrador geral.">
@@ -74,7 +75,7 @@ export function AreaRelatorios({ tela, ehAtendimento, exportar }: { tela: TelaDo
             <GraficoRealizados barras={tela.grafico.barras} agrupamento={tela.grafico.agrupamento} hoje={tela.hoje} emAndamento={tela.emAndamento} />
           ) : null}
           <PorServico tela={tela} />
-          {exportar ? <div className="lg:hidden">{exportar}</div> : null}
+          {tela.podeExportar ? <ExportarRelatorio tela={tela} className="w-full lg:hidden" /> : null}
           <ListaDeAtendimentos tela={tela} endereco={endereco} />
         </>
       )}
@@ -86,12 +87,10 @@ function BarraDoPeriodo({
   tela,
   ehAtendimento,
   endereco,
-  exportar,
 }: {
   tela: TelaDoRelatorio;
   ehAtendimento: boolean;
   endereco: (mudanca: MudancaNoEndereco) => string;
-  exportar?: React.ReactNode;
 }) {
   const router = useRouter();
   const { periodo } = tela;
@@ -151,7 +150,7 @@ function BarraDoPeriodo({
           </div>
         ) : null}
 
-        {exportar ? <div className="hidden lg:ml-auto lg:block">{exportar}</div> : null}
+        {tela.podeExportar ? <ExportarRelatorio tela={tela} className="hidden lg:ml-auto lg:inline-flex" /> : null}
       </div>
 
       {periodo.tipo === "personalizado" ? escolha : null}

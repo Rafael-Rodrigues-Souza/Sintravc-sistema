@@ -14,6 +14,28 @@ export const LISTAS = ["realizados", "faltas", "cancelados"] as const;
 export type ListaDoRelatorio = (typeof LISTAS)[number];
 export const NOME_DA_LISTA: Record<ListaDoRelatorio, string> = { realizados: "Realizados", faltas: "Faltas", cancelados: "Cancelados" };
 
+/** Os formatos do Exportar (RF66): PDF ou planilha do Excel. */
+export const FORMATOS = ["pdf", "xlsx"] as const;
+export type FormatoDoArquivo = (typeof FORMATOS)[number];
+
+/** As seções que a pessoa marca no Exportar; a assinatura só existe no PDF. */
+export const SECOES = ["resumo", "por_dia", "realizados", "faltas_cancelados", "assinatura"] as const;
+export type SecaoDoArquivo = (typeof SECOES)[number];
+/** Como cada seção aparece no Exportar (Figma 218:35770). */
+export const NOME_DA_SECAO: Record<SecaoDoArquivo, string> = {
+  resumo: "Resumo por serviço (realizados, faltas, cancelados)",
+  por_dia: "Total por dia do período",
+  realizados: "Lista de atendimentos com nome e matrícula",
+  faltas_cancelados: "Lista de faltas e cancelamentos",
+  assinatura: "Espaço para assinatura do responsável",
+};
+/** As seções que já vêm marcadas, como no Figma. */
+export const SECOES_PADRAO: readonly SecaoDoArquivo[] = ["resumo", "por_dia", "realizados", "assinatura"];
+/** As seções com nome de pessoa: com elas marcadas, o Exportar mostra o aviso de LGPD. */
+export const SECOES_COM_NOMES: readonly SecaoDoArquivo[] = ["realizados", "faltas_cancelados"];
+/** As seções que levam dados (a assinatura sozinha não forma um relatório). */
+export const temSecaoDeDados = (secoes: readonly SecaoDoArquivo[]) => secoes.some((s) => s !== "assinatura");
+
 /** Linhas por página na Lista de atendimentos da tela (E69). O arquivo exportado leva todas. */
 export const POR_PAGINA = 20;
 

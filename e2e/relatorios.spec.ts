@@ -6,6 +6,7 @@ import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { apertar } from "./entrar";
 import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
@@ -159,6 +160,103 @@ test("só com o teclado: o dia no campo de data, o ano no seletor e um período 
   await expect(numero(page, "Faltas")).toHaveText("0");
 });
 
+/** As exportações que uma pessoa registrou na Atividade, em ordem (id é uuidv7). */
+const exportacoesDe = (pessoaId: string) =>
+  consultar((sql) => sql<{ alvo_rotulo: string; detalhe: { formato: string; secoes: string[]; linhas: number } }[]>`
+    select alvo_rotulo, detalhe from atividade where acao = 'relatorio.exportar' and ator_id = ${pessoaId} order by id`);
+
+test("Exportar: escolhe a planilha, marca as faltas, gera e baixa; a Atividade registra (E25)", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  await mesComAtendimentos(servico.id);
+  const antes = (await exportacoesDe(pessoas.admAtd.id)).length;
+  await entrarComo(page, pessoas.admAtd, "/painel/agenda/relatorios");
+  await escolherOMesPassado(page);
+  await page.getByLabel("Serviço", { exact: true }).selectOption({ label: servico.nome });
+  await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
+
+  await page.getByRole("button", { name: "Exportar relatório" }).click();
+  const janela = page.getByRole("dialog", { name: "Exportar relatório" });
+  await expect(janela.getByText(`· ${servico.nome}`)).toBeVisible();
+  // O mês passado já fechou: sem o aviso de período em andamento. Com a lista de nomes marcada, o aviso de LGPD.
+  await expect(janela.getByText("O mês ainda não fechou")).toHaveCount(0);
+  await expect(janela.getByText("A lista tem dados pessoais")).toBeVisible();
+
+  await janela.getByRole("radio", { name: /Planilha \(Excel\)/ }).click();
+  // Na planilha não existe a assinatura.
+  await expect(janela.getByRole("checkbox", { name: "Espaço para assinatura do responsável" })).toHaveCount(0);
+  await janela.getByRole("checkbox", { name: "Lista de faltas e cancelamentos" }).click();
+
+  const download = page.waitForEvent("download");
+  await janela.getByRole("button", { name: "Gerar e baixar" }).click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toMatch(new RegExp(`^relatorio-atendimentos-${doMesPassado(1).slice(0, 7)}-salao-feminino[a-z0-9-]*\.xlsx$`));
+  await expect(page.getByText("Arquivo gerado", { exact: true })).toBeVisible();
+  await expect(janela).toBeHidden();
+
+  const registros = await exportacoesDe(pessoas.admAtd.id);
+  expect(registros).toHaveLength(antes + 1);
+  expect(registros.at(-1)).toMatchObject({
+    alvo_rotulo: expect.stringContaining(servico.nome),
+    detalhe: { formato: "xlsx", secoes: ["resumo", "por_dia", "realizados", "faltas_cancelados"], linhas: 5 },
+  });
+});
+
+test("Exportar só com o teclado: setas no formato, Espaço nas seções, Esc devolve o foco; “Alterar” leva ao período", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  await mesComAtendimentos(servico.id);
+  await entrarComo(page, pessoas.adm, `/painel/agenda/relatorios?servico=${servico.id}`);
+  const botao = page.getByRole("button", { name: "Exportar relatório" });
+  await botao.focus();
+  await page.keyboard.press("Enter");
+  const janela = page.getByRole("dialog", { name: "Exportar relatório" });
+  await expect(janela).toBeVisible();
+  // O mês atual ainda não terminou (R17).
+  await expect(janela.getByText("O mês ainda não fechou")).toBeVisible();
+
+  await janela.getByRole("radio", { name: /^PDF/ }).focus();
+  await page.keyboard.press("ArrowRight", { delay: 80 });
+  await expect(janela.getByRole("radio", { name: /Planilha/ })).toBeChecked();
+  await page.keyboard.press("ArrowLeft", { delay: 80 });
+  await expect(janela.getByRole("radio", { name: /^PDF/ })).toBeChecked();
+
+  // Sem as listas, sai o aviso de LGPD; sem nenhuma seção de dados, o botão trava.
+  await janela.getByRole("checkbox", { name: "Lista de atendimentos com nome e matrícula" }).focus();
+  await page.keyboard.press("Space");
+  await expect(janela.getByText("A lista tem dados pessoais")).toHaveCount(0);
+  for (const nome of ["Resumo por serviço (realizados, faltas, cancelados)", "Total por dia do período"]) {
+    await janela.getByRole("checkbox", { name: nome }).focus();
+    await page.keyboard.press("Space");
+  }
+  await expect(janela.getByText("Marque pelo menos uma seção com dados.")).toBeVisible();
+  await expect(janela.getByRole("button", { name: "Gerar e baixar" })).toBeDisabled();
+
+  await page.keyboard.press("Escape");
+  await expect(janela).toBeHidden();
+  await expect(botao).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(janela).toBeVisible();
+  await janela.getByRole("button", { name: "Alterar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(janela).toBeHidden();
+  await expect(page.getByLabel("Mês", { exact: true })).toBeFocused();
+});
+
+test("o Atendimento não exporta o serviço de outro: o servidor responde 403 e nada vai para a Atividade", async ({ page }) => {
+  await servicoDaAgenda("Salão masculino", { responsaveis: [pessoas.atd.id] });
+  const deOutro = await servicoDaAgenda("Assessoria jurídica");
+  const antes = (await exportacoesDe(pessoas.atd.id)).length;
+  await entrarComo(page, pessoas.atd, "/painel/agenda/relatorios");
+  await expect(page.getByRole("button", { name: "Exportar relatório" }).locator("visible=true")).toBeVisible();
+  for (const servico of [deOutro.id, "todos"]) {
+    const resposta = await page.request.post("/painel/agenda/relatorios/exportar", {
+      data: { periodo: { periodo: "mes", ref: hoje().slice(0, 7) }, servico, formato: "pdf", secoes: ["resumo"] },
+    });
+    expect(resposta.status()).toBe(403);
+  }
+  expect(await exportacoesDe(pessoas.atd.id)).toHaveLength(antes);
+});
+
 test.describe("Relatórios no celular e no tablet", { tag: "@responsivo" }, () => {
   test("números, Por serviço e a lista em cartões, sem rolagem lateral; o gráfico só do tablet deitado em diante", async ({ page, hasTouch }) => {
     const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
@@ -175,6 +273,16 @@ test.describe("Relatórios no celular e no tablet", { tag: "@responsivo" }, () =
     if (hasTouch) {
       await semAnimacao(page);
       const pequenos = await page.evaluate(alvosDeToquePequenos, RESPONSIVO.alvoDeToque);
+      expect(pequenos.map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
+    }
+
+    // O Exportar aberto pelo toque: cabe na tela, rola por dentro e os alvos têm o tamanho mínimo.
+    await apertar(page.getByRole("button", { name: "Exportar relatório" }).locator("visible=true"), hasTouch);
+    const janela = page.getByRole("dialog", { name: "Exportar relatório" });
+    await expect(janela).toBeVisible();
+    await semRolagemLateral(page);
+    if (hasTouch) {
+      const pequenos = await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "[role=dialog]" });
       expect(pequenos.map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
     }
   });

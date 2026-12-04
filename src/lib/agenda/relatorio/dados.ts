@@ -122,7 +122,7 @@ async function numeros(db: Leitor, ids: string[], intervalo: Intervalo) {
 }
 
 /** Realizados por dia ("2026-10-05") ou por mês ("2026-10"), no calendário da Bahia. */
-async function realizadosPorChave(db: Leitor, ids: string[], intervalo: Intervalo, agrupamento: "dia" | "mes") {
+export async function realizadosPorChave(db: Leitor, ids: string[], intervalo: Intervalo, agrupamento: "dia" | "mes") {
   if (ids.length === 0) return new Map<string, number>();
   // Constantes do código, escritas no SQL (sem parâmetro) para o GROUP BY casar com o SELECT.
   const formato = sql.raw(agrupamento === "dia" ? "'YYYY-MM-DD'" : "'YYYY-MM'");
