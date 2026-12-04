@@ -1,4 +1,4 @@
-import { bahiaParaUtc, diaEmNumeros, somarDias } from "@/lib/datas";
+import { ANO_MINIMO, bahiaParaUtc, diaEmNumeros, somarDias } from "@/lib/datas";
 
 /**
  * O período dos Relatórios (RF65, E69): Dia, Mês, Ano ou Personalizado, sempre em dias do calendário da Bahia.
@@ -13,8 +13,6 @@ export type Periodo = { tipo: TipoDePeriodo; de: string; ate: string };
 
 /** Proteção técnica contra um período enorme digitado à mão (E69), não regra do sindicato. */
 export const PERSONALIZADO_MAXIMO_DIAS = 366;
-/** O primeiro ano aceito no endereço (E69): antes dele não há atendimento no sistema. */
-export const ANO_MINIMO = 2000;
 /** Até quantos dias o gráfico mostra barra por dia; acima disso, por mês (E69). */
 export const GRAFICO_POR_DIA_ATE = 62;
 
@@ -107,7 +105,7 @@ export function periodoDoTipo(tipo: TipoDePeriodo, referencia: string, atual?: P
   }
 }
 
-/** O período vizinho (as setas): o dia, o mês ou o ano antes (−1) ou depois (+1); o personalizado anda o próprio tamanho. */
+/** O período vizinho (a comparação usa o anterior): o dia, o mês ou o ano antes (−1) ou depois (+1); o personalizado anda o próprio tamanho. */
 export function periodoVizinho(periodo: Periodo, passo: -1 | 1): Periodo {
   const [ano, mes] = anoMesDia(periodo.de);
   switch (periodo.tipo) {

@@ -1,15 +1,17 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
+import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
+import { EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
 import { Button } from "@/components/ui/button";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
 import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
-import { periodoDoTipo, periodoEmNumeros, periodoVizinho, TIPOS_DE_PERIODO, type Periodo, type TipoDePeriodo } from "@/lib/agenda/relatorio/periodo";
+import { periodoDoTipo, periodoEmNumeros, TIPOS_DE_PERIODO, type TipoDePeriodo } from "@/lib/agenda/relatorio/periodo";
 import {
   comparecimento,
   contagemDasListas,
@@ -32,17 +34,7 @@ import { GraficoRealizados } from "./grafico-realizados";
 
 const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
 
-const SETAS: Record<TipoDePeriodo, [string, string]> = {
-  dia: ["Dia anterior", "Próximo dia"],
-  mes: ["Mês anterior", "Próximo mês"],
-  ano: ["Ano anterior", "Próximo ano"],
-  personalizado: ["Período anterior", "Próximo período"],
-};
-
-const CLASSE_DO_SELETOR =
-  "alvo-toque h-11 w-full min-w-0 rounded-full border border-borda-padrao bg-fundo-superficie px-4 texto-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:w-64";
-const CLASSE_DA_SETA =
-  "alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring";
+const CLASSE_DO_SELETOR = cn(CLASSE_DO_CAMPO_DE_DATA, "w-full sm:w-64");
 const CLASSE_DO_CARTAO = "rounded-[20px] border border-borda-padrao bg-fundo-superficie";
 
 /**
@@ -105,9 +97,10 @@ function BarraDoPeriodo({
   const { periodo } = tela;
   // Ao trocar o tipo, parte de hoje se ele estiver no período; senão, do começo do período.
   const referencia = tela.emAndamento ? tela.hoje : periodo.de;
-  const anterior = periodoVizinho(periodo, -1);
-  const proximo = periodoVizinho(periodo, 1);
-  const [rotuloAnterior, rotuloProximo] = SETAS[periodo.tipo];
+  // Dia, Mês e Ano cabem na linha do tipo; o Personalizado (De, Até e o botão) fica na linha de baixo.
+  const escolha = (
+    <EscolhaDoPeriodo idBase="periodo" periodo={periodo} hoje={tela.hoje} aoEscolher={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })} />
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -128,17 +121,11 @@ function BarraDoPeriodo({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Link href={endereco({ periodo: anterior, pagina: 1 })} aria-label={rotuloAnterior} className={CLASSE_DA_SETA}>
-            <ChevronLeft aria-hidden className="size-5" />
-          </Link>
-          <h2 id="periodo-titulo" tabIndex={-1} className="min-w-0 flex-1 text-center texto-titulo-card text-texto-primario outline-none lg:flex-none lg:px-2" aria-live="polite">
-            {tela.rotulo}
-          </h2>
-          <Link href={endereco({ periodo: proximo, pagina: 1 })} aria-label={rotuloProximo} className={CLASSE_DA_SETA}>
-            <ChevronRight aria-hidden className="size-5" />
-          </Link>
-        </div>
+        {/* O título fica para o leitor de tela (anuncia o período novo); quem vê lê os próprios campos (E69). */}
+        <h2 id="periodo-titulo" className="sr-only" aria-live="polite">
+          {tela.rotulo}
+        </h2>
+        {periodo.tipo === "personalizado" ? null : escolha}
 
         {tela.servicos.length > 0 || tela.opcoes.length > 0 ? (
           <div className="flex min-w-0 items-center gap-2">
@@ -167,35 +154,9 @@ function BarraDoPeriodo({
         {exportar ? <div className="hidden lg:ml-auto lg:block">{exportar}</div> : null}
       </div>
 
-      {periodo.tipo === "personalizado" ? <FormularioPersonalizado key={`${periodo.de}-${periodo.ate}`} periodo={periodo} aoVer={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })} /> : null}
-    </div>
-  );
-}
+      {periodo.tipo === "personalizado" ? escolha : null}
 
-function FormularioPersonalizado({ periodo, aoVer }: { periodo: Periodo; aoVer: (p: Periodo) => void }) {
-  const [de, setDe] = React.useState(periodo.de);
-  const [ate, setAte] = React.useState(periodo.ate);
-  return (
-    <form
-      className="flex flex-col gap-3 sm:flex-row sm:items-end"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (de && ate) aoVer({ tipo: "personalizado", de, ate });
-      }}
-    >
-      <label className="flex flex-col gap-1.5">
-        <span className="texto-pequeno font-semibold text-texto-primario">De</span>
-        <input type="date" required value={de} onChange={(e) => setDe(e.target.value)} className={cn(CLASSE_DO_SELETOR, "sm:w-48")} />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="texto-pequeno font-semibold text-texto-primario">Até</span>
-        <input type="date" required value={ate} min={de} onChange={(e) => setAte(e.target.value)} className={cn(CLASSE_DO_SELETOR, "sm:w-48")} />
-      </label>
-      <Button type="submit" variant="secundario" className="rounded-full">
-        Ver período
-      </Button>
-      <p className="texto-pequeno text-texto-terciario sm:self-center">Até um ano por vez.</p>
-    </form>
+    </div>
   );
 }
 

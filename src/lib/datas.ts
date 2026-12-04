@@ -23,12 +23,16 @@ export function dataCurtaNaBahia(data: Date): string {
   return `${parte("day")} ${MESES_CURTOS[Number(parte("month")) - 1]} ${parte("year")}`;
 }
 
-const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+/** O primeiro ano que o sistema aceita num endereço ou num campo de data (E69): antes dele não há dado. */
+export const ANO_MINIMO = 2000;
+
+/** Os nomes dos meses, de Janeiro (índice 0) a Dezembro. */
+export const NOMES_DOS_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"] as const;
 
 /** O mês de uma data no horário da Bahia: `chave` "2026-10" (para agrupar) e `rotulo` "Outubro de 2026". */
 export function mesNaBahia(data: Date): { chave: string; rotulo: string } {
   const parte = partesNaBahia(data, { month: "2-digit", year: "numeric" });
-  return { chave: `${parte("year")}-${parte("month")}`, rotulo: `${MESES[Number(parte("month")) - 1]} de ${parte("year")}` };
+  return { chave: `${parte("year")}-${parte("month")}`, rotulo: `${NOMES_DOS_MESES[Number(parte("month")) - 1]} de ${parte("year")}` };
 }
 
 /**

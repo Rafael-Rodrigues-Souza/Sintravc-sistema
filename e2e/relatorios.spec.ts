@@ -6,7 +6,6 @@ import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
-import { apertar } from "./entrar";
 import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
@@ -40,6 +39,14 @@ async function cancelado(servicoId: string, pessoaId: string, inicio: Date, porB
   return linha!.id;
 }
 
+/** Escolhe o mês passado nos seletores de Mês e de Ano, como a pessoa faria, e espera o endereço mudar. */
+async function escolherOMesPassado(page: Page) {
+  const [ano, mes] = doMesPassado(1).split("-") as [string, string];
+  await page.getByLabel("Ano", { exact: true }).selectOption(ano);
+  await page.getByLabel("Mês", { exact: true }).selectOption(String(Number(mes)));
+  await expect(page).toHaveURL(new RegExp(`periodo=mes&ref=${ano}-${mes}`));
+}
+
 /** O valor de um dos quatro números (Atendimentos realizados, Pessoas atendidas, Faltas, Cancelados). */
 const numero = (page: Page, rotulo: string) => page.locator("dl > div").filter({ has: page.getByText(rotulo, { exact: true }) }).locator("dd").first();
 
@@ -63,8 +70,9 @@ test("a recepção abre a aba, volta ao mês passado e vê só a presença regis
   await entrarComo(page, pessoas.admAtd, "/painel/agenda");
   await page.getByRole("navigation", { name: "Seções de Agendamentos" }).getByRole("link", { name: "Relatórios" }).click();
   await expect(page).toHaveURL(/\/painel\/agenda\/relatorios/);
-  await page.getByRole("link", { name: "Mês anterior" }).click();
-  await expect(page).toHaveURL(new RegExp(`ref=${doMesPassado(1).slice(0, 7)}`));
+  // Abre no mês atual, com o mês e o ano nos seletores (E69).
+  await expect(page.getByLabel("Mês", { exact: true })).toHaveValue(String(Number(hoje().slice(5, 7))));
+  await escolherOMesPassado(page);
   await page.getByLabel("Serviço", { exact: true }).selectOption({ label: servico.nome });
   await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
 
@@ -115,16 +123,29 @@ test("a Comunicação não tem Agendamentos nem os Relatórios (403)", async ({ 
   expect((await page.goto("/painel/agenda/relatorios"))?.status()).toBe(403);
 });
 
-test("só com o teclado: troca para Ano e escolhe um período personalizado", async ({ page }) => {
+test("só com o teclado: o dia no campo de data, o ano no seletor e um período personalizado", async ({ page }) => {
   const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
   await mesComAtendimentos(servico.id);
   await entrarComo(page, pessoas.adm, `/painel/agenda/relatorios?servico=${servico.id}`);
+
+  await page.getByRole("link", { name: "Dia", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/periodo=dia/);
+  // O dia no campo de data (o calendário do aparelho), digitado pelo teclado.
+  await page.getByLabel("Dia", { exact: true }).fill(doMesPassado(3));
+  await expect(page).toHaveURL(new RegExp(`periodo=dia&ref=${doMesPassado(3)}`));
+  await expect(numero(page, "Atendimentos realizados")).toHaveText("1");
 
   await page.getByRole("link", { name: "Ano", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Ano", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page).toHaveURL(/periodo=ano/);
   await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
+  const anoPassado = String(Number(hoje().slice(0, 4)) - 1);
+  await page.getByLabel("Ano", { exact: true }).focus();
+  await page.getByLabel("Ano", { exact: true }).selectOption(anoPassado);
+  await expect(page).toHaveURL(new RegExp(`periodo=ano&ref=${anoPassado}`));
+  await expect(page.getByRole("heading", { name: anoPassado, exact: true })).toBeAttached();
 
   await page.getByRole("link", { name: "Personalizado", exact: true }).focus();
   await page.keyboard.press("Enter");
@@ -143,7 +164,7 @@ test.describe("Relatórios no celular e no tablet", { tag: "@responsivo" }, () =
     const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
     await mesComAtendimentos(servico.id);
     await entrarComo(page, pessoas.atd, "/painel/agenda/relatorios", { toque: hasTouch });
-    await apertar(page.getByRole("link", { name: "Mês anterior" }), hasTouch);
+    await escolherOMesPassado(page);
     await expect(numero(page, "Atendimentos realizados")).toHaveText("2");
     await expect(page.getByRole("heading", { name: "Por serviço" })).toBeVisible();
     await expect(page.getByTestId("linha-relatorio").locator("visible=true")).toHaveCount(2);
