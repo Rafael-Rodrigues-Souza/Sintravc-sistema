@@ -27,16 +27,15 @@ const AREAS: Record<AreaDoPainel, Omit<ItemDoMenu, "area">> = {
   configuracoes: { rotulo: "Configurações", href: "/painel/configuracoes", icone: "SlidersVertical" },
   agenda: { rotulo: "Agendamentos", href: "/painel/agenda", icone: "Calendar" },
   servicos: { rotulo: "Serviços", href: "/painel/servicos", icone: "Briefcase" },
-  relatorios: { rotulo: "Relatórios", href: "/painel/relatorios", icone: "ChartColumn" },
 };
 
-/** Grupos e ordem do Figma (107:715). No Atendimento, Agenda (E67) e Serviços (E66) são da Fase 1; Relatórios, da Fase 2. */
+/** Grupos e ordem do Figma (107:715). No Atendimento, Agenda (E67) e Serviços (E66); os Relatórios são uma aba da Agenda (E69). */
 const GRUPOS: { titulo: string | null; areas: AreaDoPainel[] }[] = [
   { titulo: null, areas: ["visao_geral"] },
   { titulo: "Publicações", areas: ["conteudos", "comunicados", "radio"] },
   { titulo: "Site", areas: ["pagina_inicial", "beneficios", "midia"] },
   { titulo: "Administração", areas: ["atividade", "equipe", "configuracoes"] },
-  { titulo: "Atendimento", areas: ["agenda", "servicos", "relatorios"] },
+  { titulo: "Atendimento", areas: ["agenda", "servicos"] },
 ];
 
 /** O menu de `quem`: só as áreas que ele pode abrir; grupos vazios somem. */

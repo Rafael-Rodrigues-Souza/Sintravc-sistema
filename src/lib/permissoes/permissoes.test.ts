@@ -280,17 +280,18 @@ describe("areasDoPainel(): o menu sai da mesma função", () => {
     expect(areasDoPainel(admCom, { fase: 2 })).toEqual(areasDoPainel(admCom));
   });
 
-  it("ADM Atendimento: na Fase 1, Agenda (E67) e Serviços (E66); na Fase 2, também Relatórios (E65)", () => {
+  it("ADM Atendimento: Agenda (E67, com a aba Relatórios do E69) e Serviços (E66)", () => {
     expect(areasDoPainel(admAtd)).toEqual(["agenda", "servicos"]);
-    expect(areasDoPainel(admAtd, { fase: 2 })).toEqual(["agenda", "servicos", "relatorios"]);
+    expect(areasDoPainel(admAtd, { fase: 2 })).toEqual(["agenda", "servicos"]);
   });
 
   it("Na Fase 1, o ATD vê Agenda (E67) e Serviços (E66)", () => {
     expect(areasDoPainel(atd)).toEqual(["agenda", "servicos"]);
   });
 
-  it("Na Fase 2, o ATD vê Agenda, Serviços e Relatórios", () => {
-    expect(areasDoPainel(atd, { fase: 2 })).toEqual(["agenda", "servicos", "relatorios"]);
+  it("Relatórios não é mais área do menu: é a aba da Agenda (E69)", () => {
+    expect(areasDoPainel(atd, { fase: 2 })).toEqual(["agenda", "servicos"]);
+    expect(areasDoPainel(adm, { fase: 2 })).not.toContain("relatorios");
   });
 
   it("Associado e visitante não têm menu de painel", () => {
