@@ -1,4 +1,4 @@
-import { bahiaParaUtc, somarDias } from "@/lib/datas";
+import { bahiaParaUtc, diaEmNumeros, somarDias } from "@/lib/datas";
 
 /**
  * O período dos Relatórios (RF65, E69): Dia, Mês, Ano ou Personalizado, sempre em dias do calendário da Bahia.
@@ -11,37 +11,41 @@ export type TipoDePeriodo = (typeof TIPOS_DE_PERIODO)[number];
 /** `de` e `ate` são dias da Bahia ("2026-10-01"), os dois incluídos. */
 export type Periodo = { tipo: TipoDePeriodo; de: string; ate: string };
 
-/** Proteção técnica contra um período enorme digitado à mão (como os limites do E66), não regra do sindicato. */
+/** Proteção técnica contra um período enorme digitado à mão (E69), não regra do sindicato. */
 export const PERSONALIZADO_MAXIMO_DIAS = 366;
-/** Até quantos dias o gráfico mostra barra por dia; acima disso, por mês. */
+/** O primeiro ano aceito no endereço (E69): antes dele não há atendimento no sistema. */
+export const ANO_MINIMO = 2000;
+/** Até quantos dias o gráfico mostra barra por dia; acima disso, por mês (E69). */
 export const GRAFICO_POR_DIA_ATE = 62;
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 const ehDia = (texto: string | undefined): texto is string => !!texto && /^\d{4}-\d{2}-\d{2}$/.test(texto) && bahiaParaUtc(texto, "00:00") !== null;
-const dois = (n: number) => String(n).padStart(2, "0");
-const partes = (dia: string) => dia.split("-").map(Number) as [number, number, number];
+const comDoisDigitos = (n: number) => String(n).padStart(2, "0");
+/** "2026-10-05" → [2026, 10, 5]. */
+const anoMesDia = (dia: string) => dia.split("-").map(Number) as [number, number, number];
 
 /** Último dia do mês ("2026-02" → 28). */
 const ultimoDiaDoMes = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
 
 /** Quantos dias vão de `de` até `ate`, os dois incluídos. */
 export function diasEntre(de: string, ate: string): number {
-  return Math.round((Date.UTC(...ymd(ate)) - Date.UTC(...ymd(de))) / DIA_MS) + 1;
+  return Math.round((meiaNoiteUtc(ate) - meiaNoiteUtc(de)) / DIA_MS) + 1;
 }
-const ymd = (dia: string): [number, number, number] => {
-  const [a, m, d] = partes(dia);
-  return [a, m - 1, d];
-};
+/** O dia como milissegundos da meia-noite UTC (só para contar dias entre datas). */
+function meiaNoiteUtc(dia: string): number {
+  const [ano, mes, d] = anoMesDia(dia);
+  return Date.UTC(ano, mes - 1, d);
+}
 
 function doMes(ano: number, mes: number): Periodo {
-  return { tipo: "mes", de: `${ano}-${dois(mes)}-01`, ate: `${ano}-${dois(mes)}-${dois(ultimoDiaDoMes(ano, mes))}` };
+  return { tipo: "mes", de: `${ano}-${comDoisDigitos(mes)}-01`, ate: `${ano}-${comDoisDigitos(mes)}-${comDoisDigitos(ultimoDiaDoMes(ano, mes))}` };
 }
 const doAno = (ano: number): Periodo => ({ tipo: "ano", de: `${ano}-01-01`, ate: `${ano}-12-31` });
 
 /** O período padrão: o mês de hoje. */
-export const periodoPadrao = (hoje: string): Periodo => doMes(partes(hoje)[0], partes(hoje)[1]);
+export const periodoPadrao = (hoje: string): Periodo => doMes(anoMesDia(hoje)[0], anoMesDia(hoje)[1]);
 
 export type ParametrosDoPeriodo = { periodo?: string; ref?: string; de?: string; ate?: string };
 
@@ -61,7 +65,7 @@ export function lerPeriodo(p: ParametrosDoPeriodo, hoje: string): Periodo {
     }
     case "ano": {
       const m = /^(\d{4})$/.exec(p.ref ?? "");
-      return m && Number(m[1]) >= 2000 ? doAno(Number(m[1])) : doAno(partes(hoje)[0]);
+      return m && Number(m[1]) >= ANO_MINIMO ? doAno(Number(m[1])) : doAno(anoMesDia(hoje)[0]);
     }
     case "personalizado": {
       if (!ehDia(p.de) || !ehDia(p.ate)) return periodoPadrao(hoje);
@@ -90,7 +94,7 @@ export function parametrosDoPeriodo(periodo: Periodo): Record<string, string> {
 
 /** O mesmo tipo de período que contém `hoje` (ao trocar Dia/Mês/Ano na tela, parte do dia de referência). */
 export function periodoDoTipo(tipo: TipoDePeriodo, referencia: string, atual?: Periodo): Periodo {
-  const [ano, mes] = partes(referencia);
+  const [ano, mes] = anoMesDia(referencia);
   switch (tipo) {
     case "dia":
       return { tipo, de: referencia, ate: referencia };
@@ -99,13 +103,13 @@ export function periodoDoTipo(tipo: TipoDePeriodo, referencia: string, atual?: P
     case "ano":
       return doAno(ano);
     case "personalizado":
-      return { tipo, de: atual?.de ?? `${ano}-${dois(mes)}-01`, ate: atual?.ate ?? referencia };
+      return { tipo, de: atual?.de ?? `${ano}-${comDoisDigitos(mes)}-01`, ate: atual?.ate ?? referencia };
   }
 }
 
 /** O período vizinho (as setas): o dia, o mês ou o ano antes (−1) ou depois (+1); o personalizado anda o próprio tamanho. */
 export function periodoVizinho(periodo: Periodo, passo: -1 | 1): Periodo {
-  const [ano, mes] = partes(periodo.de);
+  const [ano, mes] = anoMesDia(periodo.de);
   switch (periodo.tipo) {
     case "dia": {
       const dia = somarDias(periodo.de, passo);
@@ -124,8 +128,11 @@ export function periodoVizinho(periodo: Periodo, passo: -1 | 1): Periodo {
   }
 }
 
+/** Um trecho de tempo em instantes UTC: começa em `inicio` (incluído) e vai até `fim` (de fora). */
+export type Intervalo = { inicio: Date; fim: Date };
+
 /** O período em instantes UTC: [00h00 de `de`, 00h00 do dia seguinte a `ate`) na Bahia (RNF06). */
-export function intervaloUtc(periodo: Pick<Periodo, "de" | "ate">): { inicio: Date; fim: Date } {
+export function intervaloUtc(periodo: Pick<Periodo, "de" | "ate">): Intervalo {
   return { inicio: bahiaParaUtc(periodo.de, "00:00")!, fim: bahiaParaUtc(somarDias(periodo.ate, 1), "00:00")! };
 }
 
@@ -140,15 +147,15 @@ export function agrupamentoDoGrafico(periodo: Periodo): "dia" | "mes" | null {
 }
 
 /** "5 de novembro" (sem o ano). */
-const diaEMes = (dia: string) => `${partes(dia)[2]} de ${MESES[partes(dia)[1] - 1]}`;
+const diaEMes = (dia: string) => `${anoMesDia(dia)[2]} de ${MESES[anoMesDia(dia)[1] - 1]}`;
 
 /**
  * Um trecho de dias por extenso: "3 de dezembro", "1 a 4 de novembro", "28 de setembro a 4 de outubro"
  * e, entre anos diferentes, com os anos: "20 de dezembro de 2025 a 4 de janeiro de 2026".
  */
 export function trechoPorExtenso(de: string, ate: string, { comAno = false }: { comAno?: boolean } = {}): string {
-  const [anoDe, mesDe, diaDe] = partes(de);
-  const [anoAte, mesAte] = partes(ate);
+  const [anoDe, mesDe, diaDe] = anoMesDia(de);
+  const [anoAte, mesAte] = anoMesDia(ate);
   const ano = comAno ? ` de ${anoAte}` : "";
   if (de === ate) return `${diaEMes(de)}${ano}`;
   if (anoDe !== anoAte) return `${diaEMes(de)} de ${anoDe} a ${diaEMes(ate)} de ${anoAte}`;
@@ -158,7 +165,7 @@ export function trechoPorExtenso(de: string, ate: string, { comAno = false }: { 
 
 /** O título do período na tela e no arquivo: "Outubro de 2026", "2026", "28 de outubro de 2026", "1 a 15 de outubro de 2026". */
 export function rotuloDoPeriodo(periodo: Periodo): string {
-  const [ano, mes] = partes(periodo.de);
+  const [ano, mes] = anoMesDia(periodo.de);
   switch (periodo.tipo) {
     case "mes":
       return `${MESES[mes - 1]!.charAt(0).toUpperCase()}${MESES[mes - 1]!.slice(1)} de ${ano}`;
@@ -171,8 +178,7 @@ export function rotuloDoPeriodo(periodo: Periodo): string {
 
 /** O período em números, para a linha de informação: "01/10 a 28/10/2026". */
 export function periodoEmNumeros(de: string, ate: string): string {
-  const curto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-  return de === ate ? `${curto(de)}/${de.slice(0, 4)}` : `${curto(de)} a ${curto(ate)}/${ate.slice(0, 4)}`;
+  return de === ate ? diaEmNumeros(de, { comAno: true }) : `${diaEmNumeros(de)} a ${diaEmNumeros(ate, { comAno: true })}`;
 }
 
 export type Comparacao = { de: string; ate: string; rotulo: string };
@@ -189,10 +195,26 @@ export function comparacaoDoPeriodo(periodo: Periodo, hoje: string): Comparacao 
   if (!incluiHoje(periodo, hoje) || periodo.tipo === "dia") {
     return { de: anterior.de, ate: anterior.ate, rotulo: rotuloDoAnterior(anterior, periodo) };
   }
-  const passados = diasEntre(periodo.de, hoje);
-  const fim = somarDias(anterior.de, passados - 1);
-  const ate = fim < anterior.ate ? fim : anterior.ate;
+  const ate = periodo.tipo === "personalizado" ? personalizadoAteHoje(periodo, anterior, hoje) : mesmaDataNoAnterior(hoje, anterior);
   return { de: anterior.de, ate, rotulo: trechoPorExtenso(anterior.de, ate, { comAno: periodo.tipo === "ano" }) };
+}
+
+/**
+ * No mês e no ano, a mesma data dentro do período anterior (4/12/2028 → 4/12/2027; 31/03 → 28/02; 29/02 → 28/02):
+ * contar dias erraria um dia no ano bissexto.
+ */
+function mesmaDataNoAnterior(hoje: string, anterior: Periodo): string {
+  const [anoAnterior, mesAnterior] = anoMesDia(anterior.de);
+  const [, mesDeHoje, diaDeHoje] = anoMesDia(hoje);
+  const mes = anterior.tipo === "ano" ? mesDeHoje : mesAnterior;
+  const dia = Math.min(diaDeHoje, ultimoDiaDoMes(anoAnterior, mes));
+  return `${anoAnterior}-${comDoisDigitos(mes)}-${comDoisDigitos(dia)}`;
+}
+
+/** No personalizado, os dias já passados, contados desde o começo do trecho anterior (que tem o mesmo tamanho). */
+function personalizadoAteHoje(periodo: Periodo, anterior: Periodo, hoje: string): string {
+  const fim = somarDias(anterior.de, diasEntre(periodo.de, hoje) - 1);
+  return fim < anterior.ate ? fim : anterior.ate;
 }
 
 function personalizadoAnterior(periodo: Periodo): Periodo {
@@ -204,11 +226,11 @@ function personalizadoAnterior(periodo: Periodo): Periodo {
 function rotuloDoAnterior(anterior: Periodo, atual: Periodo): string {
   switch (anterior.tipo) {
     case "mes": {
-      const nome = MESES[partes(anterior.de)[1] - 1]!;
-      return partes(anterior.de)[0] === partes(atual.de)[0] ? nome : `${nome} de ${partes(anterior.de)[0]}`;
+      const nome = MESES[anoMesDia(anterior.de)[1] - 1]!;
+      return anoMesDia(anterior.de)[0] === anoMesDia(atual.de)[0] ? nome : `${nome} de ${anoMesDia(anterior.de)[0]}`;
     }
     case "ano":
-      return String(partes(anterior.de)[0]);
+      return String(anoMesDia(anterior.de)[0]);
     case "dia":
       return diaEMes(anterior.de);
     case "personalizado":
@@ -225,10 +247,10 @@ export function chavesDoGrafico(periodo: Periodo): string[] {
   if (agrupamento === null) return [];
   if (agrupamento === "dia") return Array.from({ length: diasEntre(periodo.de, periodo.ate) }, (_, i) => somarDias(periodo.de, i));
   const chaves: string[] = [];
-  let [ano, mes] = partes(periodo.de);
+  let [ano, mes] = anoMesDia(periodo.de);
   const fim = periodo.ate.slice(0, 7);
   for (;;) {
-    const chave = `${ano}-${dois(mes)}`;
+    const chave = `${ano}-${comDoisDigitos(mes)}`;
     chaves.push(chave);
     if (chave >= fim) return chaves;
     mes += 1;

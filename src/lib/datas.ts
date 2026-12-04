@@ -108,6 +108,12 @@ export function bahiaEmCampos(instante: Date): { data: string; hora: string } {
   return { data: `${parte("year")}-${parte("month")}-${parte("day")}`, hora: `${parte("hour")}:${parte("minute")}` };
 }
 
+/** Um dia ("2026-11-03") em números: "03/11", ou "03/11/2026" com o ano. */
+export function diaEmNumeros(dia: string, { comAno = false }: { comAno?: boolean } = {}): string {
+  const [ano, mes, d] = dia.split("-");
+  return comAno ? `${d}/${mes}/${ano}` : `${d}/${mes}`;
+}
+
 /** "03/11/2026 às 08h00", a partir dos campos da tela (que já estão no horário da Bahia). */
 export function camposEmTexto({ data, hora }: { data: string; hora: string }): string {
   const [ano, mes, dia] = data.split("-");

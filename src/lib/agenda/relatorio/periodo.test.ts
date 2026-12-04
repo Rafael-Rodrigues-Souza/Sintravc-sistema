@@ -122,6 +122,15 @@ describe("comparacaoDoPeriodo (E69)", () => {
     });
   });
 
+  it("ano em andamento num ano bissexto: a mesma data do ano anterior, não o mesmo número de dias", () => {
+    expect(comparacaoDoPeriodo({ tipo: "ano", de: "2028-01-01", ate: "2028-12-31" }, "2028-12-04")).toMatchObject({ de: "2027-01-01", ate: "2027-12-04" });
+    expect(comparacaoDoPeriodo({ tipo: "ano", de: "2029-01-01", ate: "2029-12-31" }, "2029-12-04")).toMatchObject({ de: "2028-01-01", ate: "2028-12-04" });
+  });
+
+  it("em 29/02, o ano anterior vai até 28/02", () => {
+    expect(comparacaoDoPeriodo({ tipo: "ano", de: "2028-01-01", ate: "2028-12-31" }, "2028-02-29")).toMatchObject({ de: "2027-01-01", ate: "2027-02-28" });
+  });
+
   it("personalizado em andamento: os dias já passados, logo antes do período", () => {
     expect(comparacaoDoPeriodo({ tipo: "personalizado", de: "2026-12-01", ate: "2026-12-10" }, HOJE)).toMatchObject({
       de: "2026-11-21",

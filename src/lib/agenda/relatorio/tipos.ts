@@ -7,14 +7,24 @@ export type EscolhaDeServico = string;
 export const ESCOLHA_TODOS = "todos";
 export const ESCOLHA_MEUS = "meus";
 
+/** A escolha padrão do seletor: o Atendimento abre nos seus serviços; o ADM geral e o ADM Atendimento, em todos. */
+export const escolhaPadrao = (ehAtendimento: boolean): EscolhaDeServico => (ehAtendimento ? ESCOLHA_MEUS : ESCOLHA_TODOS);
+
 export const LISTAS = ["realizados", "faltas", "cancelados"] as const;
 export type ListaDoRelatorio = (typeof LISTAS)[number];
 export const NOME_DA_LISTA: Record<ListaDoRelatorio, string> = { realizados: "Realizados", faltas: "Faltas", cancelados: "Cancelados" };
 
-/** Linhas por página na Lista de atendimentos da tela. O arquivo exportado leva todas. */
+/** Linhas por página na Lista de atendimentos da tela (E69). O arquivo exportado leva todas. */
 export const POR_PAGINA = 20;
 
 export type NumerosDoServico = { realizados: number; faltas: number; canceladosEquipe: number; canceladosBloqueio: number; cancelados: number; pessoas: number };
+
+/** Quantos atendimentos cada lista tem (as pílulas da tela e o total da página). */
+export const contagemDasListas = (n: Pick<NumerosDoServico, "realizados" | "faltas" | "cancelados">): Record<ListaDoRelatorio, number> => ({
+  realizados: n.realizados,
+  faltas: n.faltas,
+  cancelados: n.cancelados,
+});
 
 /** Comparecimento = realizados ÷ (realizados + faltas); null sem presença registrada. */
 export const comparecimento = (n: Pick<NumerosDoServico, "realizados" | "faltas">) =>

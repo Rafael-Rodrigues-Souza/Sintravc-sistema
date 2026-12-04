@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, agendamentoPeloId, amanha, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // Bloqueios de horário (RN35, E68) pela tela: a aba Bloqueios em Agendamentos, o “Bloquear horário” com a

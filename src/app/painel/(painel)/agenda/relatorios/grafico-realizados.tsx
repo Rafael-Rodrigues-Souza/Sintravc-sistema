@@ -1,4 +1,5 @@
 import { numeroEmTexto } from "@/lib/agenda/relatorio/tipos";
+import { diaEmNumeros } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 
 type Barra = { chave: string; rotulo: string; total: number };
@@ -78,13 +79,13 @@ export function GraficoRealizados({
 
       {emAndamento ? (
         <figcaption className="texto-pequeno text-texto-terciario">
-          {agrupamento === "dia" ? `Hoje (${hoje.slice(8, 10)}/${hoje.slice(5, 7)}) ainda está em andamento.` : "Este mês ainda está em andamento."}
+          {agrupamento === "dia" ? `Hoje (${diaEmNumeros(hoje)}) ainda está em andamento.` : "Este mês ainda está em andamento."}
           {futuras.length > 0 ? ` ${futuras.length === 1 ? "O último" : `Os últimos ${futuras.length}`} ainda sem dados.` : ""}
         </figcaption>
       ) : null}
 
       <div className="sr-only">
-      <table>
+        <table>
         <caption>{titulo}</caption>
         <thead>
           <tr>
@@ -95,7 +96,7 @@ export function GraficoRealizados({
         <tbody>
           {barras.map((b) => (
             <tr key={b.chave}>
-              <th scope="row">{agrupamento === "dia" ? `${b.chave.slice(8, 10)}/${b.chave.slice(5, 7)}` : `${b.rotulo}/${b.chave.slice(0, 4)}`}</th>
+              <th scope="row">{agrupamento === "dia" ? diaEmNumeros(b.chave) : `${b.rotulo}/${b.chave.slice(0, 4)}`}</th>
               <td>{numeroEmTexto(b.total)}</td>
             </tr>
           ))}

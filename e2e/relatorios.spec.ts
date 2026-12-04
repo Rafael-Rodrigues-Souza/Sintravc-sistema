@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // Relatórios de atendimento (E69) pela tela, como a recepção e o Atendimento usariam: a aba, o mês anterior
@@ -74,8 +74,9 @@ test("a recepção abre a aba, volta ao mês passado e vê só a presença regis
   await expect(numero(page, "Cancelados")).toHaveText("2");
   await expect(page.getByText("1 pela equipe · 1 por bloqueio")).toBeVisible();
   await expect(page.getByText("33,3% das presenças registradas")).toBeVisible();
-  // O pendente e o confirmado vencido ficam fora dos totais e aparecem na faixa (RN30, RN38).
-  await expect(page.getByRole("alert").filter({ hasText: "2 atendimentos aguardam o registro de presença" })).toBeVisible();
+  // O pendente e o confirmado vencido ficam fora dos totais. A faixa é a mesma da Agenda (E68): conta o Pendente
+  // de registro e o “Ver pendentes” leva à lista dele.
+  await expect(page.getByRole("alert").filter({ hasText: "1 atendimento com presença pendente" })).toBeVisible();
 
   const linhas = page.getByTestId("linha-relatorio").locator("visible=true");
   await expect(linhas).toHaveCount(2);
@@ -88,6 +89,9 @@ test("a recepção abre a aba, volta ao mês passado e vê só a presença regis
   await expect(linhas).toHaveCount(1);
   await expect(linhas.first()).toContainText(beto.nome);
   await expect(linhas.first()).toContainText("Faltou");
+
+  await page.getByRole("alert").getByRole("link", { name: "Ver pendentes" }).click();
+  await expect(page).toHaveURL(/\/painel\/agenda\?pendentes=1/);
 });
 
 test("o Atendimento vê só os seus serviços e o endereço com o serviço de outro dá 403", async ({ page }) => {

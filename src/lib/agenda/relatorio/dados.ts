@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ import { exigir, pode, SemPermissao, type QuemDaEquipe } from "@/lib/permissoes"
 import type { IconeDeServico } from "@/lib/servicos/regras";
 
 import { responsaveisPorServico } from "../atendimento";
+import { contarPendentes } from "../pendentes";
 import { hojeNaBahia } from "../regras";
 import {
   agrupamentoDoGrafico,
@@ -18,9 +19,19 @@ import {
   intervaloUtc,
   rotuloDoEixo,
   rotuloDoPeriodo,
+  type Intervalo,
   type Periodo,
 } from "./periodo";
-import { ESCOLHA_MEUS, ESCOLHA_TODOS, POR_PAGINA, type EscolhaDeServico, type ListaDoRelatorio, type NumerosDoServico } from "./tipos";
+import {
+  contagemDasListas,
+  ESCOLHA_MEUS,
+  ESCOLHA_TODOS,
+  escolhaPadrao,
+  POR_PAGINA,
+  type EscolhaDeServico,
+  type ListaDoRelatorio,
+  type NumerosDoServico,
+} from "./tipos";
 
 export { POR_PAGINA } from "./tipos";
 
@@ -46,16 +57,16 @@ export class ServicoNaoEncontrado extends Error {
 
 export type ServicoDoRelatorio = { id: string; nome: string; icone: IconeDeServico; indisponivel: boolean; responsaveisIds: string[] };
 
-/** A escolha padrão do seletor: o Atendimento abre nos seus serviços; os ADMs, em todos. */
-export const escolhaPadrao = (quem: QuemDaEquipe): EscolhaDeServico => (quem.perfil === "ATD" ? ESCOLHA_MEUS : ESCOLHA_TODOS);
-
 /**
  * Os serviços que entram no relatório e as opções do seletor. Lança SemPermissao quando a escolha inclui
  * serviço de outro responsável (o ATD com “todos” ou com o id de um serviço que não é dele) e
  * ServicoNaoEncontrado quando o id não existe. O ATD sem nenhum serviço recebe a lista vazia, sem números.
  */
-export async function servicosDoRelatorio(db: Leitor, quem: QuemDaEquipe, escolha: EscolhaDeServico = escolhaPadrao(quem)) {
+export async function servicosDoRelatorio(db: Leitor, quem: QuemDaEquipe, pedida?: EscolhaDeServico) {
   exigir(quem, "abrir", { tipo: "relatorio" });
+  const ehAtendimento = quem.perfil === "ATD";
+  // “Meus serviços” é a escolha do Atendimento; para o ADM geral e o ADM Atendimento, vale “todos” (E69).
+  const escolha = pedida === undefined || (pedida === ESCOLHA_MEUS && !ehAtendimento) ? escolhaPadrao(ehAtendimento) : pedida;
   const [linhas, responsaveis] = await Promise.all([
     db
       .select({ id: servico.id, nome: servico.nome, icone: servico.icone, indisponivel: servico.indisponivel })
@@ -82,11 +93,11 @@ export async function servicosDoRelatorio(db: Leitor, quem: QuemDaEquipe, escolh
 
 const ZERO: NumerosDoServico = { realizados: 0, faltas: 0, canceladosEquipe: 0, canceladosBloqueio: 0, cancelados: 0, pessoas: 0 };
 
-const noIntervalo = (ids: string[], intervalo: { inicio: Date; fim: Date }) =>
+const noIntervalo = (ids: string[], intervalo: Intervalo) =>
   and(inArray(agendamento.servicoId, ids), gte(agendamento.inicio, intervalo.inicio), lt(agendamento.inicio, intervalo.fim));
 
 /** Os números de cada serviço e do total (as pessoas do total são distintas entre os serviços). */
-async function numeros(db: Leitor, ids: string[], intervalo: { inicio: Date; fim: Date }) {
+async function numeros(db: Leitor, ids: string[], intervalo: Intervalo) {
   if (ids.length === 0) return { porServico: new Map<string, NumerosDoServico>(), total: ZERO };
   const contagens = {
     realizados: sql<number>`count(*) filter (where ${agendamento.estado} = 'concluido')::int`,
@@ -111,7 +122,7 @@ async function numeros(db: Leitor, ids: string[], intervalo: { inicio: Date; fim
 }
 
 /** Realizados por dia ("2026-10-05") ou por mês ("2026-10"), no calendário da Bahia. */
-async function realizadosPorChave(db: Leitor, ids: string[], intervalo: { inicio: Date; fim: Date }, agrupamento: "dia" | "mes") {
+async function realizadosPorChave(db: Leitor, ids: string[], intervalo: Intervalo, agrupamento: "dia" | "mes") {
   if (ids.length === 0) return new Map<string, number>();
   // Constantes do código, escritas no SQL (sem parâmetro) para o GROUP BY casar com o SELECT.
   const formato = sql.raw(agrupamento === "dia" ? "'YYYY-MM-DD'" : "'YYYY-MM'");
@@ -122,24 +133,6 @@ async function realizadosPorChave(db: Leitor, ids: string[], intervalo: { inicio
     .where(and(noIntervalo(ids, intervalo), eq(agendamento.estado, "concluido")))
     .groupBy(chave);
   return new Map(linhas.map((l) => [l.chave, l.total]));
-}
-
-/** Quantos atendimentos do relatório ainda esperam a presença: os Pendentes de registro e os confirmados que já terminaram. */
-async function aguardando(db: Leitor, ids: string[], intervalo: { inicio: Date; fim: Date }, agora: Date) {
-  if (ids.length === 0) return { pendentes: 0, terminados: 0 };
-  const [linha] = await db
-    .select({
-      pendentes: sql<number>`count(*) filter (where ${agendamento.estado} = 'pendente_registro')::int`,
-      terminados: sql<number>`count(*) filter (where ${agendamento.estado} = 'confirmado')::int`,
-    })
-    .from(agendamento)
-    .where(
-      and(
-        noIntervalo(ids, intervalo),
-        or(eq(agendamento.estado, "pendente_registro"), and(eq(agendamento.estado, "confirmado"), lte(agendamento.fim, agora))),
-      ),
-    );
-  return linha ?? { pendentes: 0, terminados: 0 };
 }
 
 export type LinhaDaLista = {
@@ -165,7 +158,7 @@ export type LinhaDaLista = {
 export async function linhasDaLista(
   db: Leitor,
   ids: string[],
-  intervalo: { inicio: Date; fim: Date },
+  intervalo: Intervalo,
   { listas, ordem, limite, deslocamento = 0 }: { listas: readonly ListaDoRelatorio[]; ordem: "recentes" | "horario"; limite?: number; deslocamento?: number },
 ): Promise<LinhaDaLista[]> {
   if (ids.length === 0 || listas.length === 0) return [];
@@ -226,11 +219,10 @@ export async function lerRelatorio(db: Leitor, entrada: EntradaDoRelatorio, deps
   const agrupamento = agrupamentoDoGrafico(periodo);
   const comparacao = comparacaoDoPeriodo(periodo, hoje);
 
-  const [atual, porChave, anterior, espera] = await Promise.all([
+  const [atual, porChave, anterior] = await Promise.all([
     numeros(db, ids, intervalo),
     agrupamento ? realizadosPorChave(db, ids, intervalo, agrupamento) : Promise.resolve(new Map<string, number>()),
     comparacao ? numeros(db, ids, intervaloUtc(comparacao)) : Promise.resolve(null),
-    aguardando(db, ids, intervalo, agora),
   ]);
 
   return {
@@ -245,7 +237,6 @@ export async function lerRelatorio(db: Leitor, entrada: EntradaDoRelatorio, deps
     meus: escolhidos.filter((s) => s.responsaveisIds.includes(deps.quem.id)).map((s) => s.nome),
     total: atual.total,
     comparacao: comparacao && anterior ? { rotulo: comparacao.rotulo, realizados: anterior.total.realizados } : null,
-    aguardando: espera,
     grafico: {
       agrupamento,
       barras: chavesDoGrafico(periodo).map((chave) => ({ chave, rotulo: rotuloDoEixo(chave), total: porChave.get(chave) ?? 0 })),
@@ -267,11 +258,16 @@ export async function relatorioDeAtendimento(
   const relatorio = await lerRelatorio(banco(), entrada, deps);
   const lista = entrada.lista ?? "realizados";
   const pagina = Math.max(1, Math.floor(entrada.pagina ?? 1));
-  const totalDaLista = { realizados: relatorio.total.realizados, faltas: relatorio.total.faltas, cancelados: relatorio.total.cancelados }[lista];
+  const totalDaLista = contagemDasListas(relatorio.total)[lista];
   // Todas as páginas até a pedida (o “Ver mais” acrescenta embaixo).
-  const linhas = await linhasDaLista(banco(), relatorio.ids, relatorio.intervalo, { listas: [lista], ordem: "recentes", limite: pagina * POR_PAGINA });
+  const [linhas, pendentes] = await Promise.all([
+    linhasDaLista(banco(), relatorio.ids, relatorio.intervalo, { listas: [lista], ordem: "recentes", limite: pagina * POR_PAGINA }),
+    // A mesma contagem e o mesmo escopo da faixa da Agenda (E68): o número bate com o “Ver pendentes”.
+    contarPendentes({ quem: deps.quem }),
+  ]);
   return {
     ...semInterno(relatorio),
+    pendentes,
     lista: {
       tipo: lista,
       pagina,

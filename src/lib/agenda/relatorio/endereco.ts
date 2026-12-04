@@ -7,21 +7,28 @@ import { lerPeriodo, parametrosDoPeriodo, type Periodo } from "./periodo";
  */
 export const CAMINHO_DOS_RELATORIOS = "/painel/agenda/relatorios";
 
+/** Proteção técnica contra um “Ver mais” sem fim digitado no endereço (E69): 1000 páginas de 20. */
+const PAGINA_MAXIMA = 1000;
+
 export type PedidoDoRelatorio = { periodo: Periodo; servico?: EscolhaDeServico; lista: ListaDoRelatorio; pagina: number };
 
+/** O que muda de um endereço para outro (período, serviço, lista ou página); o resto continua como está. */
+export type MudancaNoEndereco = Partial<PedidoDoRelatorio>;
+
 type Busca = Record<string, string | string[] | undefined>;
-const um = (valor: string | string[] | undefined) => (Array.isArray(valor) ? valor[0] : valor);
+/** O primeiro valor de um parâmetro que veio repetido na URL. */
+const primeiroValor = (valor: string | string[] | undefined) => (Array.isArray(valor) ? valor[0] : valor);
 
 /** Lê o pedido dos parâmetros da URL (o que não fizer sentido vira o padrão). */
 export function lerPedido(busca: Busca, hoje: string): PedidoDoRelatorio {
-  const lista = um(busca.lista);
-  const pagina = Number(um(busca.pagina));
-  const servico = um(busca.servico);
+  const lista = primeiroValor(busca.lista);
+  const pagina = Number(primeiroValor(busca.pagina));
+  const servico = primeiroValor(busca.servico);
   return {
-    periodo: lerPeriodo({ periodo: um(busca.periodo), ref: um(busca.ref), de: um(busca.de), ate: um(busca.ate) }, hoje),
+    periodo: lerPeriodo({ periodo: primeiroValor(busca.periodo), ref: primeiroValor(busca.ref), de: primeiroValor(busca.de), ate: primeiroValor(busca.ate) }, hoje),
     servico: servico || undefined,
     lista: (LISTAS as readonly string[]).includes(lista ?? "") ? (lista as ListaDoRelatorio) : "realizados",
-    pagina: Number.isInteger(pagina) && pagina >= 1 && pagina <= 1000 ? pagina : 1,
+    pagina: Number.isInteger(pagina) && pagina >= 1 && pagina <= PAGINA_MAXIMA ? pagina : 1,
   };
 }
 

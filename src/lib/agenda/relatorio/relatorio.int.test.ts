@@ -48,7 +48,8 @@ describe("relatório de atendimento: o que conta (RN38, E69)", () => {
     const r = await relatorioDeAtendimento({ periodo: MARCO, servico: s.id }, { quem: atd, agora: HOJE });
 
     expect(r.total).toEqual({ realizados: 3, faltas: 1, cancelados: 2, canceladosEquipe: 1, canceladosBloqueio: 1, pessoas: 2 });
-    expect(r.aguardando).toEqual({ pendentes: 1, terminados: 1 });
+    // A faixa usa a mesma contagem da Agenda (E68): só o Pendente de registro, nos serviços da pessoa.
+    expect(r.pendentes).toBe(1);
     expect(r.porServico).toEqual([expect.objectContaining({ id: s.id, realizados: 3, faltas: 1, cancelados: 2, pessoas: 2 })]);
     expect(r.grafico.agrupamento).toBe("dia");
     expect(r.grafico.barras).toHaveLength(31);
@@ -155,6 +156,16 @@ describe("relatório de atendimento: quem vê o quê (RN56, E69)", () => {
     for (const perfil of ["COM", "ADM_COM"] as const) {
       const quem = await membro(criados, perfil);
       await expect(relatorioDeAtendimento({ periodo: MARCO }, { quem, agora: HOJE })).rejects.toBeInstanceOf(SemPermissao);
+    }
+  });
+
+  it("“meus” no endereço vale “todos” para o ADM geral e o ADM Atendimento", async () => {
+    const { s, outro } = await cenario();
+    for (const perfil of ["ADM", "ADM_ATD"] as const) {
+      const quem = await membro(criados, perfil);
+      const r = await relatorioDeAtendimento({ periodo: MARCO, servico: "meus" }, { quem, agora: HOJE });
+      expect(r.escolha).toBe("todos");
+      expect(r.servicos.map((x) => x.id)).toEqual(expect.arrayContaining([s.id, outro.id]));
     }
   });
 

@@ -1,32 +1,33 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
-import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
-import { enderecoDoRelatorio } from "@/lib/agenda/relatorio/endereco";
+import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
 import { periodoDoTipo, periodoEmNumeros, periodoVizinho, TIPOS_DE_PERIODO, type Periodo, type TipoDePeriodo } from "@/lib/agenda/relatorio/periodo";
 import {
   comparecimento,
+  contagemDasListas,
   ESCOLHA_MEUS,
-  ESCOLHA_TODOS,
+  escolhaPadrao,
   LISTAS,
   NOME_DA_LISTA,
   numeroEmTexto,
   porcentagem,
   textoDaComparacao,
-  type ListaDoRelatorio,
   type NumerosDoServico,
 } from "@/lib/agenda/relatorio/tipos";
-import { bahiaEmCampos } from "@/lib/datas";
+import { bahiaEmCampos, diaEmNumeros } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 
+import { FaixaDePendentes } from "../pendentes-da-agenda";
 import { SeloDoEstado } from "../selo-do-estado";
+import { Vazio } from "../vazio";
 import { GraficoRealizados } from "./grafico-realizados";
 
 const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
@@ -51,8 +52,8 @@ const CLASSE_DO_CARTAO = "rounded-[20px] border border-borda-padrao bg-fundo-sup
  */
 export function AreaRelatorios({ tela, ehAtendimento, exportar }: { tela: TelaDoRelatorio; ehAtendimento: boolean; exportar?: React.ReactNode }) {
   const { periodo, escolha, lista } = tela;
-  const servicoNaUrl = escolha === (ehAtendimento ? ESCOLHA_MEUS : ESCOLHA_TODOS) ? undefined : escolha;
-  const endereco = (mudanca: { periodo?: Periodo; servico?: string; lista?: ListaDoRelatorio; pagina?: number }) =>
+  const servicoNaUrl = escolha === escolhaPadrao(ehAtendimento) ? undefined : escolha;
+  const endereco = (mudanca: MudancaNoEndereco) =>
     enderecoDoRelatorio({
       periodo: mudanca.periodo ?? periodo,
       servico: "servico" in mudanca ? mudanca.servico : servicoNaUrl,
@@ -75,7 +76,7 @@ export function AreaRelatorios({ tela, ehAtendimento, exportar }: { tela: TelaDo
       ) : (
         <>
           <LinhaDeInformacao tela={tela} ehAtendimento={ehAtendimento} />
-          <FaixaDeEspera tela={tela} />
+          <FaixaDePendentes total={tela.pendentes} href="/painel/agenda?pendentes=1" />
           <Numeros tela={tela} />
           {tela.grafico.agrupamento ? (
             <GraficoRealizados barras={tela.grafico.barras} agrupamento={tela.grafico.agrupamento} hoje={tela.hoje} emAndamento={tela.emAndamento} />
@@ -97,7 +98,7 @@ function BarraDoPeriodo({
 }: {
   tela: TelaDoRelatorio;
   ehAtendimento: boolean;
-  endereco: (m: { periodo?: Periodo; servico?: string; lista?: ListaDoRelatorio; pagina?: number }) => string;
+  endereco: (mudanca: MudancaNoEndereco) => string;
   exportar?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -149,12 +150,11 @@ function BarraDoPeriodo({
               value={tela.escolha}
               onChange={(e) => {
                 const valor = e.target.value;
-                const padrao = ehAtendimento ? ESCOLHA_MEUS : ESCOLHA_TODOS;
-                router.push(endereco({ servico: valor === padrao ? undefined : valor, pagina: 1 }), { scroll: false });
+                router.push(endereco({ servico: valor === escolhaPadrao(ehAtendimento) ? undefined : valor, pagina: 1 }), { scroll: false });
               }}
               className={CLASSE_DO_SELETOR}
             >
-              {ehAtendimento ? <option value={ESCOLHA_MEUS}>Meus serviços</option> : <option value={ESCOLHA_TODOS}>Todos os serviços</option>}
+              <option value={escolhaPadrao(ehAtendimento)}>{ehAtendimento ? "Meus serviços" : "Todos os serviços"}</option>
               {tela.opcoes.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nome}
@@ -201,39 +201,22 @@ function FormularioPersonalizado({ periodo, aoVer }: { periodo: Periodo; aoVer: 
 
 function LinhaDeInformacao({ tela, ehAtendimento }: { tela: TelaDoRelatorio; ehAtendimento: boolean }) {
   const ate = tela.emAndamento ? tela.hoje : tela.periodo.ate;
-  const partes = [
+  const trechos = [
     ehAtendimento && tela.escolha === ESCOLHA_MEUS ? `Você vê só os seus serviços (${listaDeNomes(tela.meus)})` : null,
     periodoEmNumeros(tela.periodo.de, ate),
-    tela.emAndamento && tela.periodo.tipo !== "dia" ? `o período fecha em ${tela.periodo.ate.slice(8, 10)}/${tela.periodo.ate.slice(5, 7)}` : null,
+    tela.emAndamento && tela.periodo.tipo !== "dia" ? `o período fecha em ${diaEmNumeros(tela.periodo.ate)}` : null,
   ].filter(Boolean);
   return (
     <p className="flex items-start gap-2 texto-pequeno text-texto-secundario">
       <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>
-        {partes.join(" · ")}. Conta como realizado só o atendimento com presença registrada (Concluído).
+        {trechos.join(" · ")}. Conta como realizado só o atendimento com presença registrada (Concluído).
       </span>
     </p>
   );
 }
 
 const listaDeNomes = (nomes: string[]) => (nomes.length <= 1 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`);
-
-/** Os atendimentos que ainda esperam a presença ficam fora dos totais (RN30, RN38). */
-function FaixaDeEspera({ tela }: { tela: TelaDoRelatorio }) {
-  const { pendentes, terminados } = tela.aguardando;
-  const total = pendentes + terminados;
-  if (total === 0) return null;
-  return (
-    <Alerta tipo="aviso" titulo={total === 1 ? "1 atendimento aguarda o registro de presença" : `${total} atendimentos aguardam o registro de presença`}>
-      <span className="flex flex-col items-start gap-2">
-        <span>Eles só entram nos totais depois que a presença é registrada (Concluído ou Faltou). Atendimentos com exceção ao limite aparecem marcados na lista.</span>
-        <Button asChild variant="secundario" size="pequeno">
-          <Link href={pendentes > 0 ? "/painel/agenda?pendentes=1" : "/painel/agenda"}>{pendentes > 0 ? "Ver pendentes" : "Abrir a agenda de hoje"}</Link>
-        </Button>
-      </span>
-    </Alerta>
-  );
-}
 
 function Numeros({ tela }: { tela: TelaDoRelatorio }) {
   const { total } = tela;
@@ -276,7 +259,7 @@ function Numeros({ tela }: { tela: TelaDoRelatorio }) {
   );
 }
 
-const traco = (n: number, mostrar: boolean) => (mostrar ? numeroEmTexto(n) : "—");
+const numeroOuTravessao = (n: number, mostrar: boolean) => (mostrar ? numeroEmTexto(n) : "—");
 
 function PorServico({ tela }: { tela: TelaDoRelatorio }) {
   const temNumeros = (n: NumerosDoServico) => n.realizados + n.faltas + n.cancelados > 0;
@@ -334,11 +317,11 @@ function PorServico({ tela }: { tela: TelaDoRelatorio }) {
                     {s.indisponivel ? <SeloIndisponivel /> : null}
                   </span>
                 </th>
-                <td className="px-3 py-3.5 text-right">{traco(s.realizados, mostrar)}</td>
-                <td className="px-3 py-3.5 text-right">{traco(s.faltas, mostrar)}</td>
-                <td className="px-3 py-3.5 text-right">{traco(s.cancelados, mostrar)}</td>
+                <td className="px-3 py-3.5 text-right">{numeroOuTravessao(s.realizados, mostrar)}</td>
+                <td className="px-3 py-3.5 text-right">{numeroOuTravessao(s.faltas, mostrar)}</td>
+                <td className="px-3 py-3.5 text-right">{numeroOuTravessao(s.cancelados, mostrar)}</td>
                 <td className="px-3 py-3.5 text-right">{mostrar ? porcentagem(comparecimento(s)) : "—"}</td>
-                <td className="px-3 py-3.5 pr-6 text-right">{traco(s.pessoas, mostrar)}</td>
+                <td className="px-3 py-3.5 pr-6 text-right">{numeroOuTravessao(s.pessoas, mostrar)}</td>
               </tr>
             );
           })}
@@ -374,14 +357,14 @@ function ListaDeAtendimentos({
   endereco,
 }: {
   tela: TelaDoRelatorio;
-  endereco: (m: { lista?: ListaDoRelatorio; pagina?: number }) => string;
+  endereco: (mudanca: MudancaNoEndereco) => string;
 }) {
   const { lista } = tela;
-  const contagem: Record<ListaDoRelatorio, number> = { realizados: tela.total.realizados, faltas: tela.total.faltas, cancelados: tela.total.cancelados };
+  const contagem = contagemDasListas(tela.total);
   const comAno = tela.periodo.de.slice(0, 4) !== tela.periodo.ate.slice(0, 4);
   const quando = (inicio: string) => {
     const { data, hora } = bahiaEmCampos(new Date(inicio));
-    return `${data.slice(8, 10)}/${data.slice(5, 7)}${comAno ? `/${data.slice(0, 4)}` : ""} · ${hora}`;
+    return `${diaEmNumeros(data, { comAno })} · ${hora}`;
   };
   const colunaQuem = lista.tipo === "cancelados" ? "Cancelado por" : "Registrado por";
   const vazio = { realizados: "Nenhum atendimento realizado neste período.", faltas: "Nenhuma falta neste período.", cancelados: "Nenhum cancelamento neste período." }[lista.tipo];
@@ -506,17 +489,5 @@ function SeloExcecao() {
     <span className="inline-flex shrink-0 items-center rounded-full bg-destaque-azul-suave px-2.5 py-0.5 texto-pequeno font-semibold whitespace-nowrap text-destaque-azul">
       Exceção ao limite
     </span>
-  );
-}
-
-function Vazio({ frase, children }: { frase: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-borda-padrao px-6 py-10 text-center">
-      <span className="flex size-14 items-center justify-center rounded-full bg-status-neutro-fundo text-texto-secundario">
-        <CalendarDays aria-hidden className="size-6" />
-      </span>
-      <p className="max-w-md texto-corpo text-texto-secundario">{frase}</p>
-      {children}
-    </div>
   );
 }

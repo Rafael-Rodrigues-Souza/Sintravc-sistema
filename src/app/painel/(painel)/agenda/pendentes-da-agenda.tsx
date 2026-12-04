@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
@@ -12,16 +13,25 @@ import { horarioDoHistorico } from "@/lib/agenda/textos-do-historico";
 import { acaoListarPendentes } from "./acoes";
 import { PainelLateral } from "./painel-lateral";
 
-/** “N atendimentos com presença pendente” (Figma 244:37671, RN30, E68), contados no servidor. */
-export function FaixaDePendentes({ total, aoVer }: { total: number; aoVer: () => void }) {
+/**
+ * “N atendimentos com presença pendente” (Figma 244:37671, RN30, E68), contados no servidor (`contarPendentes`).
+ * Na Agenda, “Ver pendentes” abre a lista ali mesmo (`aoVer`); nos Relatórios (E69), leva à Agenda (`href`).
+ */
+export function FaixaDePendentes({ total, ...acao }: { total: number } & ({ aoVer: () => void } | { href: string })) {
   if (total === 0) return null;
   return (
     <Alerta tipo="aviso" titulo={total === 1 ? "1 atendimento com presença pendente" : `${total} atendimentos com presença pendente`}>
       <span className="flex flex-col items-start gap-2">
         <span>Às 23h59, quem ficou sem Atendido ou Faltou vira “Pendente de registro” e fica fora do relatório até ser resolvido.</span>
-        <Button type="button" variant="secundario" size="pequeno" onClick={aoVer}>
-          Ver pendentes
-        </Button>
+        {"href" in acao ? (
+          <Button asChild variant="secundario" size="pequeno">
+            <Link href={acao.href}>Ver pendentes</Link>
+          </Button>
+        ) : (
+          <Button type="button" variant="secundario" size="pequeno" onClick={acao.aoVer}>
+            Ver pendentes
+          </Button>
+        )}
       </span>
     </Alerta>
   );
