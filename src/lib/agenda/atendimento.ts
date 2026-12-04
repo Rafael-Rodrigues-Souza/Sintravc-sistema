@@ -32,17 +32,27 @@ export async function atendimentoParaAcao(tx: Transacao, id: string, quem: QuemD
 
 export type AtendimentoParaAcao = Awaited<ReturnType<typeof atendimentoParaAcao>>;
 
+/** O mínimo de um atendimento para o rótulo e o detalhe da Atividade. */
+export type AtendimentoDaAtividade = { pessoa: { id: string; nome: string }; servico: { id: string; nome: string }; linha: { inicio: Date } };
+
 /** O rótulo do alvo na Atividade: “Gilson · Salão”. */
-export const rotuloDoAtendimento = (a: Pick<AtendimentoParaAcao, "pessoa" | "servico">) => `${a.pessoa.nome} · ${a.servico.nome}`;
+export const rotuloDoAtendimento = (atendimento: Pick<AtendimentoDaAtividade, "pessoa" | "servico">) => `${atendimento.pessoa.nome} · ${atendimento.servico.nome}`;
 
 /** O que todo registro do atendimento leva no detalhe da Atividade. */
-export const detalheDoAtendimento = (a: AtendimentoParaAcao) => ({
-  pessoa_atendida_id: a.pessoa.id,
-  pessoa_atendida: a.pessoa.nome,
-  servico_id: a.servico.id,
-  servico: a.servico.nome,
-  inicio: a.linha.inicio.toISOString(),
+export const detalheDoAtendimento = (atendimento: AtendimentoDaAtividade) => ({
+  pessoa_atendida_id: atendimento.pessoa.id,
+  pessoa_atendida: atendimento.pessoa.nome,
+  servico_id: atendimento.servico.id,
+  servico: atendimento.servico.nome,
+  inicio: atendimento.linha.inicio.toISOString(),
 });
+
+/** Os responsáveis de cada serviço (ResponsavelServico, RN19), a partir das linhas lidas de uma vez. */
+export function responsaveisPorServico(linhas: readonly { servicoId: string; pessoaId: string }[]): (servicoId: string) => string[] {
+  const porServico = new Map<string, string[]>();
+  for (const l of linhas) porServico.set(l.servicoId, [...(porServico.get(l.servicoId) ?? []), l.pessoaId]);
+  return (servicoId) => porServico.get(servicoId) ?? [];
+}
 
 
 /** A mensagem para a pessoa sem espaços sobrando nas pontas; vazia vira null (E68). */

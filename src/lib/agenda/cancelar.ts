@@ -21,23 +21,23 @@ export async function cancelarAgendamento(entrada: z.infer<typeof esquemaCancela
   const agora = agoraDe(deps);
 
   return banco().transaction(async (tx) => {
-    const a = await atendimentoParaAcao(tx, pedido.data.id, deps.quem, "cancelar");
-    if (a.linha.estado !== "confirmado") throw new ErroAgenda("estado", "Só dá para cancelar um atendimento confirmado.");
+    const atendimento = await atendimentoParaAcao(tx, pedido.data.id, deps.quem, "cancelar");
+    if (atendimento.linha.estado !== "confirmado") throw new ErroAgenda("estado", "Só dá para cancelar um atendimento confirmado.");
     const motivo = motivoLimpo(pedido.data.motivo, "Escreva o motivo do cancelamento");
     const mensagem = mensagemLimpa(pedido.data.mensagem);
 
     await tx
       .update(agendamento)
       .set({ estado: "cancelado", canceladoPorTipo: "equipe", canceladoPor: deps.quem.id, canceladoEm: agora, motivoCancelamento: motivo, mensagemPessoa: mensagem })
-      .where(eq(agendamento.id, a.linha.id));
+      .where(eq(agendamento.id, atendimento.linha.id));
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: deps.quem.id },
       acao: "agendamento.cancelar",
       area: "agenda",
-      alvo: { tipo: "agendamento", id: a.linha.id, rotulo: rotuloDoAtendimento(a) },
-      detalhe: { ...detalheDoAtendimento(a), cancelado_por_tipo: "equipe" },
+      alvo: { tipo: "agendamento", id: atendimento.linha.id, rotulo: rotuloDoAtendimento(atendimento) },
+      detalhe: { ...detalheDoAtendimento(atendimento), cancelado_por_tipo: "equipe" },
       motivo,
     });
-    return { contato: await contatoDaPessoa(tx, a.pessoa.id) };
+    return { contato: await contatoDaPessoa(tx, atendimento.pessoa.id) };
   });
 }

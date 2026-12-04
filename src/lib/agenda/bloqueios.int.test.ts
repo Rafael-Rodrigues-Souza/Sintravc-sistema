@@ -144,6 +144,15 @@ describe("remover e listar bloqueios (E68)", () => {
     expect((await atividadesDe(r.id)).map((l) => l.acao)).toEqual(["bloqueio.criar", "bloqueio.remover"]);
   });
 
+  it("confere pelo fim real: uma faixa que já acabou hoje não se remove; a que ainda não acabou, sim", async () => {
+    const { s, deps } = await cenario();
+    const faixa = await bloquearHorario(pedidoDe([s.id], { diaInteiro: false, faixaInicio: "08:00", faixaFim: "10:00" }), deps);
+    await expect(removerBloqueio({ id: faixa.id }, { ...deps, agora: () => naBahia("2030-03-06", "10:30") })).rejects.toMatchObject({ codigo: "estado" });
+    await removerBloqueio({ id: faixa.id }, { ...deps, agora: () => naBahia("2030-03-06", "09:30") });
+    const inteiro = await bloquearHorario(pedidoDe([s.id]), deps);
+    await removerBloqueio({ id: inteiro.id }, { ...deps, agora: () => naBahia("2030-03-06", "23:00") });
+  });
+
   it("não remove bloqueio já terminado nem de serviço de outro ATD", async () => {
     const { s, outro, deps } = await cenario();
     const r = await bloquearHorario(pedidoDe([s.id]), deps);

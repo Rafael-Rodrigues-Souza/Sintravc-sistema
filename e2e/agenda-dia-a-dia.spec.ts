@@ -64,6 +64,57 @@ test("abre pelo cartão, registra Atendido e o histórico mostra quem registrou"
   expect((await agendamentoPeloId(id)).estado).toBe("faltou");
 });
 
+test("CA da #83 · criado por uma pessoa, remarcado por outra e cancelado por uma terceira: o histórico mostra as três", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão masculino", { responsaveis: [pessoas.atd.id] });
+  const otavio = await pessoaNoBanco("Otávio Histórico", { matricula: "MAT-E2E-HIST" });
+  const dia = amanha();
+  const historico = detalhe(page).getByRole("list", { name: "Histórico do atendimento" });
+
+  // A: o Atendimento marca pelo “Livre” das 06h30.
+  await entrarComo(page, pessoas.atd, `/painel/agenda?dia=${dia}`);
+  await page.getByRole("link", { name: `Marcar às 06h30 em ${servico.nome}` }).locator("visible=true").first().click();
+  const novo = page.getByRole("dialog", { name: "Novo agendamento" });
+  await novo.getByLabel("Quem vai ser atendido *").fill("MAT-E2E-HIST");
+  await novo.getByRole("button", { name: `Escolher ${otavio.nome}` }).click();
+  await novo.getByRole("radio", { name: "Telefone" }).click();
+  await novo.getByRole("button", { name: "Confirmar agendamento" }).click();
+  await expect(page.getByText(/^Marcado: Otávio Histórico/)).toBeVisible();
+
+  // B: a recepção remarca para as 10h30.
+  await page.context().clearCookies();
+  await entrarComo(page, pessoas.admAtd, `/painel/agenda?dia=${dia}`);
+  await abrir(page, otavio.nome);
+  await detalhe(page).getByRole("button", { name: "Remarcar" }).click();
+  await detalhe(page).getByLabel("Dia *").fill(dia);
+  await expect(detalhe(page).getByText("Carregando os horários…")).toBeHidden();
+  await detalhe(page).getByRole("radio", { name: "10h30, 1 vaga" }).click();
+  await detalhe(page).getByLabel("Motivo *").fill("Pediu mais tarde");
+  await detalhe(page).getByRole("button", { name: "Remarcar" }).click();
+  await detalhe(page).getByRole("button", { name: "Concluir" }).click();
+
+  // C: o Administrador geral cancela.
+  await page.context().clearCookies();
+  await entrarComo(page, pessoas.adm, `/painel/agenda?dia=${dia}`);
+  await abrir(page, otavio.nome);
+  await detalhe(page).getByRole("button", { name: "Cancelar atendimento" }).click();
+  await detalhe(page).getByLabel("Motivo *").fill("Profissional doente");
+  await detalhe(page).getByRole("button", { name: "Cancelar atendimento" }).click();
+  await detalhe(page).getByRole("button", { name: "Concluir" }).click();
+
+  const itens = historico.getByRole("listitem");
+  await expect(itens).toHaveCount(3);
+  await expect(itens.nth(0)).toContainText("Agendado");
+  await expect(itens.nth(0)).toContainText(pessoas.atd.nome);
+  await expect(itens.nth(1)).toContainText(/De .* às 06h30 para .* às 10h30/);
+  await expect(itens.nth(1)).toContainText(pessoas.admAtd.nome);
+  await expect(itens.nth(1)).toContainText("Pediu mais tarde");
+  await expect(itens.nth(2)).toContainText("Cancelado");
+  await expect(itens.nth(2)).toContainText(pessoas.adm.nome);
+  await expect(itens.nth(2)).toContainText("Profissional doente");
+  // Cada item mostra o dia e a hora em que aconteceu.
+  for (let i = 0; i < 3; i++) await expect(itens.nth(i)).toContainText(/\d{2}\/\d{2}/);
+});
+
 test("cancela com motivo, a mensagem já vem pronta e o WhatsApp abre com ela", async ({ page }) => {
   const servico = await servicoDaAgenda("Salão masculino");
   const bruno = await pessoaNoBanco("Bruno Cancela");
@@ -75,10 +126,11 @@ test("cancela com motivo, a mensagem já vem pronta e o WhatsApp abre com ela", 
   await detalhe(page).getByRole("button", { name: "Cancelar atendimento" }).click();
   await expect(detalhe(page).getByRole("heading", { name: "Cancelar atendimento?" })).toBeVisible();
 
-  // Sem motivo, não cancela.
-  await detalhe(page).getByRole("button", { name: "Cancelar atendimento" }).click();
-  await expect(detalhe(page).getByText("Escreva o motivo.")).toBeVisible();
+  // Sem motivo, o botão fica travado (e o servidor também recusa).
   await expect(detalhe(page).getByLabel("Motivo *")).toBeFocused();
+  await expect(detalhe(page).getByRole("button", { name: "Cancelar atendimento" })).toBeDisabled();
+  await detalhe(page).getByLabel("Motivo *").fill("   ");
+  await expect(detalhe(page).getByRole("button", { name: "Cancelar atendimento" })).toBeDisabled();
   expect((await agendamentoPeloId(id)).estado).toBe("confirmado");
 
   await detalhe(page).getByLabel("Motivo *").fill("Profissional doente");
@@ -194,6 +246,8 @@ test("nos serviços de outra pessoa, o Atendimento não abre o cartão (só cons
 /** Monta a pessoa suspensa e devolve como escolher ela no Novo agendamento, amanhã, no serviço. */
 async function suspensaNoNovo(page: Page) {
   const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
+  // Dois serviços: nenhum vem escolhido sozinho, e o aviso tem de aparecer sem serviço nem dia.
+  await servicoDaAgenda("Passe Livre", { responsaveis: [pessoas.atd.id] });
   const lia = await pessoaNoBanco("Lia Suspensa", { matricula: "MAT-E2E-SUSP" });
   await suspensaNoBanco(servico.id, lia.id);
   const novo = page.getByRole("dialog", { name: "Novo agendamento" });
@@ -201,6 +255,9 @@ async function suspensaNoNovo(page: Page) {
     await page.getByRole("link", { name: "Novo agendamento" }).click();
     await novo.getByLabel("Quem vai ser atendido *").fill("MAT-E2E-SUSP");
     await novo.getByRole("button", { name: `Escolher ${lia.nome}` }).click();
+    // O aviso vem logo em “Para quem”, antes de escolher serviço e dia (E29).
+    await expect(novo.getByText(new RegExp(`${escapar(lia.nome)} está suspensa por faltas até \\d{2}/\\d{2}/\\d{4}`))).toBeVisible();
+    await expect(novo.getByLabel("Serviço *")).toHaveValue("");
     await novo.getByLabel("Serviço *").selectOption({ label: servico.nome });
     await novo.getByLabel("Dia *").fill(amanha());
     await expect(novo.getByText("Carregando os horários…")).toBeHidden();

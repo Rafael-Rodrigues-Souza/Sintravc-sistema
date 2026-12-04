@@ -313,8 +313,8 @@ Todas as tarefas são idempotentes, com nova tentativa e registro de falha (RNF1
 | T09 | Backup | Diário 03h00 | Dump criptografado → servidor do sindicato; rotação 7/4/12 (E27). | 1 |
 | T10 | Limpeza | Diário 04h00 | Logs com mais de 6 meses, notificações com mais de 90 dias, tokens vencidos (E25). | 1 |
 | T11 | Lembretes | 1 dia antes e 2 h antes | E-mail e notificação (RN29). | 2 |
-| T12 | Pendente de registro | Diário 23h59 (Bahia) | Todo confirmado que já terminou → pendente, com a Atividade do sistema; recupera o dia em que não rodou (`missed: "once"`). Notificação a cada responsável e resumo a cada ADM geral e ADM Atendimento ativo, sem duplicar (chave única). Sem e-mail (E16, E68). | 1 (E68) |
-| T13 | Suspensão | Na 2ª falta do mês | Cria a suspensão na transação da falta (RN31). Não há tarefa de encerrar: a suspensão vale enquanto o fim não passou (E68). | 1 (E68) |
+| T12 | Pendente de registro | Diário 23h59 (Bahia) | Todo confirmado que já terminou → pendente, com a Atividade do sistema; recupera o dia em que não rodou (`missed: "once"`). Um aviso por responsável (com os seus serviços) e, em todo dia com pendência em aberto, o resumo a cada ADM geral e ADM Atendimento ativo, sem duplicar (chave única por dia e destinatário). Sem e-mail (E16, E68). | 1 (E68) |
+| T13 | Suspensão | Na 2ª falta do mês | Cria a suspensão na transação da falta (RN31), contando os dias a partir da data do atendimento da falta. Não há tarefa de encerrar: a suspensão vale enquanto o fim não passou (E68). | 1 (E68) |
 | T14 | Verificação da filiação | Diário 02h00 + no login | Atualiza a cópia local; se não ativo, cancela os agendamentos futuros e avisa. Falha da API não cancela nada (RN32, E22). | 2 |
 | T15 | Avisos do sindicato | Ao publicar edital, acordo, comunicado ou parceiro | Cria o aviso (E20). | 2 |
 | T16 | Contas inativas | Diário | 2 anos sem login → e-mail; 30 dias depois → exclusão do acesso (E25). | 2 |

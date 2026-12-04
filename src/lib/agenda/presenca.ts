@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 
 import { registrarAtividade } from "@/lib/atividade";
@@ -10,11 +10,8 @@ import type { QuemDaEquipe } from "@/lib/permissoes";
 import { ErroAgenda, motivoLimpo, travar, type Deps } from "./agendar";
 import { atendimentoParaAcao, detalheDoAtendimento, rotuloDoAtendimento, type AtendimentoParaAcao } from "./atendimento";
 import { agoraDe, suspensaoAtiva } from "./contagens";
-import { mesDoAtendimento } from "./regras";
+import { mesDoAtendimento, RESULTADOS_DA_PRESENCA, type ResultadoDaPresenca } from "./regras";
 
-/** O resultado da presença: a ação é “Atendido · Faltou” e o estado, Concluído ou Faltou (E18). */
-export const RESULTADOS_DA_PRESENCA = ["concluido", "faltou"] as const;
-export type ResultadoDaPresenca = (typeof RESULTADOS_DA_PRESENCA)[number];
 
 export const esquemaPresenca = z.object({ id: z.string(), resultado: z.enum(RESULTADOS_DA_PRESENCA) });
 export const esquemaCorrecao = esquemaPresenca.extend({ motivo: z.string().max(2000) });
@@ -33,21 +30,21 @@ export async function registrarPresenca(entrada: z.infer<typeof esquemaPresenca>
   const regras = await regrasDaSuspensao();
 
   return banco().transaction(async (tx) => {
-    const a = await atendimentoParaAcao(tx, id, deps.quem, "registrar_presenca");
-    if (a.linha.estado !== "confirmado" && a.linha.estado !== "pendente_registro") {
-      throw new ErroAgenda("estado", a.linha.estado === "cancelado" ? "Este atendimento foi cancelado." : "A presença já foi registrada. Para trocar, use Corrigir presença.");
+    const atendimento = await atendimentoParaAcao(tx, id, deps.quem, "registrar_presenca");
+    if (atendimento.linha.estado !== "confirmado" && atendimento.linha.estado !== "pendente_registro") {
+      throw new ErroAgenda("estado", atendimento.linha.estado === "cancelado" ? "Este atendimento foi cancelado." : "A presença já foi registrada. Para trocar, use Corrigir presença.");
     }
-    if (agora.getTime() < a.linha.inicio.getTime()) throw new ErroAgenda("cedo", "A presença só pode ser registrada a partir do horário do atendimento.");
+    if (agora.getTime() < atendimento.linha.inicio.getTime()) throw new ErroAgenda("cedo", "A presença só pode ser registrada a partir do horário do atendimento.");
 
-    await travar(tx, `agenda-faltas:${a.pessoa.id}`);
-    await gravarPresenca(tx, a, resultado, deps.quem, agora);
-    const suspensa = await acertarSuspensao(tx, { a, quem: deps.quem, agora, regras, motivo: null });
+    await travar(tx, `agenda-faltas:${atendimento.pessoa.id}`);
+    await gravarPresenca(tx, atendimento, resultado, deps.quem, agora);
+    const suspensa = await acertarSuspensao(tx, { atendimento, quem: deps.quem, agora, regras, motivo: null });
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: deps.quem.id },
       acao: "agendamento.presenca",
       area: "agenda",
-      alvo: { tipo: "agendamento", id: a.linha.id, rotulo: rotuloDoAtendimento(a) },
-      detalhe: { ...detalheDoAtendimento(a), de: a.linha.estado, para: resultado, ...(suspensa.criada ? { suspensao_ate: suspensa.ate } : {}) },
+      alvo: { tipo: "agendamento", id: atendimento.linha.id, rotulo: rotuloDoAtendimento(atendimento) },
+      detalhe: { ...detalheDoAtendimento(atendimento), de: atendimento.linha.estado, para: resultado, ...(suspensa.criada ? { suspensao_ate: suspensa.ate } : {}) },
     });
     return { suspensaAte: suspensa.ate };
   });
@@ -66,23 +63,23 @@ export async function corrigirPresenca(entrada: z.infer<typeof esquemaCorrecao>,
   const regras = await regrasDaSuspensao();
 
   return banco().transaction(async (tx) => {
-    const a = await atendimentoParaAcao(tx, id, deps.quem, "corrigir_presenca");
-    if ((a.linha.estado !== "concluido" && a.linha.estado !== "faltou") || a.linha.estado === resultado) {
+    const atendimento = await atendimentoParaAcao(tx, id, deps.quem, "corrigir_presenca");
+    if ((atendimento.linha.estado !== "concluido" && atendimento.linha.estado !== "faltou") || atendimento.linha.estado === resultado) {
       throw new ErroAgenda("estado", "Só dá para corrigir uma presença já registrada, para o outro resultado.");
     }
     const motivo = motivoLimpo(pedido.data.motivo, "Escreva o motivo da correção");
 
-    await travar(tx, `agenda-faltas:${a.pessoa.id}`);
-    await gravarPresenca(tx, a, resultado, deps.quem, agora);
-    const suspensa = await acertarSuspensao(tx, { a, quem: deps.quem, agora, regras, motivo });
+    await travar(tx, `agenda-faltas:${atendimento.pessoa.id}`);
+    await gravarPresenca(tx, atendimento, resultado, deps.quem, agora);
+    const suspensa = await acertarSuspensao(tx, { atendimento, quem: deps.quem, agora, regras, motivo });
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: deps.quem.id },
       acao: "agendamento.corrigir_presenca",
       area: "agenda",
-      alvo: { tipo: "agendamento", id: a.linha.id, rotulo: rotuloDoAtendimento(a) },
+      alvo: { tipo: "agendamento", id: atendimento.linha.id, rotulo: rotuloDoAtendimento(atendimento) },
       detalhe: {
-        ...detalheDoAtendimento(a),
-        de: a.linha.estado,
+        ...detalheDoAtendimento(atendimento),
+        de: atendimento.linha.estado,
         para: resultado,
         ...(suspensa.criada ? { suspensao_ate: suspensa.ate } : {}),
         ...(suspensa.encerrada ? { suspensao_encerrada: true } : {}),
@@ -98,55 +95,84 @@ async function regrasDaSuspensao() {
   return { faltas, dias };
 }
 
-async function gravarPresenca(tx: Transacao, a: AtendimentoParaAcao, resultado: ResultadoDaPresenca, quem: QuemDaEquipe, agora: Date) {
-  await tx.update(agendamento).set({ estado: resultado, presencaPor: quem.id, presencaEm: agora }).where(eq(agendamento.id, a.linha.id));
+async function gravarPresenca(tx: Transacao, atendimento: AtendimentoParaAcao, resultado: ResultadoDaPresenca, quem: QuemDaEquipe, agora: Date) {
+  await tx.update(agendamento).set({ estado: resultado, presencaPor: quem.id, presencaEm: agora }).where(eq(agendamento.id, atendimento.linha.id));
 }
 
-/** Faltas da pessoa no mês da Bahia do atendimento, em qualquer serviço (RN31). Lê depois de gravar a presença. */
-async function faltasNoMes(tx: Transacao, pessoaId: string, inicio: Date): Promise<number> {
+/**
+ * As faltas da pessoa no mês da Bahia do atendimento, em qualquer serviço, da mais antiga à mais nova (RN31).
+ * Lê depois de gravar a presença.
+ */
+async function faltasNoMes(tx: Transacao, pessoaId: string, inicio: Date): Promise<{ id: string; inicio: Date }[]> {
+  const mes = mesDoAtendimento(inicio);
+  return tx
+    .select({ id: agendamento.id, inicio: agendamento.inicio })
+    .from(agendamento)
+    .where(and(eq(agendamento.pessoaAtendidaId, pessoaId), eq(agendamento.estado, "faltou"), gte(agendamento.inicio, mes.inicio), lt(agendamento.inicio, mes.fim)))
+    .orderBy(asc(agendamento.inicio), asc(agendamento.id));
+}
+
+/** Já há suspensão (valendo ou vencida, não encerrada) por uma falta deste mês: não grava outra. */
+async function suspensaoDoMes(tx: Transacao, pessoaId: string, inicio: Date): Promise<boolean> {
   const mes = mesDoAtendimento(inicio);
   const [linha] = await tx
-    .select({ total: sql<number>`count(*)::int` })
-    .from(agendamento)
-    .where(and(eq(agendamento.pessoaAtendidaId, pessoaId), eq(agendamento.estado, "faltou"), gte(agendamento.inicio, mes.inicio), lt(agendamento.inicio, mes.fim)));
-  return linha?.total ?? 0;
+    .select({ id: suspensao.id })
+    .from(suspensao)
+    .innerJoin(agendamento, eq(agendamento.id, suspensao.faltaAgendamentoId))
+    .where(and(eq(suspensao.pessoaAtendidaId, pessoaId), isNull(suspensao.encerradaEm), gte(agendamento.inicio, mes.inicio), lt(agendamento.inicio, mes.fim)))
+    .limit(1);
+  return !!linha;
 }
 
 /**
  * Acerta a suspensão depois da presença, na mesma transação (RN31, E29, E68):
- * - com as faltas do mês no limite e a pessoa sem suspensão valendo, cria uma de N dias a partir de agora.
+ * - com as faltas do mês no limite e a pessoa sem suspensão valendo, cria uma de N dias a partir da data do
+ *   atendimento da falta que completou o limite (E68), e não do registro. Se esse período já passou (registro
+ *   ou correção tardios), grava a suspensão vencida, só para o histórico, e a pessoa não fica suspensa.
  *   Já suspensa, não cria outra nem estende a atual;
  * - corrigindo uma falta: se a suspensão valendo veio de uma falta do mesmo mês e as faltas desse mês ficaram
  *   abaixo do limite, encerra.
  */
 async function acertarSuspensao(
   tx: Transacao,
-  { a, quem, agora, regras, motivo }: { a: AtendimentoParaAcao; quem: QuemDaEquipe; agora: Date; regras: { faltas: number; dias: number }; motivo: string | null },
+  { atendimento, quem, agora, regras, motivo }: { atendimento: AtendimentoParaAcao; quem: QuemDaEquipe; agora: Date; regras: { faltas: number; dias: number }; motivo: string | null },
 ): Promise<{ ate: string | null; criada: boolean; encerrada: boolean }> {
-  const faltas = await faltasNoMes(tx, a.pessoa.id, a.linha.inicio);
-  const ativa = await suspensaoAtiva(tx, a.pessoa.id, agora);
-  const alvo = { tipo: "pessoa_atendida", id: a.pessoa.id, rotulo: a.pessoa.nome };
+  const lista = await faltasNoMes(tx, atendimento.pessoa.id, atendimento.linha.inicio);
+  const faltas = lista.length;
+  const ativa = await suspensaoAtiva(tx, atendimento.pessoa.id, agora);
+  const alvo = { tipo: "pessoa_atendida", id: atendimento.pessoa.id, rotulo: atendimento.pessoa.nome };
 
   if (!ativa) {
-    if (faltas < regras.faltas) return { ate: null, criada: false, encerrada: false };
-    const fim = new Date(agora.getTime() + regras.dias * 24 * 60 * 60_000);
+    if (faltas < regras.faltas || (await suspensaoDoMes(tx, atendimento.pessoa.id, atendimento.linha.inicio))) {
+      return { ate: null, criada: false, encerrada: false };
+    }
+    const completou = lista[regras.faltas - 1]!;
+    const fim = new Date(completou.inicio.getTime() + regras.dias * 24 * 60 * 60_000);
+    const vencida = fim.getTime() <= agora.getTime();
     const [criada] = await tx
       .insert(suspensao)
-      .values({ pessoaAtendidaId: a.pessoa.id, inicio: agora, fim, faltaAgendamentoId: a.linha.id })
+      .values({ pessoaAtendidaId: atendimento.pessoa.id, inicio: completou.inicio, fim, faltaAgendamentoId: completou.id })
       .returning({ id: suspensao.id });
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: quem.id },
       acao: "suspensao.criar",
       area: "agenda",
       alvo,
-      detalhe: { suspensao_id: criada!.id, agendamento_id: a.linha.id, servico: a.servico.nome, faltas_no_mes: faltas, ate: fim.toISOString() },
+      detalhe: {
+        suspensao_id: criada!.id,
+        agendamento_id: completou.id,
+        servico: atendimento.servico.nome,
+        faltas_no_mes: faltas,
+        ate: fim.toISOString(),
+        ...(vencida ? { vencida: true } : {}),
+      },
     });
-    return { ate: fim.toISOString(), criada: true, encerrada: false };
+    return vencida ? { ate: null, criada: false, encerrada: false } : { ate: fim.toISOString(), criada: true, encerrada: false };
   }
 
   if (motivo !== null && faltas < regras.faltas) {
     const [falta] = await tx.select({ inicio: agendamento.inicio }).from(agendamento).where(eq(agendamento.id, ativa.faltaAgendamentoId));
-    const mesmoMes = falta && mesDoAtendimento(falta.inicio).inicio.getTime() === mesDoAtendimento(a.linha.inicio).inicio.getTime();
+    const mesmoMes = falta && mesDoAtendimento(falta.inicio).inicio.getTime() === mesDoAtendimento(atendimento.linha.inicio).inicio.getTime();
     if (mesmoMes) {
       await tx.update(suspensao).set({ encerradaEm: agora, encerradaPor: quem.id, motivoEncerramento: motivo }).where(eq(suspensao.id, ativa.id));
       await registrarAtividade(tx, {
@@ -154,7 +180,7 @@ async function acertarSuspensao(
         acao: "suspensao.encerrar",
         area: "agenda",
         alvo,
-        detalhe: { suspensao_id: ativa.id, agendamento_id: a.linha.id, faltas_no_mes: faltas },
+        detalhe: { suspensao_id: ativa.id, agendamento_id: atendimento.linha.id, faltas_no_mes: faltas },
         motivo,
       });
       return { ate: null, criada: false, encerrada: true };

@@ -15,7 +15,7 @@ import { bahiaEmCampos } from "@/lib/datas";
 import type { PessoaDaBusca } from "@/lib/pessoas-atendidas/pessoas";
 import type { CampoDaPessoa } from "@/lib/pessoas-atendidas/regras";
 
-import { acaoAgendar } from "./acoes";
+import { acaoAgendar, acaoSuspensaoDaPessoa } from "./acoes";
 import type { PedidoDeNovo } from "./area-agenda";
 import { MensagemDoCampo } from "./mensagem-do-campo";
 import { PainelLateral } from "./painel-lateral";
@@ -84,8 +84,21 @@ export function NovoAgendamento({
 
   // Com um horário ativo no serviço (RN25) não há exceção: o botão fica travado e o motivo não aparece.
   const precisaMotivo = !uso?.ativoEm && (!!uso?.limiteAtingido || pedirExcecao);
-  // Suspensa por faltas (E68): o ADM geral e o ADM Atendimento escrevem o motivo; o Atendimento fica travado.
-  const suspensa = !uso?.ativoEm && !!uso?.suspensaAte;
+  // Suspensa por faltas (E68): vale para qualquer serviço, então o aviso vem logo ao escolher a pessoa (E29).
+  // O ADM geral e o ADM Atendimento escrevem o motivo; o Atendimento fica travado.
+  const [suspensao, setSuspensao] = React.useState<{ pessoaId: string; ate: string | null } | null>(null);
+  React.useEffect(() => {
+    if (!escolhida) return;
+    let valendo = true;
+    void acaoSuspensaoDaPessoa(escolhida)
+      .catch(() => SEM_CONEXAO)
+      .then((r) => valendo && r.tipo === "ok" && setSuspensao({ pessoaId: escolhida, ate: r.suspensaAte }));
+    return () => {
+      valendo = false;
+    };
+  }, [escolhida, recarga]);
+  const suspensaAte = (suspensao?.pessoaId === escolhida ? suspensao.ate : null) ?? (escolhida ? (uso?.suspensaAte ?? null) : null);
+  const suspensa = !!suspensaAte;
   const travado = !!uso?.ativoEm || (suspensa && !podeExcecaoSuspensao);
   const nomeEscolhida = nomeDaEscolhida(pessoa, escolhida);
 
@@ -198,6 +211,20 @@ export function NovoAgendamento({
         }}
       />
 
+      {suspensa ? (
+        <AvisoDeSuspensao
+          suspensaAte={suspensaAte}
+          pessoa={nomeEscolhida}
+          podeExcecao={podeExcecaoSuspensao}
+          motivo={motivoSuspensao}
+          erro={erroNo("motivo-suspensao")}
+          aoMudar={(m) => {
+            setMotivoSuspensao(m);
+            limparErroDo("motivo-suspensao");
+          }}
+        />
+      ) : null}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="agenda-servico">Serviço *</Label>
@@ -240,20 +267,6 @@ export function NovoAgendamento({
       </div>
 
       <AvisoDeAtivo uso={uso} pessoa={nomeEscolhida} servico={servico?.nome} />
-
-      {suspensa ? (
-        <AvisoDeSuspensao
-          uso={uso}
-          pessoa={nomeEscolhida}
-          podeExcecao={podeExcecaoSuspensao}
-          motivo={motivoSuspensao}
-          erro={erroNo("motivo-suspensao")}
-          aoMudar={(m) => {
-            setMotivoSuspensao(m);
-            limparErroDo("motivo-suspensao");
-          }}
-        />
-      ) : null}
 
       {precisaMotivo ? (
         <ExcecaoAoLimite

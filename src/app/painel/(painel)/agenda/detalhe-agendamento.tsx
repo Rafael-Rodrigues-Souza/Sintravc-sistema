@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ContatoDaPessoa } from "@/lib/agenda/atendimento";
 import type { DetalheDoAtendimento } from "@/lib/agenda/historico";
 import { mensagemParaPessoa } from "@/lib/agenda/mensagem";
-import { diaCurto, horaDaGrade, horaFalada, NOME_DA_ORIGEM } from "@/lib/agenda/regras";
+import { diaCurto, ehResultadoDaPresenca, horaDaGrade, horaFalada, NOME_DA_ORIGEM, NOME_DO_RESULTADO, outroResultado, type ResultadoDaPresenca } from "@/lib/agenda/regras";
 import { horarioDoHistorico } from "@/lib/agenda/textos-do-historico";
 import { bahiaEmCampos, dataNaBahia, quandoNaBahia } from "@/lib/datas";
 import { duracaoEmTexto } from "@/lib/servicos/regras";
@@ -117,7 +117,7 @@ export function DetalheAgendamento({
     aoMudou();
   };
 
-  const presenca = async (resultado: "concluido" | "faltou") => {
+  const presenca = async (resultado: ResultadoDaPresenca) => {
     if (!d) return;
     setGravando(true);
     setErro(null);
@@ -139,7 +139,9 @@ export function DetalheAgendamento({
         ? await acaoCancelar({ id: d.id, motivo, mensagem }).catch(() => SEM_CONEXAO)
         : modo === "remarcar"
           ? await acaoRemarcar({ id: d.id, inicio: inicioLivre, motivo, mensagem }).catch(() => SEM_CONEXAO)
-          : await acaoCorrigirPresenca({ id: d.id, resultado: d.estado === "concluido" ? "faltou" : "concluido", motivo }).catch(() => SEM_CONEXAO);
+          : ehResultadoDaPresenca(d.estado)
+            ? await acaoCorrigirPresenca({ id: d.id, resultado: outroResultado(d.estado), motivo }).catch(() => SEM_CONEXAO)
+            : { tipo: "erro" as const, mensagem: "Só dá para corrigir uma presença já registrada." };
     setGravando(false);
     if (r.tipo === "erro") {
       const codigo = "codigo" in r ? r.codigo : undefined;
@@ -198,7 +200,7 @@ export function DetalheAgendamento({
     ) : modo === "cancelar" ? (
       <>
         {voltar}
-        <Button type="submit" variant="perigo" disabled={gravando} className={BOTAO}>
+        <Button type="submit" variant="perigo" disabled={gravando || motivo.trim() === ""} className={BOTAO}>
           {gravando ? "Cancelando…" : "Cancelar atendimento"}
         </Button>
       </>
@@ -314,10 +316,10 @@ export function DetalheAgendamento({
             aoMudar={setMensagemEditada}
           />
         </>
-      ) : modo === "corrigir" ? (
+      ) : modo === "corrigir" && ehResultadoDaPresenca(d.estado) ? (
         <>
           <p className="texto-corpo text-texto-primario">
-            Trocar de <strong>{NOME_DO_ESTADO_PRESENCA[d.estado]}</strong> para <strong>{d.estado === "concluido" ? "Faltou" : "Atendido"}</strong>.
+            Trocar de <strong>{NOME_DO_RESULTADO[d.estado]}</strong> para <strong>{NOME_DO_RESULTADO[outroResultado(d.estado)]}</strong>.
             {d.estado === "concluido" ? " A falta conta na regra de suspensão." : " Se a falta tinha suspendido a pessoa, a suspensão pode acabar."}
           </p>
           <CampoDeTexto
@@ -339,8 +341,6 @@ export function DetalheAgendamento({
     </PainelLateral>
   );
 }
-
-const NOME_DO_ESTADO_PRESENCA: Record<string, string> = { concluido: "Atendido", faltou: "Faltou" };
 
 function Carregando() {
   return (
@@ -364,7 +364,7 @@ function Ver({
 }: {
   d: DetalheDoAtendimento;
   gravando: boolean;
-  aoPresenca: (resultado: "concluido" | "faltou") => void;
+  aoPresenca: (resultado: ResultadoDaPresenca) => void;
   aoCorrigir: () => void;
   aoAbrir: (id: string) => void;
 }) {
@@ -422,7 +422,7 @@ function Ver({
       {d.pode.corrigir ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-borda-padrao p-3">
           <p className="texto-pequeno text-texto-secundario">
-            Presença: <span className="font-semibold text-texto-primario">{NOME_DO_ESTADO_PRESENCA[d.estado]}</span>
+            Presença: <span className="font-semibold text-texto-primario">{ehResultadoDaPresenca(d.estado) ? NOME_DO_RESULTADO[d.estado] : NOME_DO_ESTADO[d.estado]}</span>
           </p>
           <Button type="button" variant="secundario" size="pequeno" onClick={aoCorrigir}>
             Corrigir presença

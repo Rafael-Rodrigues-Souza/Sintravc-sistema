@@ -8,6 +8,18 @@ import { bahiaEmCampos, bahiaParaUtc, somarDias } from "@/lib/datas";
 export type FaixaDoDia = { diaSemana: number; inicio: string; fim: string };
 export type Horario = { inicio: Date; fim: Date };
 
+/** O resultado da presença: a ação é “Atendido · Faltou” e o estado, Concluído ou Faltou (E18, E68). */
+export const RESULTADOS_DA_PRESENCA = ["concluido", "faltou"] as const;
+export type ResultadoDaPresenca = (typeof RESULTADOS_DA_PRESENCA)[number];
+
+/** Como a tela e o histórico chamam cada resultado. */
+export const NOME_DO_RESULTADO: Record<ResultadoDaPresenca, string> = { concluido: "Atendido", faltou: "Faltou" };
+
+export const ehResultadoDaPresenca = (estado: string): estado is ResultadoDaPresenca => (RESULTADOS_DA_PRESENCA as readonly string[]).includes(estado);
+
+/** O outro resultado, para Corrigir presença. */
+export const outroResultado = (resultado: ResultadoDaPresenca): ResultadoDaPresenca => (resultado === "concluido" ? "faltou" : "concluido");
+
 /** Estados que contam no limite mensal (RN26, E67): o cancelado não conta. */
 export const ESTADOS_DO_LIMITE = ["confirmado", "pendente_registro", "concluido", "faltou"] as const;
 

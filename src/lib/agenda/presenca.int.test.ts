@@ -8,6 +8,7 @@ import { apagarCriados, atividadesDe, existente, lerAgendamento, membro, novaPes
 import { naBahia } from "@/testes/datas";
 
 import { agendar, ErroAgenda } from "./agendar";
+import { suspensaoDaPessoa } from "./historico";
 import { horariosLivres } from "./leitura";
 import { corrigirPresenca, registrarPresenca } from "./presenca";
 
@@ -103,7 +104,7 @@ describe("corrigir presença (E68)", () => {
 });
 
 describe("faltas e suspensão (RN31, E29, E68)", () => {
-  it("a 2ª falta no mês, em qualquer serviço, suspende por 15 dias a partir do registro", async () => {
+  it("a 2ª falta no mês, em qualquer serviço, suspende por 15 dias a partir da data do atendimento da falta", async () => {
     const atd = await membro(criados, "ADM_ATD");
     const { s, outro, pessoa } = await cenario();
     const a = await existente(s.id, pessoa.id, naBahia("2030-03-04", "08:00"));
@@ -114,7 +115,8 @@ describe("faltas e suspensão (RN31, E29, E68)", () => {
     const agora = naBahia("2030-03-11", "09:00");
     const r = await registrarPresenca({ id: b, resultado: "faltou" }, { quem: atd, agora: () => agora });
     const [criada] = await suspensoesDe(pessoa.id);
-    expect(criada).toMatchObject({ inicio: agora, fim: new Date(agora.getTime() + DIA_15), faltaAgendamentoId: b, encerradaEm: null });
+    const doAtendimento = naBahia("2030-03-11", "08:00");
+    expect(criada).toMatchObject({ inicio: doAtendimento, fim: new Date(doAtendimento.getTime() + DIA_15), faltaAgendamentoId: b, encerradaEm: null });
     expect(r.suspensaAte).toBe(criada!.fim.toISOString());
     expect((await atividadesDe(pessoa.id)).map((l) => l.acao)).toEqual(["suspensao.criar"]);
     const [presenca] = await atividadesDe(b);
@@ -140,7 +142,7 @@ describe("faltas e suspensão (RN31, E29, E68)", () => {
     const r = await registrarPresenca({ id: ids[2]!, resultado: "faltou" }, { quem: atd, agora: em("2030-03-18", "09:00") });
     const lista = await suspensoesDe(pessoa.id);
     expect(lista).toHaveLength(1);
-    expect(lista[0]!.fim).toEqual(new Date(naBahia("2030-03-11", "09:00").getTime() + DIA_15));
+    expect(lista[0]!.fim).toEqual(new Date(naBahia("2030-03-11", "08:00").getTime() + DIA_15));
     expect(r.suspensaAte).toBe(lista[0]!.fim.toISOString());
   });
 
@@ -189,6 +191,35 @@ describe("faltas e suspensão (RN31, E29, E68)", () => {
     const b = await existente(s.id, pessoa.id, naBahia("2030-03-11", "08:00"), "concluido");
     await corrigirPresenca({ id: b, resultado: "faltou", motivo: "Não veio" }, { quem: atd, agora: em("2030-03-12", "10:00") });
     expect(await suspensoesDe(pessoa.id)).toHaveLength(1);
+  });
+
+  it("corrigir para Faltou uma falta de um mês antigo não suspende hoje (a suspensão já venceu e fica só no histórico)", async () => {
+    const atd = await membro(criados, "ADM");
+    const { s, pessoa } = await cenario();
+    await existente(s.id, pessoa.id, naBahia("2030-01-07", "08:00"), "faltou");
+    const b = await existente(s.id, pessoa.id, naBahia("2030-01-14", "08:00"), "concluido");
+    const agora = naBahia("2030-03-12", "10:00");
+    const r = await corrigirPresenca({ id: b, resultado: "faltou", motivo: "Não veio, registrei errado" }, { quem: atd, agora: () => agora });
+    expect(r.suspensaAte).toBeNull();
+    const lista = await suspensoesDe(pessoa.id);
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ inicio: naBahia("2030-01-14", "08:00"), fim: new Date(naBahia("2030-01-14", "08:00").getTime() + DIA_15) });
+    const { uso } = await horariosLivres({ servicoId: s.id, dia: "2030-03-13", pessoaAtendidaId: pessoa.id }, { quem: atd, agora: () => agora });
+    expect(uso?.suspensaAte).toBeNull();
+    // Corrigir de novo não grava outra suspensão vencida do mesmo mês.
+    await corrigirPresenca({ id: b, resultado: "concluido", motivo: "Veio sim" }, { quem: atd, agora: () => agora });
+    await corrigirPresenca({ id: b, resultado: "faltou", motivo: "Não veio" }, { quem: atd, agora: () => agora });
+    expect(await suspensoesDe(pessoa.id)).toHaveLength(1);
+  });
+
+  it("registrar tarde a falta que completa o limite conta da data do atendimento, não do registro", async () => {
+    const atd = await membro(criados, "ADM");
+    const { s, pessoa } = await cenario();
+    await existente(s.id, pessoa.id, naBahia("2030-03-04", "08:00"), "faltou");
+    const pendente = await existente(s.id, pessoa.id, naBahia("2030-03-05", "08:00"), "pendente_registro");
+    const r = await registrarPresenca({ id: pendente, resultado: "faltou" }, { quem: atd, agora: em("2030-03-25", "09:00") });
+    // 05/03 + 15 dias = 20/03, antes de 25/03: não fica suspensa.
+    expect(r.suspensaAte).toBeNull();
   });
 
   it("a suspensão é só da pessoa que faltou: o titular de um dependente suspenso continua marcando (E29)", async () => {
@@ -247,6 +278,13 @@ describe("agendar com a pessoa suspensa (E68)", () => {
     const { atd, s, pessoa, agora } = await suspensa();
     const { uso } = await horariosLivres({ servicoId: s.id, dia: "2030-03-15", pessoaAtendidaId: pessoa.id }, { quem: atd, agora });
     expect(uso?.suspensaAte).toBe(new Date(naBahia("2030-03-11", "09:00").getTime() + DIA_15).toISOString());
+  });
+
+  it("“Para quem” lê a suspensão só pela pessoa, sem serviço nem dia (E29); a Comunicação não lê", async () => {
+    const { atd, pessoa, agora } = await suspensa();
+    expect(await suspensaoDaPessoa(pessoa.id, { quem: atd, agora })).toBe(new Date(naBahia("2030-03-11", "09:00").getTime() + DIA_15).toISOString());
+    expect(await suspensaoDaPessoa(pessoa.id, { quem: atd, agora: em("2030-03-27", "09:00") })).toBeNull();
+    await expect(suspensaoDaPessoa(pessoa.id, { quem: await membro(criados, "COM"), agora })).rejects.toBeInstanceOf(SemPermissao);
   });
 });
 

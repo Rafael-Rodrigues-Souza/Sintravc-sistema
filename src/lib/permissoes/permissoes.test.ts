@@ -185,6 +185,7 @@ describe("pode(): linhas condicionais (◐)", () => {
     expect(pode(atd, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
     expect(pode(admCom, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
     expect(pode(com, "excecao_suspensao", { tipo: "agenda", servico: doAtd })).toBe(false);
+    expect([adm, admAtd, admCom, com, atd].filter((q) => pode(q, "receber_resumo_pendentes", { tipo: "agenda" })).map((q) => q.perfil)).toEqual(["ADM", "ADM_ATD"]);
   });
 
   it("Histórico do associado: ADM e ADM Atendimento veem tudo; ATD só o dos seus serviços; COM nada", () => {

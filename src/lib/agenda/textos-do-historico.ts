@@ -1,8 +1,9 @@
 import { bahiaEmCampos, dataNaBahia } from "@/lib/datas";
 
-import { diaCurto, horaFalada, NOME_DA_ORIGEM, type OrigemDaEquipe } from "./regras";
+import { diaCurto, ehResultadoDaPresenca, horaFalada, NOME_DA_ORIGEM, NOME_DO_RESULTADO, type OrigemDaEquipe } from "./regras";
 
-const NOME_DO_RESULTADO: Record<string, string> = { concluido: "Atendido", faltou: "Faltou" };
+/** O nome do resultado gravado na Atividade, ou um traço se não for um resultado conhecido. */
+const nomeDoResultado = (valor: string | null | undefined) => (valor && ehResultadoDaPresenca(valor) ? NOME_DO_RESULTADO[valor] : "—");
 
 /** “Qua, 05/03 às 09h00”, um horário do histórico. */
 export const horarioDoHistorico = (iso: string) => `${diaCurto(bahiaEmCampos(new Date(iso)).data)} às ${horaFalada(iso)}`;
@@ -31,14 +32,14 @@ export function textoDoHistorico(acao: string, detalhe: Record<string, unknown>)
     case "agendamento.presenca": {
       const ate = texto("suspensao_ate");
       return {
-        titulo: `Presença registrada: ${NOME_DO_RESULTADO[texto("para") ?? ""] ?? "—"}`,
+        titulo: `Presença registrada: ${nomeDoResultado(texto("para"))}`,
         linha: ate ? `Pessoa suspensa por faltas até ${dataNaBahia(new Date(ate))}` : null,
       };
     }
     case "agendamento.corrigir_presenca": {
       const ate = texto("suspensao_ate");
       return {
-        titulo: `Presença corrigida: ${NOME_DO_RESULTADO[texto("de") ?? ""] ?? "—"} → ${NOME_DO_RESULTADO[texto("para") ?? ""] ?? "—"}`,
+        titulo: `Presença corrigida: ${nomeDoResultado(texto("de"))} → ${nomeDoResultado(texto("para"))}`,
         linha: ate ? `Pessoa suspensa por faltas até ${dataNaBahia(new Date(ate))}` : detalhe.suspensao_encerrada === true ? "Suspensão por faltas encerrada" : null,
       };
     }

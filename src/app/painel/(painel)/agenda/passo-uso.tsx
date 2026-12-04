@@ -66,22 +66,22 @@ export function ExcecaoAoLimite({
  * para a Atividade; o Atendimento vê o aviso e o botão fica travado (o servidor também recusa).
  */
 export function AvisoDeSuspensao({
-  uso,
+  suspensaAte,
   pessoa,
   podeExcecao,
   motivo,
   erro,
   aoMudar,
 }: {
-  uso: UsoDaPessoa | null;
+  suspensaAte: string | null;
   pessoa: string;
   podeExcecao: boolean;
   motivo: string;
   erro?: string;
   aoMudar: (motivo: string) => void;
 }) {
-  if (!uso?.suspensaAte) return null;
-  const titulo = `${pessoa} está suspensa por faltas até ${dataNaBahia(new Date(uso.suspensaAte))}`;
+  if (!suspensaAte) return null;
+  const titulo = `${pessoa} está suspensa por faltas até ${dataNaBahia(new Date(suspensaAte))}`;
   if (!podeExcecao) {
     return (
       <Alerta tipo="aviso" titulo={titulo}>

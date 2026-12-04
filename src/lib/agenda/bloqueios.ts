@@ -8,7 +8,7 @@ import { bahiaParaUtc, somarDias } from "@/lib/datas";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { chaveDoBloqueio, ErroAgenda, motivoLimpo, travar, type Deps } from "./agendar";
-import { contatoDaPessoa, type ContatoDaPessoa } from "./atendimento";
+import { contatoDaPessoa, detalheDoAtendimento, responsaveisPorServico, rotuloDoAtendimento, type ContatoDaPessoa } from "./atendimento";
 import { agoraDe } from "./contagens";
 import { mensagemParaPessoa } from "./mensagem";
 import { bloqueioCobre, hojeNaBahia, type PeriodoBloqueado } from "./regras";
@@ -18,6 +18,9 @@ export const BLOQUEIO_DIAS_MAXIMO = 366;
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** O pedido não tem serviço, período ou faixa válidos. */
+export const PEDIDO_DE_BLOQUEIO_INVALIDO = "Escolha os serviços, o período e, se não for o dia inteiro, o horário.";
 
 export const esquemaBloqueio = z.object({
   servicoIds: z.array(z.uuid()).min(1).max(100),
@@ -39,7 +42,7 @@ type Periodo = PeriodoBloqueado & { servicoIds: string[]; motivo: string };
 /** Confere o pedido (sem o motivo, que só a confirmação exige). */
 function periodoDo(entrada: PedidoBloqueio, agora: Date): Periodo {
   const lido = esquemaBloqueio.safeParse(entrada);
-  if (!lido.success) throw new ErroAgenda("dados", "Escolha os serviços, o período e, se não for o dia inteiro, o horário.");
+  if (!lido.success) throw new ErroAgenda("dados", PEDIDO_DE_BLOQUEIO_INVALIDO);
   const p = lido.data;
   if (p.ate < p.de) throw new ErroAgenda("dados", "O fim do período não pode vir antes do início.");
   if (p.ate < hojeNaBahia(agora)) throw new ErroAgenda("dados", "O período já passou. Escolha datas a partir de hoje.");
@@ -65,9 +68,8 @@ async function servicosParaBloquear(db: Banco | Transacao, servicoIds: string[],
     db.select().from(servicoResponsavel).where(inArray(servicoResponsavel.servicoId, servicoIds)),
   ]);
   if (linhas.length !== servicoIds.length) throw new ErroAgenda("servico", "Um dos serviços não existe mais. Atualize a página.");
-  for (const s of linhas) {
-    exigir(quem, "bloquear_horario", { tipo: "servico", responsaveisIds: responsaveis.filter((r) => r.servicoId === s.id).map((r) => r.pessoaId) });
-  }
+  const responsaveisDo = responsaveisPorServico(responsaveis);
+  for (const s of linhas) exigir(quem, "bloquear_horario", { tipo: "servico", responsaveisIds: responsaveisDo(s.id) });
   return linhas;
 }
 
@@ -152,20 +154,17 @@ export async function bloquearHorario(entrada: PedidoBloqueio, deps: Deps): Prom
         .returning({ id: agendamento.id, servicoId: agendamento.servicoId, pessoaId: agendamento.pessoaAtendidaId });
       if (!linha) continue;
       cancelados.push(afetado);
+      const atendimento = {
+        pessoa: { id: linha.pessoaId, nome: afetado.pessoa },
+        servico: { id: linha.servicoId, nome: afetado.servico },
+        linha: { inicio: new Date(afetado.inicio) },
+      };
       await registrarAtividade(tx, {
         ator: { tipo: "pessoa", id: deps.quem.id },
         acao: "agendamento.cancelar",
         area: "agenda",
-        alvo: { tipo: "agendamento", id: afetado.id, rotulo: `${afetado.pessoa} · ${afetado.servico}` },
-        detalhe: {
-          pessoa_atendida_id: linha.pessoaId,
-          pessoa_atendida: afetado.pessoa,
-          servico_id: linha.servicoId,
-          servico: afetado.servico,
-          inicio: afetado.inicio,
-          cancelado_por_tipo: "bloqueio",
-          bloqueio_id: novo!.id,
-        },
+        alvo: { tipo: "agendamento", id: afetado.id, rotulo: rotuloDoAtendimento(atendimento) },
+        detalhe: { ...detalheDoAtendimento(atendimento), cancelado_por_tipo: "bloqueio", bloqueio_id: novo!.id },
         motivo,
       });
     }
@@ -205,7 +204,13 @@ async function servicosDoBloqueio(db: Banco | Transacao, bloqueioIds: string[]) 
       .innerJoin(bloqueioServico, eq(bloqueioServico.servicoId, servicoResponsavel.servicoId))
       .where(inArray(bloqueioServico.bloqueioId, bloqueioIds)),
   ]);
-  return ligacoes.map((l) => ({ ...l, responsaveisIds: [...new Set(responsaveis.filter((r) => r.servicoId === l.id).map((r) => r.pessoaId))] }));
+  const responsaveisDo = responsaveisPorServico(responsaveis);
+  return ligacoes.map((l) => ({ ...l, responsaveisIds: [...new Set(responsaveisDo(l.id))] }));
+}
+
+/** O fim real do bloqueio: o fim da faixa no último dia ou, no dia inteiro, a meia-noite seguinte (Bahia). */
+function fimDoBloqueio(b: { ate: string; diaInteiro: boolean; faixaFim: string | null }): Date {
+  return b.diaInteiro || !b.faixaFim ? bahiaParaUtc(somarDias(b.ate, 1), "00:00")! : bahiaParaUtc(b.ate, b.faixaFim.slice(0, 5))!;
 }
 
 /** Remove um bloqueio que ainda não terminou (E68): o horário volta a ficar livre; os cancelados não voltam. */
@@ -217,7 +222,7 @@ export async function removerBloqueio(entrada: { id: string }, deps: Deps): Prom
     if (!linha || linha.removidoEm) throw new ErroAgenda("estado", "Este bloqueio já foi removido. Atualize a página.");
     const servicos = await servicosDoBloqueio(tx, [linha.id]);
     for (const s of servicos) exigir(deps.quem, "bloquear_horario", { tipo: "servico", responsaveisIds: s.responsaveisIds });
-    if (linha.ate < hojeNaBahia(agora)) throw new ErroAgenda("estado", "Este bloqueio já terminou e fica só no histórico.");
+    if (fimDoBloqueio(linha).getTime() <= agora.getTime()) throw new ErroAgenda("estado", "Este bloqueio já terminou e fica só no histórico.");
 
     await tx.update(bloqueio).set({ removidoEm: agora, removidoPor: deps.quem.id }).where(eq(bloqueio.id, linha.id));
     await registrarAtividade(tx, {
@@ -242,7 +247,7 @@ export type BloqueioDaLista = {
   /** Quantos atendimentos este bloqueio cancelou. */
   cancelados: number;
   criadoPor: string;
-  /** `quem` pode remover: tem `bloquear_horario` em todos os serviços do bloqueio. */
+  /** `quem` pode remover: o bloqueio ainda não terminou e `quem` tem `bloquear_horario` em todos os serviços dele. */
   podeRemover: boolean;
 };
 
@@ -252,7 +257,8 @@ export type BloqueioDaLista = {
  */
 export async function listarBloqueios(deps: Deps): Promise<BloqueioDaLista[]> {
   exigir(deps.quem, "ver", { tipo: "agenda" });
-  const hoje = hojeNaBahia(agoraDe(deps));
+  const agora = agoraDe(deps);
+  const hoje = hojeNaBahia(agora);
   const linhas = await banco()
     .select({
       id: bloqueio.id,
@@ -280,7 +286,7 @@ export async function listarBloqueios(deps: Deps): Promise<BloqueioDaLista[]> {
       faixaInicio: l.faixaInicio?.slice(0, 5) ?? null,
       faixaFim: l.faixaFim?.slice(0, 5) ?? null,
       servicos: seus.map((s) => s.nome),
-      podeRemover: seus.every((s) => pode(deps.quem, "bloquear_horario", { tipo: "servico", responsaveisIds: s.responsaveisIds })),
+      podeRemover: fimDoBloqueio(l).getTime() > agora.getTime() && seus.every((s) => pode(deps.quem, "bloquear_horario", { tipo: "servico", responsaveisIds: s.responsaveisIds })),
     };
   });
 }
@@ -292,7 +298,6 @@ export async function servicosQueBloqueia(deps: Deps): Promise<{ id: string; nom
     banco().select({ id: servico.id, nome: servico.nome }).from(servico).orderBy(asc(servico.nome), asc(servico.id)),
     banco().select().from(servicoResponsavel),
   ]);
-  return linhas.filter((s) =>
-    pode(deps.quem, "bloquear_horario", { tipo: "servico", responsaveisIds: responsaveis.filter((r) => r.servicoId === s.id).map((r) => r.pessoaId) }),
-  );
+  const responsaveisDo = responsaveisPorServico(responsaveis);
+  return linhas.filter((s) => pode(deps.quem, "bloquear_horario", { tipo: "servico", responsaveisIds: responsaveisDo(s.id) }));
 }

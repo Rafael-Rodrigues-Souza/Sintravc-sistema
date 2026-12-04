@@ -46,31 +46,31 @@ export async function remarcarAgendamento(entrada: z.infer<typeof esquemaRemarca
     await travar(tx, `agenda-pessoa:${previa.pessoaId}:${previa.servicoId}`);
     await travar(tx, `agenda-horario:${previa.servicoId}:${inicio.toISOString()}`);
 
-    const a = await atendimentoParaAcao(tx, pedido.data.id, deps.quem, "remarcar");
-    if (a.linha.estado !== "confirmado") throw new ErroAgenda("estado", "Só dá para remarcar um atendimento confirmado.");
+    const atendimento = await atendimentoParaAcao(tx, pedido.data.id, deps.quem, "remarcar");
+    if (atendimento.linha.estado !== "confirmado") throw new ErroAgenda("estado", "Só dá para remarcar um atendimento confirmado.");
     const motivo = motivoLimpo(pedido.data.motivo, "Escreva o motivo da remarcação");
     const mensagem = mensagemLimpa(pedido.data.mensagem);
 
-    const [doServico] = await tx.select().from(servico).where(eq(servico.id, a.linha.servicoId)).for("share");
+    const [doServico] = await tx.select().from(servico).where(eq(servico.id, atendimento.linha.servicoId)).for("share");
     if (doServico!.indisponivel) throw new ErroAgenda("indisponivel", `${doServico!.nome} está indisponível e não recebe agendamentos agora.`);
     const faixas = (await tx.select().from(servicoHorario).where(eq(servicoHorario.servicoId, doServico!.id)).orderBy(asc(servicoHorario.inicio))).map(faixaDoBanco);
     const grade = horariosDoDia({ faixas, duracaoMin: doServico!.duracaoMin, dia: bahiaEmCampos(inicio).data, agora, antecedenciaDias });
     const horario = grade.find((h) => h.inicio.getTime() === inicio.getTime());
-    if (!horario || horario.inicio.getTime() === a.linha.inicio.getTime()) throw new ErroAgenda("horario_invalido", "Este horário não está disponível. Escolha outro.");
+    if (!horario || horario.inicio.getTime() === atendimento.linha.inicio.getTime()) throw new ErroAgenda("horario_invalido", "Este horário não está disponível. Escolha outro.");
     await recusarSeBloqueado(tx, doServico!.id, horario);
     const ocupados = (await ocupacaoDosHorarios(tx, doServico!.id, [horario.inicio])).get(horario.inicio.getTime()) ?? 0;
     if (ocupados >= doServico!.capacidade) throw new ErroAgenda("lotado", "Este horário acabou de lotar. Escolha outro.");
 
-    await tx.update(agendamento).set({ inicio: horario.inicio, fim: horario.fim, mensagemPessoa: mensagem }).where(eq(agendamento.id, a.linha.id));
-    await tx.insert(remarcacao).values({ agendamentoId: a.linha.id, inicioAnterior: a.linha.inicio, inicioNovo: horario.inicio, porTipo: "equipe", porId: deps.quem.id, motivo });
+    await tx.update(agendamento).set({ inicio: horario.inicio, fim: horario.fim, mensagemPessoa: mensagem }).where(eq(agendamento.id, atendimento.linha.id));
+    await tx.insert(remarcacao).values({ agendamentoId: atendimento.linha.id, inicioAnterior: atendimento.linha.inicio, inicioNovo: horario.inicio, porTipo: "equipe", porId: deps.quem.id, motivo });
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: deps.quem.id },
       acao: "agendamento.remarcar",
       area: "agenda",
-      alvo: { tipo: "agendamento", id: a.linha.id, rotulo: rotuloDoAtendimento(a) },
-      detalhe: { ...detalheDoAtendimento(a), de: a.linha.inicio.toISOString(), para: horario.inicio.toISOString() },
+      alvo: { tipo: "agendamento", id: atendimento.linha.id, rotulo: rotuloDoAtendimento(atendimento) },
+      detalhe: { ...detalheDoAtendimento(atendimento), de: atendimento.linha.inicio.toISOString(), para: horario.inicio.toISOString() },
       motivo,
     });
-    return { contato: await contatoDaPessoa(tx, a.pessoa.id) };
+    return { contato: await contatoDaPessoa(tx, atendimento.pessoa.id) };
   });
 }

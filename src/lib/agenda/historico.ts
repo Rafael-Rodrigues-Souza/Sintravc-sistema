@@ -7,7 +7,7 @@ import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 import { ehUuid } from "@/lib/uuid";
 
 import type { Deps } from "./agendar";
-import { contatoDaPessoa, type ContatoDaPessoa } from "./atendimento";
+import { contatoDaPessoa, responsaveisPorServico, type ContatoDaPessoa } from "./atendimento";
 import { agoraDe, suspensaoAtiva } from "./contagens";
 import type { EstadoDoAgendamento } from "./leitura";
 import { textoDoHistorico } from "./textos-do-historico";
@@ -47,11 +47,8 @@ export type DetalheDoAtendimento = {
 /** Os ids dos serviços cujo atendimento `quem` pode abrir (ADM e ADM Atendimento, todos; o ATD, os seus). */
 async function servicosQueAbre(quem: QuemDaEquipe): Promise<Set<string>> {
   const [linhas, responsaveis] = await Promise.all([banco().select({ id: servico.id }).from(servico), banco().select().from(servicoResponsavel)]);
-  return new Set(
-    linhas
-      .filter((s) => pode(quem, "abrir_detalhe", { tipo: "agenda", servico: { responsaveisIds: responsaveis.filter((r) => r.servicoId === s.id).map((r) => r.pessoaId) } }))
-      .map((s) => s.id),
-  );
+  const responsaveisDo = responsaveisPorServico(responsaveis);
+  return new Set(linhas.filter((s) => pode(quem, "abrir_detalhe", { tipo: "agenda", servico: { responsaveisIds: responsaveisDo(s.id) } })).map((s) => s.id));
 }
 
 /**
@@ -155,4 +152,14 @@ export async function atendimentosDaPessoa(pessoaId: string, deps: Deps): Promis
   exigir(deps.quem, "ver", { tipo: "pessoa_atendida" });
   if (!ehUuid(pessoaId)) return [];
   return atendimentosVisiveis(pessoaId, await servicosQueAbre(deps.quem));
+}
+
+/**
+ * Até quando a pessoa está suspensa por faltas (RN31, E68), ou null. Vale para qualquer serviço, então o Novo
+ * agendamento mostra o aviso em “Para quem”, logo ao escolher a pessoa (E29).
+ */
+export async function suspensaoDaPessoa(pessoaId: string, deps: Deps): Promise<string | null> {
+  exigir(deps.quem, "ver", { tipo: "pessoa_atendida" });
+  if (!ehUuid(pessoaId)) return null;
+  return (await suspensaoAtiva(banco(), pessoaId, agoraDe(deps)))?.fim.toISOString() ?? null;
 }

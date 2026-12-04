@@ -5,12 +5,12 @@ import { z } from "zod";
 
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import { agendar, ErroAgenda, esquemaDoPedido } from "@/lib/agenda/agendar";
-import { type AfetadoPeloBloqueio, bloquearHorario, esquemaBloqueio, previaDoBloqueio, removerBloqueio } from "@/lib/agenda/bloqueios";
+import { type AfetadoPeloBloqueio, bloquearHorario, esquemaBloqueio, PEDIDO_DE_BLOQUEIO_INVALIDO, previaDoBloqueio, removerBloqueio } from "@/lib/agenda/bloqueios";
 import type { ContatoDaPessoa } from "@/lib/agenda/atendimento";
 import { cancelarAgendamento, esquemaCancelar } from "@/lib/agenda/cancelar";
 import type { UsoDaPessoa } from "@/lib/agenda/contagens";
 import { esquemaFiltroAgenda } from "@/lib/agenda/filtro";
-import { detalheDoAtendimento, type DetalheDoAtendimento } from "@/lib/agenda/historico";
+import { detalheDoAtendimento, suspensaoDaPessoa, type DetalheDoAtendimento } from "@/lib/agenda/historico";
 import { horariosLivres, salvarFiltro } from "@/lib/agenda/leitura";
 import { listarPendentes, type PendenteDaLista } from "@/lib/agenda/pendentes";
 import { corrigirPresenca, esquemaCorrecao, esquemaPresenca, registrarPresenca } from "@/lib/agenda/presenca";
@@ -93,14 +93,22 @@ const SEM_PERMISSAO_ATENDIMENTO = "Você só mexe nos atendimentos dos serviços
 /** A resposta de uma ação do dia a dia: o erro traz o código, para a tela levar o foco ao campo certo. */
 type RespostaDaAcao<T = object> = Resposta<T> | (Erro & { codigo: string });
 
-async function rodar<T extends object>(area: string, acao: () => Promise<T>): Promise<RespostaDaAcao<T>> {
+/**
+ * Roda uma ação da agenda: o ErroAgenda volta com o código; outro erro vira a mensagem de falha (ou a de sem
+ * permissão). A sessão é lida antes, fora daqui, para o redirect do login não ser engolido.
+ */
+async function rodar<T extends object>(
+  area: string,
+  acao: () => Promise<T>,
+  { semPermissao = SEM_PERMISSAO_ATENDIMENTO, revalidar = true }: { semPermissao?: string; revalidar?: boolean } = {},
+): Promise<RespostaDaAcao<T>> {
   try {
     const r = await acao();
-    revalidatePath(CAMINHO, "layout");
+    if (revalidar) revalidatePath(CAMINHO, "layout");
     return { tipo: "ok", ...r };
   } catch (erro) {
     if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
-    return falha(area, erro, SEM_PERMISSAO_ATENDIMENTO);
+    return falha(area, erro, semPermissao);
   }
 }
 
@@ -113,6 +121,18 @@ export async function acaoDetalhe(id: unknown): Promise<Resposta<{ detalhe: Deta
     return { tipo: "ok", detalhe: await detalheDoAtendimento(lido.data, { quem }) };
   } catch (erro) {
     return falha("abrir o atendimento", erro, "Este atendimento é de um serviço de outra pessoa: a agenda dele é só para consulta.");
+  }
+}
+
+/** Até quando a pessoa está suspensa por faltas, para o aviso em “Para quem” (E29, E68). */
+export async function acaoSuspensaoDaPessoa(pessoaId: unknown): Promise<Resposta<{ suspensaAte: string | null }>> {
+  const lido = z.uuid().safeParse(pessoaId);
+  if (!lido.success) return { tipo: "ok", suspensaAte: null };
+  const { quem } = await sessaoDaEquipe();
+  try {
+    return { tipo: "ok", suspensaAte: await suspensaoDaPessoa(lido.data, { quem }) };
+  } catch (erro) {
+    return falha("conferir a suspensão", erro, SEM_PERMISSAO_AGENDA);
   }
 }
 
@@ -165,44 +185,25 @@ const SEM_PERMISSAO_BLOQUEIO = "Você só bloqueia horários dos serviços em qu
 /** Quais atendimentos o bloqueio vai cancelar, antes de confirmar. */
 export async function acaoPreviaBloqueio(pedido: unknown): Promise<RespostaDaAcao<{ afetados: AfetadoPeloBloqueio[] }>> {
   const lido = esquemaBloqueio.safeParse(pedido);
-  if (!lido.success) return { tipo: "erro", mensagem: "Escolha os serviços, o período e, se não for o dia inteiro, o horário.", codigo: "dados" };
-  try {
-    const { quem } = await sessaoDaEquipe();
-    return { tipo: "ok", ...(await previaDoBloqueio(lido.data, { quem })) };
-  } catch (erro) {
-    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
-    return falha("conferir o bloqueio", erro, SEM_PERMISSAO_BLOQUEIO);
-  }
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_DE_BLOQUEIO_INVALIDO, codigo: "dados" };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("conferir o bloqueio", () => previaDoBloqueio(lido.data, { quem }), { semPermissao: SEM_PERMISSAO_BLOQUEIO, revalidar: false });
 }
 
 /** Bloqueia o horário e cancela os atendimentos da prévia, com o motivo (RN35). */
 export async function acaoBloquear(pedido: unknown): Promise<RespostaDaAcao<{ id: string; cancelados: AfetadoPeloBloqueio[] }>> {
   const lido = esquemaBloqueio.safeParse(pedido);
-  if (!lido.success) return { tipo: "erro", mensagem: "Escolha os serviços, o período e, se não for o dia inteiro, o horário.", codigo: "dados" };
-  try {
-    const { quem } = await sessaoDaEquipe();
-    const r = await bloquearHorario(lido.data, { quem });
-    revalidatePath(CAMINHO, "layout");
-    return { tipo: "ok", ...r };
-  } catch (erro) {
-    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
-    return falha("bloquear o horário", erro, SEM_PERMISSAO_BLOQUEIO);
-  }
+  if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_DE_BLOQUEIO_INVALIDO, codigo: "dados" };
+  const { quem } = await sessaoDaEquipe();
+  return rodar("bloquear o horário", () => bloquearHorario(lido.data, { quem }), { semPermissao: SEM_PERMISSAO_BLOQUEIO });
 }
 
 /** Remove o bloqueio: o horário volta a ficar livre (os cancelados não voltam). */
 export async function acaoRemoverBloqueio(id: unknown): Promise<RespostaDaAcao> {
   const lido = z.uuid().safeParse(id);
   if (!lido.success) return { tipo: "erro", mensagem: PEDIDO_INVALIDO };
-  try {
-    const { quem } = await sessaoDaEquipe();
-    await removerBloqueio({ id: lido.data }, { quem });
-    revalidatePath(CAMINHO, "layout");
-    return { tipo: "ok" };
-  } catch (erro) {
-    if (erro instanceof ErroAgenda) return { tipo: "erro", mensagem: erro.message, codigo: erro.codigo };
-    return falha("remover o bloqueio", erro, SEM_PERMISSAO_BLOQUEIO);
-  }
+  const { quem } = await sessaoDaEquipe();
+  return rodar("remover o bloqueio", async () => (await removerBloqueio({ id: lido.data }, { quem }), {}), { semPermissao: SEM_PERMISSAO_BLOQUEIO });
 }
 
 // --- Pessoas atendidas -------------------------------------------------------------------------
