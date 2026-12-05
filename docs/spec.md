@@ -151,6 +151,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 ### 3.3 Agendamentos (Fase 2; a agenda e o balcão da equipe na Fase 1, E67)
 - **Fase 1 (E67):** só a equipe marca, pelo balcão ou pelo telefone, para uma pessoa do cadastro local (sem CPF e sem conferir a filiação no sistema). Valem a antecedência (RN24), a capacidade (RN36), o 1 ativo por serviço (RN25) e o limite mensal com exceção (RN26, RN33). Serviço indisponível não recebe agendamento.
 - **Fase 1, dia a dia (E68):** detalhe com histórico (da Atividade); presença “Atendido · Faltou” só a partir do horário e “Corrigir presença” com motivo; cancelar e remarcar com motivo e mensagem pronta, que a recepção manda por telefone ou WhatsApp (sem e-mail); bloqueios na aba Bloqueios; a suspensão por faltas vale por pessoa atendida, com exceção só pelo ADM geral e pelo ADM Atendimento, com motivo.
+- **Fase 1, escolha do dia (E70):** a data do topo da Agenda é o campo de data do aparelho, com as setas pequenas ao lado e o título por extenso; na Semana, o dia escolhido mostra a semana dele. Olhar não tem limite de antecedência (RN24 vale para marcar), e uma escolha é uma entrada só no histórico do navegador.
 - **Confirmação:** automática, depois de conferir a filiação. Só horários livres, com até 30 dias de antecedência (RN23, RN24).
 - **Por pessoa** (associado ou dependente):
   - 1 agendamento ativo por serviço (RN25);
