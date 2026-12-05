@@ -8,7 +8,7 @@ import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { adicionarChamadaPelaTela, esperarSalvo, limparHome } from "./pagina-inicial";
 import { CATEGORIA, diaDaqui, diaNaTela, limparBeneficios, OUTRA_CATEGORIA, parceiroNoBanco, prepararBeneficios } from "./parceiros";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 import { limparServicos, MARCA_SITE, servicoNoBanco } from "./servicos";
 

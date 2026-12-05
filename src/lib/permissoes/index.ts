@@ -40,7 +40,7 @@ export function exigir<R extends Recurso>(quem: Quem, acao: AcaoDe<R["tipo"]>, r
 
 // --- Menu do painel -----------------------------------------------------------
 
-/** A fase do sistema em produção (spec §1). Relatórios são da Fase 2; Serviços (E66) e Agenda (E67) entraram na Fase 1. */
+/** A fase do sistema em produção (spec §1). Serviços (E66), Agenda (E67) e Relatórios (aba da Agenda, E69) entraram na Fase 1. */
 export const FASE_ATUAL = 1;
 
 /** Nome de cada perfil, como aparece nas telas e nos e-mails. */
@@ -79,7 +79,6 @@ const AREAS = [
     fase: 1,
     mostra: (q: Quem) => pode(q, "ver", { tipo: "servico", responsaveisIds: [] }),
   },
-  { area: "relatorios", fase: 2, mostra: (q: Quem) => pode(q, "abrir", { tipo: "relatorio" }) },
   { area: "atividade", fase: 1, mostra: (q: Quem) => pode(q, "ver", { tipo: "atividade" }) },
   { area: "equipe", fase: 1, mostra: (q: Quem) => pode(q, "ver", { tipo: "equipe" }) },
   {

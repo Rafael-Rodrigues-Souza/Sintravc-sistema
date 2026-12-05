@@ -1,25 +1,15 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
-import postgres from "postgres";
 
-import { ambienteE2E } from "../playwright.config";
 import { bahiaEmCampos } from "../src/lib/datas";
+import { consultar } from "./banco";
 import { apertar } from "./entrar";
 
 /**
  * Ajudantes dos e2e do Rádio Chofer (E61). O YouTube é o simulado (YOUTUBE_SIMULADO=1): qualquer id
  * acha um vídeo “Rádio Chofer — vídeo <id>” de 28:10; os ids de IDS_SIMULADOS simulam os erros.
  */
-
-export async function consultar<T extends object>(consulta: (sql: postgres.Sql) => Promise<T[]>) {
-  const sql = postgres(ambienteE2E.DATABASE_URL, { max: 1, onnotice: () => {} });
-  try {
-    return await consulta(sql);
-  } finally {
-    await sql.end();
-  }
-}
 
 /** Um id de vídeo novo (11 caracteres), para cada teste não esbarrar no vídeo de outro. */
 export const idNovo = () => randomUUID().replace(/-/g, "").slice(0, 11);

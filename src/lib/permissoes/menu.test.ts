@@ -49,9 +49,9 @@ describe("itensDoMenu (RN06, RF31)", () => {
     }
   });
 
-  it("ADM Atendimento: o grupo Atendimento inteiro na Fase 2 (E65)", () => {
+  it("Relatórios não tem item no menu: são a aba da Agenda (E69), também na Fase 2", () => {
     expect(itensDoMenu(admAtd, { fase: 2 }).map((g) => [g.titulo, g.itens.map((i) => i.rotulo)])).toEqual([
-      ["Atendimento", ["Agendamentos", "Serviços", "Relatórios"]],
+      ["Atendimento", ["Agendamentos", "Serviços"]],
     ]);
   });
 

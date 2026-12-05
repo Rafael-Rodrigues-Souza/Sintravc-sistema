@@ -31,12 +31,12 @@ O núcleo do sistema são as regras de negócio e as permissões, não o visual.
 | Login | **Better Auth** | Login da equipe por e-mail e senha com 2FA por app autenticador (TOTP), bloqueio após 5 tentativas, e login próprio do associado, que valida CPF e matrícula na API do sindicato. |
 | Interface | **Tailwind CSS + shadcn/ui** (base Radix; a folha inferior do celular é o Drawer do shadcn, com `vaul`, isolado em `src/components/ui/drawer.tsx` por estar sem manutenção, E49) | As variáveis de cor do Figma viram variáveis CSS, e o claro/escuro sai quase de graça. Radix entrega modais, menus, tooltips e foco acessíveis prontos. |
 | Formulários | **React Hook Form + Zod** | O mesmo esquema Zod valida no formulário e no servidor. |
-| Tabelas e gráficos | **TanStack Table** e **Recharts** | Relatórios, Equipe e Atividade com filtros e ordenação. |
+| Tabelas e gráficos | **TanStack Table**; gráficos em HTML e CSS | Equipe e Atividade com filtros e ordenação. O gráfico dos Relatórios são barras simples em HTML e CSS, com uma tabela escondida para o leitor de tela: **sem Recharts**, para não pesar no navegador (E69). |
 | Editor de notícias | **Tiptap** | Editor de texto rico com controle do HTML gerado. |
 | Tarefas agendadas | **pg-boss** (fila dentro do Postgres, sem Redis) | Tudo o que tem hora marcada (lista na seção 4). |
 | Arquivos | Armazenamento de objetos da nuvem do cliente (compatível com S3) + **sharp** | Fotos, logos de parceiros e PDFs oficiais. |
 | E-mail | SMTP ou o serviço de e-mail da nuvem do cliente; **React Email** para os modelos | Confirmações, lembretes e avisos de cancelamento. |
-| Exportação | **exceljs** (Excel) e **@react-pdf/renderer** ou Playwright (PDF) | Prestação de contas. |
+| Exportação | **pdf-lib** (PDF, com a fonte padrão) e planilha `.xlsx` montada com **fflate** (`src/lib/arquivos/`) | Prestação de contas. As duas bibliotecas já estavam no projeto, então a exportação não trouxe dependência nova (E69). |
 | Qualidade | **Vitest** , **Playwright** e **Sentry** | Testes das regras, testes dos fluxos e monitoramento de erros. |
 | Entrega | **Docker** + GitHub Actions | Roda igual em qualquer nuvem. |
 

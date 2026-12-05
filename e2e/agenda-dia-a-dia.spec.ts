@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, agendamentoPeloId, agendamentosDo, amanha, atividadesDoAlvo, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda, suspensaNoBanco } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // O dia a dia da agenda (E68) pela tela, como a recepção e o Atendimento usariam: abrir o atendimento pelo

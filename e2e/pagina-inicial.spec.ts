@@ -8,7 +8,8 @@ import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { adicionarChamadaPelaTela, adicionarDestaquePelaTela, episodioNoAr, esperarSalvo, itensDoCarrossel, limparHome, ordemNaHome, ordemNoPainel } from "./pagina-inicial";
-import { campoDaqui, consultar } from "./radio";
+import { consultar } from "./banco";
+import { campoDaqui } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 /**

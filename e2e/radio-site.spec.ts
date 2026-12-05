@@ -6,7 +6,8 @@ import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { adicionarEpisodioPelaTela, consultar, idNovo, limparRadio } from "./radio";
+import { consultar } from "./banco";
+import { adicionarEpisodioPelaTela, idNovo, limparRadio } from "./radio";
 import { entrarComo, semRolagemLateral } from "./responsivo";
 
 // Rádio Chofer no site (US04, CA-US04.1, CA-US04.2, E55, E56, E61), como um visitante usaria: o player

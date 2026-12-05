@@ -7,7 +7,8 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { IDS_SIMULADOS } from "../src/lib/youtube/youtube";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { adicionarEpisodioPelaTela, campoDaqui, colarLink, consultar, idNovo, limparRadio, modal } from "./radio";
+import { consultar } from "./banco";
+import { adicionarEpisodioPelaTela, campoDaqui, colarLink, idNovo, limparRadio, modal } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral, telaEstreita } from "./responsivo";
 
 // Rádio Chofer no painel (US25, CA-US25.1, CA-US25.2, E61) pela tela, como a Comunicação faria: cola

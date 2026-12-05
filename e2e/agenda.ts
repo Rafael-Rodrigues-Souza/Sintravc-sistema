@@ -1,4 +1,4 @@
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { limparServicos, servicoNoBanco } from "./servicos";
 
 /**

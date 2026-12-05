@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarDays, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -22,6 +22,7 @@ import { NOME_DO_ESTADO, SeloDoEstado } from "./selo-do-estado";
 import { DetalheAgendamento } from "./detalhe-agendamento";
 import { NovoAgendamento } from "./novo-agendamento";
 import { FaixaDePendentes, PainelDePendentes } from "./pendentes-da-agenda";
+import { Vazio } from "./vazio";
 
 export type PedidoDeNovo = {
   servicoId: string | null;
@@ -343,18 +344,6 @@ function Contador({ children, tom }: { children: React.ReactNode; tom: "azul" | 
     >
       {children}
     </span>
-  );
-}
-
-function Vazio({ frase, children }: { frase: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-borda-padrao px-6 py-12 text-center">
-      <span className="flex size-14 items-center justify-center rounded-full bg-status-neutro-fundo text-texto-secundario">
-        <CalendarDays aria-hidden className="size-6" />
-      </span>
-      <p className="max-w-[480px] texto-corpo text-texto-secundario">{frase}</p>
-      {children}
-    </div>
   );
 }
 

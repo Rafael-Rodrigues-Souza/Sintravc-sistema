@@ -8,7 +8,7 @@ import { ALTURA_DO_CARROSSEL } from "../src/components/site/home/altura-do-carro
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { apagarNoticiaComCapa, carrosselMisturado, episodioNoAr, limparHome, ordemNaHome } from "./pagina-inicial";
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 /**

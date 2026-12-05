@@ -1,4 +1,4 @@
-import { consultar } from "./radio";
+import { consultar } from "./banco";
 
 /**
  * Ajudantes dos e2e de Serviços (E66). Cada spec marca o nome dos seus serviços com um final próprio
