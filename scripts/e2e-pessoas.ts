@@ -22,6 +22,11 @@ async function main() {
     // Perfis de administração por área (issue #80, E65).
     admCom: await criarPessoaDeTeste({ nome: "Renata Alves", email: "renata@sintravc.local", perfil: "ADM_COM", senha }),
     admAtd: await criarPessoaDeTeste({ nome: "Tânia Prado", email: "tania@sintravc.local", perfil: "ADM_ATD", senha }),
+    // Ações da pessoa em Equipe e perfis (issue #21, E41): uma pessoa por fluxo.
+    redefinir: await criarPessoaDeTeste({ nome: "Caio Redefinir", email: "caio@sintravc.local", perfil: "COM", senha }),
+    desativar: await criarPessoaDeTeste({ nome: "Davi Desativar", email: "davi@sintravc.local", perfil: "COM", senha }),
+    editar: await criarPessoaDeTeste({ nome: "Elisa Editar", email: "elisa@sintravc.local", perfil: "ATD", senha }),
+    link: await criarPessoaDeTeste({ nome: "Lia Link", email: "lia@sintravc.local", perfil: "COM", senha }),
   };
   mkdirSync("e2e/.dados", { recursive: true });
   writeFileSync("e2e/.dados/pessoas.json", JSON.stringify(pessoas, null, 2));
