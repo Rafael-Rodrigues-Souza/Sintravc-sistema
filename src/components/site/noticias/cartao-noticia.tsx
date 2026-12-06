@@ -3,6 +3,7 @@ import type { Ref } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { SeloCategoria } from "@/components/selo-categoria";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { dataCurtaNaBahia } from "@/lib/datas";
 import type { NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function CartaoNoticia({
         <img
           src={n.capa.url}
           srcSet={n.capa.srcSet}
-          sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
+          sizes={TAMANHO_DA_IMAGEM.cartao}
           alt={n.capa.alt}
           loading="lazy"
           className="aspect-[16/9] w-full bg-fundo-superficie-alt object-cover sm:aspect-auto sm:h-[216px]" />

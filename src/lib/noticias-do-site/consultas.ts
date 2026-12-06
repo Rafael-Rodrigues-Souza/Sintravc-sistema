@@ -92,7 +92,7 @@ function paraCartoes(lidas: LinhaDoCartao[]): NoticiaDoSite[] {
       l.categoriaId && l.categoriaNome
         ? { id: l.categoriaId, nome: l.categoriaNome, cor: l.categoriaCor ?? "azul", slug: slugificar(l.categoriaNome, "categoria") }
         : null,
-    capa: l.capaChave && env ? { ...imagemDoSite(l.capaChave, l.capaVariantes ?? [], env), alt: l.capaAlt ?? "" } : null,
+    capa: l.capaChave && env ? { ...imagemDoSite(l.capaChave, l.capaVariantes, env), alt: l.capaAlt ?? "" } : null,
     minutosDeLeitura: Math.max(1, tempoDeLeitura(contarPalavras(l.corpo ?? { type: "doc" }))),
     assinatura: l.assinatura?.trim() || ASSINATURA_PADRAO,
   }));
@@ -291,7 +291,8 @@ export type NoticiaPublica = {
   /** Quando foi ao ar a versão atual, se não é a primeira ("Atualizado em"). */
   atualizadoEm: Date | null;
   categoria: CategoriaDoSite | null;
-  capa: (ImagemDoSite & { alt: string; legenda: string; largura: number | null; altura: number | null }) | null;
+  /** `original`: o arquivo enviado, para a prévia do link (Open Graph), que nem todo leitor abre em WebP. */
+  capa: (ImagemDoSite & { original: string; alt: string; legenda: string; largura: number | null; altura: number | null }) | null;
   /** Endereço público de cada arquivo da Mídia usado (capa, anexos e imagens do corpo): o original. */
   enderecoDe: Map<string, string>;
   /** As imagens com as cópias WebP do site (E71), pelo id da Mídia. */
@@ -341,7 +342,7 @@ export async function noticiaPeloSlug(slug: string): Promise<NoticiaPublica | nu
     atualizadoEm: linha.versao > 1 ? linha.versaoCriadaEm : null,
     categoria: cat ? { ...cat, slug: slugificar(cat.nome, "categoria") } : null,
     capa: capa
-      ? { ...imagemDe.get(capa.id)!, alt: retrato.capaAlt, legenda: retrato.capaLegenda, largura: capa.largura, altura: capa.altura }
+      ? { ...imagemDe.get(capa.id)!, original: enderecoDe.get(capa.id)!, alt: retrato.capaAlt, legenda: retrato.capaLegenda, largura: capa.largura, altura: capa.altura }
       : null,
     enderecoDe,
     imagemDe,

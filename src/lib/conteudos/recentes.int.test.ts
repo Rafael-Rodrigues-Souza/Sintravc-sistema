@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { inArray } from "drizzle-orm";
+import { describe, expect, it, onTestFinished } from "vitest";
 
+import { banco } from "@/lib/db";
+import { conteudo } from "@/lib/db/schema";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
 
@@ -15,6 +18,10 @@ describe("noticiasRecentes (coluna da página Comunicados, E58)", () => {
     const primeira = await rascunhoSalvo(quem, await noticiaCompleta({ titulo: `Recente A ${marca}` }));
     const segunda = await rascunhoSalvo(quem, await noticiaCompleta({ titulo: `Recente B ${marca}` }));
     const rascunho = await rascunhoSalvo(quem, await noticiaCompleta({ titulo: `Só rascunho ${marca}` }));
+    // Testes limpam o que criam: notícias em 2099 passariam à frente nos testes de outros arquivos (o “Leia também”).
+    onTestFinished(async () => {
+      await banco().delete(conteudo).where(inArray(conteudo.id, [primeira.id, segunda.id, rascunho.id]));
+    });
     // Datas depois de tudo o que os outros arquivos publicam (o banco é o mesmo): as duas ficam no topo.
     await publicarNoticia({ id: primeira.id, revisaoBase: primeira.revisao }, { quem, fila: filaEmMemoria().fila, agora: new Date("2099-01-01T12:00:00Z") });
     const publicada = await publicarNoticia(

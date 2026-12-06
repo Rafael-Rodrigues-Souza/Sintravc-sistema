@@ -457,6 +457,27 @@ describe("Página inicial: Chamada (E63, #75)", () => {
   const usosDaFoto = (midiaId: string) =>
     banco().select({ donoTipo: midiaUso.donoTipo, donoId: midiaUso.donoId }).from(midiaUso).where(eq(midiaUso.midiaId, midiaId)).orderBy(asc(midiaUso.donoId));
 
+  it("E71: a foto da Chamada vai ao site com as cópias WebP, e o painel mostra o arquivo enviado", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const f = await foto(quem);
+    const agora = agoraDepois();
+    const item = chamada(f);
+    try {
+      await salvar(quem, dados([item, programa]), agora);
+      await publicarAlteracoes({ revisaoBase: await revisaoAtual() }, { quem, fila: filaEmMemoria().fila, agora });
+
+      const painel = await lerPainel({ quem });
+      expect(painel.itens[chaveDoItem(item)]!.capaUrl).toMatch(/\/midia\/.+\.png$/);
+      const home = await destaquesDaHome(agora);
+      expect(home.fotos[f]).toEqual({
+        url: expect.stringMatching(/-300\.webp$/),
+        srcSet: expect.stringMatching(/-300\.webp 300w$/),
+      });
+    } finally {
+      await voltarAoInicio();
+    }
+  });
+
   it("para um parceiro (E64): só o que está no site entra; se ele sair do site, o slide fica e o botão leva à página", async () => {
     const quem = await pessoaDaEquipe("COM");
     const adm = await pessoaDaEquipe("ADM");

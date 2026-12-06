@@ -3,6 +3,7 @@
  * só os formatos que o editor oferece (Figma 112:1091 e analise-figma §2.2: parágrafo, negrito,
  * itálico, sublinhado, H2, listas, citação, link e imagem da Mídia). Roda também no navegador.
  */
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import { ehUuid } from "@/lib/uuid";
 
 import type { DocCorpo } from "./dados";
@@ -106,7 +107,7 @@ function limparImagem(no: No) {
  */
 export function trocarEnderecosDasImagens(
   doc: DocCorpo,
-  imagemDe: (midiaId: string) => { url: string; srcSet?: string } | undefined,
+  imagemDe: (midiaId: string) => ImagemDoSite | undefined,
 ): DocCorpo {
   const trocar = (nos: unknown): unknown[] =>
     filhos(nos).flatMap((no) => {

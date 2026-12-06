@@ -4,7 +4,7 @@ import decodificarHeic from "heic-decode";
 import { PDFDocument } from "pdf-lib";
 import sharp, { type Sharp } from "sharp";
 
-import { erroDeFormato, erroDeTamanho } from "./erros";
+import { erroDeFormato, erroDeProcessamento, erroDeTamanho } from "./erros";
 
 /** Valores do Parametro (midia.*), passados por quem chama. */
 export type Limites = { tamanhoMaximoBytes: number; ladoMaximoPx: number; jpgQualidade: number };
@@ -160,7 +160,7 @@ async function prepararImagem(
       conteudo: new Uint8Array(await imagem.clone().resize({ width: largura }).webp({ quality: limites.jpgQualidade }).toBuffer()),
     })),
   ).catch(() => {
-    throw erroDeFormato(limites.tamanhoMaximoBytes);
+    throw erroDeProcessamento();
   });
   return {
     tipo: "imagem",

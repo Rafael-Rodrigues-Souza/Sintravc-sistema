@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { SeloCategoria } from "@/components/selo-categoria";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import { dataCurtaNaBahia } from "@/lib/datas";
 import type { Destaque } from "@/lib/noticias-do-site/consultas";
@@ -29,7 +30,7 @@ export function BlocoDestaque({ noticia }: { noticia: Destaque }) {
           <img
             src={n.capa.url}
             srcSet={n.capa.srcSet}
-            sizes="(min-width: 1280px) 1280px, 100vw"
+            sizes={TAMANHO_DA_IMAGEM.largo}
             alt={n.capa.alt}
             fetchPriority="high"
             className="absolute inset-0 -z-10 size-full object-cover" />

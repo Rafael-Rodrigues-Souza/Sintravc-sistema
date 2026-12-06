@@ -1,8 +1,7 @@
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
-import { imagemDoSite } from "@/lib/armazenamento";
+import { imagemDoSite, type ImagemDoSite } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
-import { lerEnvArmazenamento } from "@/lib/env";
 import { banco } from "@/lib/db";
 import { esquemaProgramaAoVivo, type ProgramaAoVivo } from "@/lib/config-site/esquema";
 import { categoria, configSite, episodio, midia } from "@/lib/db/schema";
@@ -10,7 +9,8 @@ import { pode } from "@/lib/permissoes";
 import { ehIdDoYoutube } from "@/lib/youtube/link";
 import type { Youtube } from "@/lib/youtube/youtube";
 
-import { enderecoDaCapa, lerCapaPadrao, respostaDeImagem, TEXTO_PURO } from "./capa";
+import { lerCapaPadrao, respostaDeImagem, TEXTO_PURO } from "./capa";
+import { enderecoDaCapaDoYoutube } from "./endereco-da-capa";
 import { filtroNoAr } from "./comum";
 import { EPISODIOS_POR_LEVA, numeroDaBusca, type FiltrosDoRadio } from "./filtros";
 
@@ -27,10 +27,8 @@ export type EpisodioDoSite = {
   exibicaoEm: Date;
   duracaoSeg: number | null;
   youtubeId: string;
-  /** A capa da Mídia (endereço público) ou a do YouTube pela nossa rota (E61): nunca o i.ytimg.com. */
-  capaUrl: string;
-  /** As cópias WebP da capa da Mídia (E71); a do YouTube não tem. */
-  capaSrcSet?: string;
+  /** A capa da Mídia (com as cópias WebP, E71) ou a do YouTube pela nossa rota (E61): nunca o i.ytimg.com. */
+  capa: ImagemDoSite;
   temaNome: string | null;
   temTranscricao: boolean;
 };
@@ -66,11 +64,8 @@ type Lida = {
 };
 
 function paraOSite({ capaChave, capaVariantes, ...l }: Lida): EpisodioDoSite {
-  if (capaChave) {
-    const capa = imagemDoSite(capaChave, capaVariantes ?? [], lerEnvArmazenamento());
-    return { ...l, exibicaoEm: l.exibicaoEm!, capaUrl: capa.url, capaSrcSet: capa.srcSet };
-  }
-  return { ...l, exibicaoEm: l.exibicaoEm!, capaUrl: enderecoDaCapa({ youtubeId: l.youtubeId, capaChave }, "site") };
+  const capa = capaChave ? imagemDoSite(capaChave, capaVariantes) : { url: enderecoDaCapaDoYoutube(l.youtubeId, "site") };
+  return { ...l, exibicaoEm: l.exibicaoEm!, capa };
 }
 
 function selecionar() {

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { agendarNoticia } from "@/lib/conteudos/agendar";
 import { carregarNoticia } from "@/lib/conteudos/carregar";
@@ -8,7 +8,7 @@ import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { fixarNoticia } from "@/lib/conteudos/fixar";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
-import { conteudo, visualizacaoDiaria } from "@/lib/db/schema";
+import { conteudo, midia, midiaUso, visualizacaoDiaria } from "@/lib/db/schema";
 import { salvarRascunhoNoticia } from "@/lib/conteudos/salvar";
 import type { QuemDaEquipe } from "@/lib/permissoes";
 import { enviarMidia } from "@/lib/midia/enviar";
@@ -259,7 +259,7 @@ describe("Mais lidas e contador anônimo (E30, E59, T17)", () => {
 describe("imagens da notícia no site (E71)", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("a capa e a imagem do corpo vêm com o srcset das cópias WebP; o anexo, com o original", async () => {
+  it("a capa e a imagem do corpo vêm com o srcset das cópias WebP; o anexo e a prévia do link, com o original", async () => {
     for (const [nome, valor] of Object.entries({
       S3_ENDPOINT: "http://s3.teste",
       S3_BUCKET: "teste",
@@ -280,12 +280,20 @@ describe("imagens da notícia no site (E71)", () => {
       capaAlt: "Ônibus novos na garagem",
       corpo: { type: "doc", content: [{ type: "image", attrs: { midiaId: foto, src: "", alt: "Ônibus novos" } }, { type: "paragraph", content: [{ type: "text", text: "Chegaram 12 ônibus." }] }] },
     });
+    // Testes limpam o que criam: esta notícia, a mais recente do arquivo, passaria à frente no “Leia também” da próxima rodada.
+    onTestFinished(async () => {
+      await banco().delete(conteudo).where(eq(conteudo.id, n.id));
+      await banco().delete(midiaUso).where(eq(midiaUso.midiaId, foto));
+      await banco().delete(midia).where(eq(midia.id, foto));
+    });
 
     const aberta = (await noticiaPeloSlug(n.slug))!;
     const copias = /-480\.webp 480w, .+-960\.webp 960w, .+-1200\.webp 1200w$/;
     expect(aberta.capa).toMatchObject({ url: expect.stringMatching(/-1200\.webp$/), srcSet: expect.stringMatching(copias), alt: "Ônibus novos na garagem" });
     expect(aberta.dados.corpo.content![0]).toMatchObject({ attrs: { src: expect.stringMatching(/-1200\.webp$/), srcSet: expect.stringMatching(copias) } });
     expect(aberta.enderecoDe.get(foto)).toMatch(/\.png$/);
+    // A prévia do link (Open Graph) usa o arquivo enviado: nem todo leitor de link abre WebP.
+    expect(aberta.capa!.original).toBe(aberta.enderecoDe.get(foto));
 
     const { itens } = await listarNoticiasDoSite({ busca: m });
     expect(itens[0]!.capa).toMatchObject({ srcSet: expect.stringMatching(copias), alt: "Ônibus novos na garagem" });

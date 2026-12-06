@@ -1,6 +1,7 @@
 import { BadgeCheck, CircleCheck, Clock, ExternalLink, MapPin } from "lucide-react";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { TextoDoSite } from "@/components/site/texto-do-site";
 import { BENEFICIOS_PAGINA } from "@/conteudo/site";
 import type { ParceiroDoSite } from "@/lib/parceiros/site";
@@ -103,9 +104,9 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
       <div className="flex items-start justify-between gap-3">
         {/* Logos de terceiros são feitos para fundo claro: a placa fica branca nos dois temas, para o logo não sumir no escuro (design.md). */}
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-borda-padrao bg-white">
-          {parceiro.logoUrl ? (
+          {parceiro.logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo da Mídia (R2/MinIO)
-            <img src={parceiro.logoUrl} srcSet={parceiro.logoSrcSet} sizes="56px" alt={`Logo de ${parceiro.nome}`} loading="lazy" className="size-full object-contain p-1.5" />
+            <img src={parceiro.logo.url} srcSet={parceiro.logo.srcSet} sizes={TAMANHO_DA_IMAGEM.logoDoParceiro} alt={`Logo de ${parceiro.nome}`} loading="lazy" className="size-full object-contain p-1.5" />
           ) : (
             <BadgeCheck aria-hidden className="size-6 text-destaque-azul" />
           )}

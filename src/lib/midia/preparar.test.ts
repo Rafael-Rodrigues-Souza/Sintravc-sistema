@@ -1,6 +1,6 @@
 import exifr from "exifr";
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { heicDeExemplo, imagem, jpgComGps, office, ole, openDocument, pdf, svg } from "@/testes/arquivos/gerar";
 
@@ -74,6 +74,19 @@ describe("prepararArquivo · cópias WebP para o site (E71)", () => {
     for (const variante of pronto.variantes!) {
       const meta = await sharp(variante.conteudo).metadata();
       expect([meta.format, meta.width, meta.height]).toEqual(["webp", variante.largura, variante.largura / 2]);
+    }
+  });
+
+  it("se uma cópia falhar, avisa que não foi possível processar a imagem (sem falar em formato ou tamanho)", async () => {
+    const webp = vi.spyOn(Object.getPrototypeOf(sharp()), "webp").mockImplementation(() => {
+      throw new Error("libvips sem memória (simulado)");
+    });
+    try {
+      const erro = await prepararArquivo({ bytes: await imagem("png", 1200, 600), nome: "foto.png" }, limites).catch((e) => e);
+      expect(erro).toBeInstanceOf(ErroMidia);
+      expect(erro).toMatchObject({ codigo: "processamento", message: "Não foi possível processar a imagem. Tente de novo ou envie outra imagem." });
+    } finally {
+      webp.mockRestore();
     }
   });
 

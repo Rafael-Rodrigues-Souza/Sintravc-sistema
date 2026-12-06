@@ -2,6 +2,8 @@ import { CalendarDays, Clock, FileText, Link2, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import type { DocCorpo } from "@/lib/conteudos/dados";
 import { dataHoraNaBahia } from "@/lib/datas";
 
@@ -13,7 +15,7 @@ export type NoticiaParaLer = {
   linhaFina: string;
   lide: string;
   corpo: DocCorpo;
-  capa: { url: string; srcSet?: string; alt: string; legenda: string } | null;
+  capa: (ImagemDoSite & { alt: string; legenda: string }) | null;
   categoria: string | null;
   assinatura: string;
   local: string;
@@ -139,7 +141,7 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
               <img
                 src={noticia.capa.url}
                 srcSet={noticia.capa.srcSet}
-                sizes="(min-width: 860px) 820px, 100vw"
+                sizes={TAMANHO_DA_IMAGEM.materia}
                 alt={noticia.capa.alt}
                 className="aspect-video w-full rounded-[20px] object-cover"
               />

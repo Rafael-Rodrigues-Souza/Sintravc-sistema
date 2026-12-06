@@ -122,7 +122,7 @@ export async function detalhesDosItens(itens: ItemPedido[], agora: Date = new Da
   const [noticias, episodios, urlDaFoto] = await Promise.all([
     ids("noticia").length ? selecionarNoticias(inArray(conteudo.id, ids("noticia"))) : [],
     ids("episodio").length ? selecionarEpisodios(inArray(episodio.id, ids("episodio")), agora) : [],
-    urlsDasFotos(idsFotos),
+    enderecosOriginaisDasFotos(idsFotos),
   ]);
   const env = envSeHouverCapa(noticias);
   const lista: DetalheDoItem[] = [
@@ -135,7 +135,7 @@ export async function detalhesDosItens(itens: ItemPedido[], agora: Date = new Da
       itemId: c.itemId,
       titulo: c.fraseChamada ?? "Chamada",
       rotulo: rotuloDaChamada(c.chamada!.destino),
-      capaUrl: urlDaFoto[c.chamada!.fotoMidiaId]?.url ?? null,
+      capaUrl: urlDaFoto[c.chamada!.fotoMidiaId] ?? null,
       noSite: true,
       temCapa: true,
     })),
@@ -143,12 +143,21 @@ export async function detalhesDosItens(itens: ItemPedido[], agora: Date = new Da
   return Object.fromEntries(lista.map((d) => [d.chave, d]));
 }
 
-/** As fotos da Mídia pedidas (as das Chamadas), pelo id, com as cópias WebP do site (E71). Um lugar só para o painel e o site. */
-export async function urlsDasFotos(ids: string[]): Promise<Record<string, ImagemDoSite>> {
-  if (ids.length === 0) return {};
-  const linhas = await banco().select({ id: midia.id, chave: midia.chaveR2, variantes: midia.variantes }).from(midia).where(inArray(midia.id, ids));
-  const env = lerEnvArmazenamento();
-  return Object.fromEntries(linhas.map((l) => [l.id, imagemDoSite(l.chave, l.variantes, env)]));
+async function fotosPorId(ids: string[]) {
+  if (ids.length === 0) return [];
+  return banco().select({ id: midia.id, chave: midia.chaveR2, variantes: midia.variantes }).from(midia).where(inArray(midia.id, ids));
+}
+
+/** O painel: o endereço do arquivo enviado de cada foto das Chamadas, pelo id (o painel usa o original, E71). */
+export async function enderecosOriginaisDasFotos(ids: string[]): Promise<Record<string, string>> {
+  const linhas = await fotosPorId(ids);
+  return Object.fromEntries(linhas.map((l) => [l.id, urlPublica(l.chave, lerEnvArmazenamento())]));
+}
+
+/** O site: cada foto das Chamadas, pelo id, com as cópias WebP do srcset (E71). */
+export async function imagensDasFotosNoSite(ids: string[]): Promise<Record<string, ImagemDoSite>> {
+  const linhas = await fotosPorId(ids);
+  return Object.fromEntries(linhas.map((l) => [l.id, imagemDoSite(l.chave, l.variantes)]));
 }
 
 /** Quantas opções a janela mostra de cada vez (tamanho da lista na tela, não regra: E62). A busca refina. */

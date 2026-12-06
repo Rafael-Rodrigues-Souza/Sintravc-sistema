@@ -14,7 +14,7 @@ export type SlideNaTela = {
   selos: SeloDoSlide[];
   titulo: string;
   resumo: string | null;
-  imagem: { url: string; srcSet?: string; alt: string };
+  imagem: ImagemDoSite & { alt: string };
   /** `externo`: abre fora do site, em outra aba (o WhatsApp da filiação, com o ícone). */
   acoes: { rotulo: string; href: string; principal: boolean; tocar?: boolean; externo?: boolean }[];
 };
@@ -65,7 +65,7 @@ export function slidesNaTela(
         ],
         titulo: e.titulo,
         resumo: s.frase ?? e.resumo,
-        imagem: { url: e.capaUrl, srcSet: e.capaSrcSet, alt: "" },
+        imagem: { ...e.capa, alt: "" },
         acoes: [{ rotulo: t.ouvirEpisodio, href: `${LINKS.radio.href}#episodios`, principal: true, tocar: true }],
       };
     }

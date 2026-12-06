@@ -6,6 +6,7 @@ import * as React from "react";
 import { IconeFigma } from "@/components/icone-figma";
 import { SeloCategoria } from "@/components/selo-categoria";
 import { useDeslize, vizinhoNaFila } from "@/components/site/deslize";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { HOME_PAGINA } from "@/conteudo/site";
 import { cn } from "@/lib/utils";
 
@@ -201,7 +202,7 @@ function Slide({ slide: s, primeiro }: { slide: SlideNaTela; primeiro: boolean }
       <img
         src={s.imagem.url}
         srcSet={s.imagem.srcSet}
-        sizes="100vw"
+        sizes={TAMANHO_DA_IMAGEM.carrossel}
         alt={s.imagem.alt}
         loading={primeiro ? "eager" : "lazy"}
         fetchPriority={primeiro ? "high" : "auto"}

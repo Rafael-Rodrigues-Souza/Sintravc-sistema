@@ -33,12 +33,16 @@ export function chaveDaVariante(chave: string, largura: number) {
 
 /**
  * Endereços de uma imagem da Mídia no site (E71): a maior cópia WebP no `url` e todas no `srcSet`,
- * para o navegador baixar a do tamanho mostrado. Sem cópias (imagem antiga), o original.
+ * para o navegador baixar a do tamanho mostrado. Sem cópias (imagem antiga ou `null` de um left join), o original.
  */
 export type ImagemDoSite = { url: string; srcSet?: string };
 
-export function imagemDoSite(chave: string, variantes: readonly number[], env: Pick<EnvArmazenamento, "S3_URL_PUBLICA">): ImagemDoSite {
-  if (variantes.length === 0) return { url: urlPublica(chave, env) };
+export function imagemDoSite(
+  chave: string,
+  variantes: readonly number[] | null,
+  env: Pick<EnvArmazenamento, "S3_URL_PUBLICA"> = lerEnvArmazenamento(),
+): ImagemDoSite {
+  if (!variantes?.length) return { url: urlPublica(chave, env) };
   const urls = variantes.map((l) => `${urlPublica(chaveDaVariante(chave, l), env)} ${l}w`);
   return { url: urlPublica(chaveDaVariante(chave, Math.max(...variantes)), env), srcSet: urls.join(", ") };
 }

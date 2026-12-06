@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { LARGURAS_DAS_VARIANTES } from "../src/lib/midia/preparar";
+
 import { consultar } from "./banco";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { apagarNoticiaComCapa, limparHome } from "./pagina-inicial";
@@ -11,7 +13,6 @@ import { entrarComo, pessoas } from "./responsivo";
  * e nunca o PNG original; o texto alternativo e o corte continuam como antes.
  */
 
-const LARGURAS = [480, 960, 1600, 2400];
 const ALT = "Ônibus novos na garagem, foto de teste";
 
 /** O que o navegador baixou de uma imagem: o endereço escolhido, as larguras e o enquadramento. */
@@ -27,7 +28,7 @@ async function baixada(img: Locator) {
   return { ...dados, largura: Number(/-(\d+)\.webp$/.exec(dados.src)?.[1] ?? 0) };
 }
 
-/** Os PNG pedidos ao armazenamento: o original da capa não pode ir ao visitante. */
+/** Os PNG pedidos ao armazenamento: o original da capa não pode ir ao visitante (só à prévia do link). */
 function pngsPedidos(page: Page) {
   const pedidos: string[] = [];
   page.on("request", (r) => {
@@ -67,7 +68,7 @@ test.describe("Imagens leves no site", { tag: "@responsivo" }, () => {
     const slide = page.getByTestId("slide-home").getByRole("img", { name: ALT });
     const carrossel = await baixada(slide);
     // O carrossel usa sizes="100vw": a menor cópia que cobre a janela, nunca maior que isso.
-    const esperada = LARGURAS.find((l) => l >= carrossel.janela) ?? 2400;
+    const esperada = LARGURAS_DAS_VARIANTES.find((l) => l >= carrossel.janela) ?? LARGURAS_DAS_VARIANTES.at(-1);
     expect(carrossel.largura).toBe(esperada);
     expect(carrossel.corte).toBe("cover");
 
@@ -81,6 +82,8 @@ test.describe("Imagens leves no site", { tag: "@responsivo" }, () => {
     const aberta = await baixada(page.getByRole("img", { name: ALT }));
     expect(aberta.largura).toBeGreaterThanOrEqual(Math.min(aberta.mostrada, 2400) - 1);
     expect(aberta.corte).toBe("cover");
+    // A prévia do link (Open Graph) continua com o arquivo enviado, que todo leitor de link abre.
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/midia\/.+\.png$/);
 
     expect(pngs).toEqual([]);
   });

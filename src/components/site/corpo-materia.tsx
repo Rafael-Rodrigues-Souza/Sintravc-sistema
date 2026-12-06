@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import type { DocCorpo } from "@/lib/conteudos/dados";
 import { ehLinkPermitido } from "@/lib/conteudos/enderecos";
 
@@ -62,7 +63,7 @@ function bloco(no: No, chave: number): React.ReactNode {
           <img
             src={src}
             srcSet={typeof no.attrs?.srcSet === "string" ? no.attrs.srcSet : undefined}
-            sizes="(min-width: 860px) 820px, 100vw"
+            sizes={TAMANHO_DA_IMAGEM.materia}
             alt={String(no.attrs?.alt ?? "")}
             className="w-full rounded-[16px] object-cover"
           />

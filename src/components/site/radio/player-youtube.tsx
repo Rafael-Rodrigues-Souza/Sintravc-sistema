@@ -3,7 +3,9 @@
 import * as React from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { RADIO_PAGINA } from "@/conteudo/site";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import { duracaoPorExtenso, textoDaDuracao } from "@/lib/youtube/duracao";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +36,7 @@ export type EpisodioNoPlayer = {
   youtubeId: string;
   numero: number;
   titulo: string;
-  capaUrl: string;
-  capaSrcSet?: string;
+  capa: ImagemDoSite;
   duracaoSeg: number | null;
 };
 
@@ -96,9 +97,9 @@ export function PlayerYoutube({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- capa pela nossa rota ou pela Mídia */}
           <img
-            src={episodio.capaUrl}
-            srcSet={episodio.capaSrcSet}
-            sizes={variante === "topo" ? "(min-width: 1280px) 1280px, 100vw" : "(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"}
+            src={episodio.capa.url}
+            srcSet={episodio.capa.srcSet}
+            sizes={variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
             alt=""
             loading={variante === "topo" ? "eager" : "lazy"}
             className="absolute inset-0 size-full object-cover"

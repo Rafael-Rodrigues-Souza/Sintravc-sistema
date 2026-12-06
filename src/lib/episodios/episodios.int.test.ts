@@ -389,7 +389,7 @@ describe("Rádio Chofer no site (RF05, E61)", () => {
     const yt = idDoYoutube();
     await publicado({ link: `https://youtu.be/${yt}` });
     const [ep] = (await episodiosDoSite({ busca: "", tema: null, leva: 1 }, AGORA)).itens;
-    expect(ep!.capaUrl).toBe(`/radio-chofer/capa/${yt}`);
+    expect(ep!.capa.url).toBe(`/radio-chofer/capa/${yt}`);
   });
 });
 

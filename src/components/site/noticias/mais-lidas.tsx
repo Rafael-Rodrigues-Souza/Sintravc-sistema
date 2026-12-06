@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { SeloCategoria } from "@/components/selo-categoria";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import { dataCurtaNaBahia } from "@/lib/datas";
 import type { NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
@@ -44,7 +45,7 @@ export function MaisLidas({ noticias, sobreEscuro = false, id = "mais-lidas" }: 
               {sobreEscuro ? (
                 n.capa ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura da capa
-                  <img src={n.capa.url} srcSet={n.capa.srcSet} sizes="84px" alt="" loading="lazy" className="hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
+                  <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaMaisLidas} alt="" loading="lazy" className="hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
                 ) : (
                   <span aria-hidden className="hidden size-[84px] shrink-0 rounded-[14px] bg-sobre-escuro-chip sm:block" />
                 )
