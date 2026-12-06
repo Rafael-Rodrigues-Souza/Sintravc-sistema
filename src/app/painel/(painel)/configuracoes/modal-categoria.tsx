@@ -46,15 +46,23 @@ export function ModalCategoria({
   categoria,
   aoMudar,
   aoSalvar,
+  voltarPara,
 }: {
   aberto: boolean;
   categoria: CategoriaDaLista | null;
   aoMudar: (aberto: boolean) => void;
   aoSalvar: () => void;
+  /** Aberto pelo menu ⋯: ao fechar, o foco volta ao botão do menu (o item do menu já não existe). */
+  voltarPara?: HTMLElement | null;
 }) {
   const grande = useTelaGrande();
   const titulo = categoria ? "Editar categoria" : "Nova categoria";
   const descricao = "Aparece nos filtros do site e nas etiquetas dos cartões.";
+  const devolverFoco = (e: Event) => {
+    if (!voltarPara?.isConnected) return;
+    e.preventDefault();
+    voltarPara.focus();
+  };
   const corpo = (
     <Corpo key={categoria?.id ?? `nova-${aberto}`} categoria={categoria} grande={grande} aoSalvar={aoSalvar} aoCancelar={() => aoMudar(false)} />
   );
@@ -62,7 +70,7 @@ export function ModalCategoria({
   if (grande) {
     return (
       <Dialog open={aberto} onOpenChange={aoMudar}>
-        <DialogContent className="max-w-[560px]">
+        <DialogContent className="max-w-[560px]" onCloseAutoFocus={devolverFoco}>
           <DialogHeader titulo={titulo} descricao={descricao} />
           {corpo}
         </DialogContent>
@@ -71,7 +79,7 @@ export function ModalCategoria({
   }
   return (
     <Drawer open={aberto} onOpenChange={aoMudar} repositionInputs={false}>
-      <DrawerContent>
+      <DrawerContent onCloseAutoFocus={devolverFoco}>
         <DrawerHeader titulo={titulo} descricao={descricao} />
         {corpo}
       </DrawerContent>

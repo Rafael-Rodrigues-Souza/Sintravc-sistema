@@ -36,7 +36,7 @@ async function categoriaPeloNome(nome: string) {
 test("CA-US30.1 · o ADM troca o WhatsApp da recepção e o Contato e o Filiar-se usam o número novo", async ({ page }) => {
   await entrarComo(page, pessoas.adm, "/painel/configuracoes");
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Site" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Site", exact: true })).toHaveAttribute("aria-current", "page");
   const whatsapp = page.getByLabel("WhatsApp da recepção *");
   await expect(whatsapp).toHaveValue("(77) 3423-4959");
 
@@ -101,6 +101,7 @@ test("RF54 · o ADM Comunicação cria um tema do Rádio Chofer, edita, muda a o
   await m.getByText("Notícias", { exact: true }).click();
   await m.getByRole("button", { name: "Criar categoria" }).click();
   await expect(page.getByText("Categoria Segurança e2e criada")).toBeVisible();
+  const seguranca = (await categoriaPeloNome("Segurança e2e"))!.id;
   await expect.poll(() => nomesNaOrdem(page)).toEqual(["SAÚDE NO VOLANTE E2E", "SEGURANÇA E2E"]);
 
   // Subir pelo teclado: Enter abre o menu ⋯, as setas escolhem.
@@ -132,9 +133,8 @@ test("RF54 · o ADM Comunicação cria um tema do Rádio Chofer, edita, muda a o
   await expect(page.getByText("Categoria Segurança e2e excluída")).toBeVisible();
   await expect(linha(page, "Segurança e2e")).toHaveCount(0);
 
-  const { id } = (await categoriaPeloNome("Saúde no volante e2e"))!;
-  const acoesNaAtividade = await consultar((sql) => sql<{ acao: string }[]>`select acao from atividade where alvo_id = ${id} order by id`);
-  expect(acoesNaAtividade.map((a) => a.acao)).toEqual(["categoria.criar", "categoria.mover"]);
+  const acoesNaAtividade = await consultar((sql) => sql<{ acao: string }[]>`select acao from atividade where alvo_id = ${seguranca} order by id`);
+  expect(acoesNaAtividade.map((a) => a.acao)).toEqual(["categoria.criar", "categoria.mover", "categoria.excluir"]);
 
   // E15: o tema novo destrava o seletor “Tema” do modal “Adicionar episódio”.
   await page.goto("/painel/radio");

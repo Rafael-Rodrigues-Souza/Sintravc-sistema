@@ -23,8 +23,12 @@ const itens = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
 /** Configurações › Categorias (RF54, E15, P1, E72; Figma 117:3030). Abaixo de lg, a tabela vira cartões (E50). */
 export function AbaCategorias({ categorias }: { categorias: CategoriaDaLista[] }) {
   const router = useRouter();
-  const [modal, setModal] = React.useState<{ aberto: boolean; categoria: CategoriaDaLista | null }>({ aberto: false, categoria: null });
+  const [modal, setModal] = React.useState<{ aberto: boolean; categoria: CategoriaDaLista | null; voltarPara?: HTMLElement | null }>({
+    aberto: false,
+    categoria: null,
+  });
   const [excluir, setExcluir] = React.useState<CategoriaDaLista | null>(null);
+  const voltarDaExclusao = React.useRef<HTMLElement | null>(null);
   const [recusa, setRecusa] = React.useState<string | null>(null);
   const [ocupado, setOcupado] = React.useState(false);
 
@@ -61,9 +65,10 @@ export function AbaCategorias({ categorias }: { categorias: CategoriaDaLista[] }
       categoria={c}
       primeira={i === 0}
       ultima={i === categorias.length - 1}
-      aoEditar={() => setModal({ aberto: true, categoria: c })}
+      aoEditar={(gatilho) => setModal({ aberto: true, categoria: c, voltarPara: gatilho })}
       aoMover={(d) => void mover(c, d)}
-      aoExcluir={() => {
+      aoExcluir={(gatilho) => {
+        voltarDaExclusao.current = gatilho;
         setRecusa(null);
         setExcluir(c);
       }}
@@ -154,6 +159,7 @@ export function AbaCategorias({ categorias }: { categorias: CategoriaDaLista[] }
       <ModalCategoria
         aberto={modal.aberto}
         categoria={modal.categoria}
+        voltarPara={modal.voltarPara}
         aoMudar={(aberto) => setModal((m) => ({ ...m, aberto }))}
         aoSalvar={() => {
           setModal((m) => ({ ...m, aberto: false }));
@@ -166,6 +172,12 @@ export function AbaCategorias({ categorias }: { categorias: CategoriaDaLista[] }
           <AlertDialogContent
             icone="/painel/icone-lixeira.svg"
             tom="perigo"
+            onCloseAutoFocus={(e) => {
+              // Aberta pelo menu ⋯: o foco volta ao botão do menu, se a categoria ainda estiver na lista.
+              if (!voltarDaExclusao.current?.isConnected) return;
+              e.preventDefault();
+              voltarDaExclusao.current.focus();
+            }}
             titulo={recusa ? "Não dá para excluir" : `Excluir a categoria ${excluir.nome}?`}
             descricao={
               recusa ? (
@@ -208,16 +220,18 @@ function Menu({
   categoria: CategoriaDaLista;
   primeira: boolean;
   ultima: boolean;
-  aoEditar: () => void;
+  aoEditar: (gatilho: HTMLButtonElement | null) => void;
   aoMover: (direcao: "subir" | "descer") => void;
-  aoExcluir: () => void;
+  aoExcluir: (gatilho: HTMLButtonElement | null) => void;
 }) {
   const classeDoItem =
     "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2.5 texto-pequeno text-texto-primario outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-fundo-superficie-alt";
+  const gatilho = React.useRef<HTMLButtonElement>(null);
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
+          ref={gatilho}
           type="button"
           aria-label={`Ações de ${categoria.nome}`}
           className="alvo-toque inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
@@ -231,7 +245,7 @@ function Menu({
           sideOffset={6}
           className="z-50 flex min-w-[220px] flex-col gap-0.5 rounded-[14px] border border-borda-padrao bg-fundo-superficie p-1.5 shadow-[0_12px_32px_rgb(11_20_36/0.16)]"
         >
-          <DropdownMenu.Item onSelect={aoEditar} className={classeDoItem}>
+          <DropdownMenu.Item onSelect={() => aoEditar(gatilho.current)} className={classeDoItem}>
             <Pencil aria-hidden className="size-4" />
             Editar
           </DropdownMenu.Item>
@@ -244,7 +258,7 @@ function Menu({
             Descer
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-2 my-1 h-px bg-borda-padrao" />
-          <DropdownMenu.Item onSelect={aoExcluir} className={cn(classeDoItem, "text-destaque-vermelho")}>
+          <DropdownMenu.Item onSelect={() => aoExcluir(gatilho.current)} className={cn(classeDoItem, "text-destaque-vermelho")}>
             <Trash2 aria-hidden className="size-4" />
             Excluir
           </DropdownMenu.Item>

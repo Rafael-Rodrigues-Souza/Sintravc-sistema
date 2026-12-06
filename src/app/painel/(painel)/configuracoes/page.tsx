@@ -45,7 +45,7 @@ export default async function PaginaConfiguracoes({ searchParams }: { searchPara
             href={a.aba === "site" ? "/painel/configuracoes" : `/painel/configuracoes?aba=${a.aba}`}
             aria-current={a.aba === aba ? "page" : undefined}
             className={cn(
-              "alvo-toque -mb-px flex shrink-0 items-center border-b-2 py-3 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+              "alvo-toque -mb-px flex min-w-11 shrink-0 items-center justify-center border-b-2 py-3 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
               a.aba === aba ? "border-destaque-amarelo text-texto-primario" : "border-transparent text-texto-secundario hover:text-texto-primario",
             )}
           >
