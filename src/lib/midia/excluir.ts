@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { armazenamentoS3, type Armazenamento } from "@/lib/armazenamento";
+import { armazenamentoS3, chaveDaVariante, type Armazenamento } from "@/lib/armazenamento";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
 import { midia } from "@/lib/db/schema";
@@ -14,7 +14,7 @@ import { usosDasMidias } from "./usos";
  * confirmação na tela. A linha é travada (FOR UPDATE) enquanto os usos são contados: quem for
  * passar a usar o arquivo ao mesmo tempo espera, e a chave estrangeira da midia_uso também impede.
  *
- * O objeto do S3 é apagado depois do commit. Se o S3 falhar, o objeto fica órfão no bucket
+ * O objeto do S3 (e as cópias WebP da imagem, E71) é apagado depois do commit. Se o S3 falhar, o objeto fica órfão no bucket
  * versionado (D3) e o erro vai para o log; a exclusão no banco continua valendo.
  */
 export async function excluirMidia(
@@ -23,7 +23,7 @@ export async function excluirMidia(
 ): Promise<void> {
   const armazenamento = deps.armazenamento ?? armazenamentoS3;
 
-  const chave = await banco().transaction(async (tx) => {
+  const chaves = await banco().transaction(async (tx) => {
     const [arquivo] = await tx.select().from(midia).where(eq(midia.id, id)).for("update");
     if (!arquivo) throw new ErroMidia("nao_encontrada", "Este arquivo não está mais na Mídia. Atualize a página.");
 
@@ -43,10 +43,14 @@ export async function excluirMidia(
       alvo: { tipo: "midia", id, rotulo: arquivo.nomeArquivo },
       detalhe: { tipo: arquivo.tipo, mime: arquivo.mime, bytes: arquivo.bytes },
     });
-    return arquivo.chaveR2;
+    return [arquivo.chaveR2, ...arquivo.variantes.map((l) => chaveDaVariante(arquivo.chaveR2, l))];
   });
 
-  await armazenamento.apagar(chave).catch((erro: unknown) => {
-    console.error(`[midia] Não foi possível apagar ${chave} do armazenamento.`, erro);
-  });
+  await Promise.all(
+    chaves.map((chave) =>
+      armazenamento.apagar(chave).catch((erro: unknown) => {
+        console.error(`[midia] Não foi possível apagar ${chave} do armazenamento.`, erro);
+      }),
+    ),
+  );
 }

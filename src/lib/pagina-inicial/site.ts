@@ -1,10 +1,11 @@
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import { episodiosNoArPorIds, type EpisodioDoSite } from "@/lib/episodios/site";
 import { noticiasNoArPorIds, type NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { lerParametro } from "@/lib/parametros";
 import { parceirosNoSite } from "@/lib/parceiros/site";
 import { servicosNoSite } from "@/lib/servicos/site";
 
-import { urlsDasFotos } from "./itens";
+import { imagensDasFotosNoSite } from "./itens";
 import { lerDadosDaHome } from "./rascunho";
 import { idsDoAlvo, montarHome, type Slide } from "./regras";
 
@@ -12,8 +13,8 @@ export type SlideDaHome = Slide<NoticiaDoSite, EpisodioDoSite>;
 
 export type DestaquesDaHome = {
   slides: SlideDaHome[];
-  /** O endereço público da foto de cada Chamada, pelo id da Mídia. */
-  fotos: Record<string, string>;
+  /** A foto de cada Chamada, pelo id da Mídia, com as cópias WebP (E71). */
+  fotos: Record<string, ImagemDoSite>;
   /** `home.carrossel_alternar_segundos`. */
   intervaloSegundos: number;
   /** Os parceiros das Chamadas que estão no site agora (o botão leva ao cartão; fora do site, à página, E64). */
@@ -40,7 +41,7 @@ export async function destaquesDaHome(agora: Date = new Date(), versao: "publica
   const idsFotos = [...new Set(slides.flatMap((s) => (s.tipo === "chamada" ? [s.chamada.fotoMidiaId] : [])))];
   const chamadas = slides.map((s) => (s.tipo === "chamada" ? s.chamada : null));
   const [fotos, parceiros, servicos] = await Promise.all([
-    urlsDasFotos(idsFotos),
+    imagensDasFotosNoSite(idsFotos),
     parceirosNoSite(idsDoAlvo("parceiro", chamadas), agora),
     servicosNoSite(idsDoAlvo("servico", chamadas)),
   ]);

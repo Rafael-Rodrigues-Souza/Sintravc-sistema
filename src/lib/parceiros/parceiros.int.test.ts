@@ -349,7 +349,7 @@ describe("página Benefícios (CA-US07.1, E64)", () => {
     const { itens, categorias } = await parceirosDoSite(slug, AGORA);
     expect(itens.map((p) => p.id)).toEqual([noSite.id]);
     expect(itens[0]).toMatchObject({ desconto: "20% de desconto", publico: "Associado e dependentes", site: "https://exemplo.com.br/" });
-    expect(itens[0]?.logoUrl).toMatch(/^https?:\/\//);
+    expect(itens[0]?.logo?.url).toMatch(/^https?:\/\//);
     expect(categorias.find((c) => c.slug === slug)?.total).toBe(1);
 
     // No dia 20, o agendado aparece sozinho, sem a tarefa.

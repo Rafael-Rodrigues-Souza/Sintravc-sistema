@@ -67,6 +67,8 @@ describe("excluirMidia (RF49, RN16)", () => {
 
     expect(await banco().select().from(midia).where(eq(midia.id, id))).toHaveLength(0);
     expect(objetos.has(chave)).toBe(false);
+    // As cópias WebP do site saem junto (E71).
+    expect([...objetos.keys()]).toEqual([]);
     const registros = await atividadesDeExcluir(id);
     expect(registros).toHaveLength(1);
     expect(registros[0]).toMatchObject({

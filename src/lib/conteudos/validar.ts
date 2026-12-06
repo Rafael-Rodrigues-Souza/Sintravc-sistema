@@ -102,7 +102,7 @@ export async function validarNoticia(
     if (existentes.length !== ids.length) {
       throw new ErroConteudo("invalido", "Um arquivo escolhido não está mais na Mídia. Escolha outro.", "midia");
     }
-    const enderecos = new Map(existentes.map((m) => [m.id, urlDoArquivo(m.chaveR2)]));
+    const enderecos = new Map(existentes.map((m) => [m.id, { url: urlDoArquivo(m.chaveR2) }]));
     dados.corpo = trocarEnderecosDasImagens(dados.corpo, (id) => enderecos.get(id));
   }
   return dados;

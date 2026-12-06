@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { agendarNoticia } from "@/lib/conteudos/agendar";
 import { carregarNoticia } from "@/lib/conteudos/carregar";
@@ -8,10 +8,13 @@ import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { fixarNoticia } from "@/lib/conteudos/fixar";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
-import { conteudo, visualizacaoDiaria } from "@/lib/db/schema";
+import { conteudo, midia, midiaUso, visualizacaoDiaria } from "@/lib/db/schema";
 import { salvarRascunhoNoticia } from "@/lib/conteudos/salvar";
 import type { QuemDaEquipe } from "@/lib/permissoes";
+import { enviarMidia } from "@/lib/midia/enviar";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
+import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
+import { imagem } from "@/testes/arquivos/gerar";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { idDaCategoria, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
 
@@ -250,5 +253,49 @@ describe("Mais lidas e contador anônimo (E30, E59, T17)", () => {
   it("a janela usa o calendário da Bahia", () => {
     // 02h00 UTC de 10/06 ainda é 09/06 na Bahia.
     expect(inicioDaJanela(new Date("2035-06-10T02:00:00Z"), 7)).toBe("2035-06-03");
+  });
+});
+
+describe("imagens da notícia no site (E71)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("a capa e a imagem do corpo vêm com o srcset das cópias WebP; o anexo e a prévia do link, com o original", async () => {
+    for (const [nome, valor] of Object.entries({
+      S3_ENDPOINT: "http://s3.teste",
+      S3_BUCKET: "teste",
+      S3_CHAVE_ACESSO: "teste",
+      S3_CHAVE_SECRETA: "teste",
+      S3_URL_PUBLICA: "https://arquivos.teste",
+    }))
+      vi.stubEnv(nome, valor);
+    const quem = await pessoaDaEquipe("COM");
+    const m = marca();
+    const { id: foto } = await enviarMidia(
+      { bytes: await imagem("png", 1200, 600), nome: `capa-${m}.png` },
+      { quem, armazenamento: armazenamentoEmMemoria().armazenamento },
+    );
+    const n = await publicada(quem, {
+      titulo: `Frota nova ${m}`,
+      capaMidiaId: foto,
+      capaAlt: "Ônibus novos na garagem",
+      corpo: { type: "doc", content: [{ type: "image", attrs: { midiaId: foto, src: "", alt: "Ônibus novos" } }, { type: "paragraph", content: [{ type: "text", text: "Chegaram 12 ônibus." }] }] },
+    });
+    // Testes limpam o que criam: esta notícia, a mais recente do arquivo, passaria à frente no “Leia também” da próxima rodada.
+    onTestFinished(async () => {
+      await banco().delete(conteudo).where(eq(conteudo.id, n.id));
+      await banco().delete(midiaUso).where(eq(midiaUso.midiaId, foto));
+      await banco().delete(midia).where(eq(midia.id, foto));
+    });
+
+    const aberta = (await noticiaPeloSlug(n.slug))!;
+    const copias = /-480\.webp 480w, .+-960\.webp 960w, .+-1200\.webp 1200w$/;
+    expect(aberta.capa).toMatchObject({ url: expect.stringMatching(/-1200\.webp$/), srcSet: expect.stringMatching(copias), alt: "Ônibus novos na garagem" });
+    expect(aberta.dados.corpo.content![0]).toMatchObject({ attrs: { src: expect.stringMatching(/-1200\.webp$/), srcSet: expect.stringMatching(copias) } });
+    expect(aberta.enderecoDe.get(foto)).toMatch(/\.png$/);
+    // A prévia do link (Open Graph) usa o arquivo enviado: nem todo leitor de link abre WebP.
+    expect(aberta.capa!.original).toBe(aberta.enderecoDe.get(foto));
+
+    const { itens } = await listarNoticiasDoSite({ busca: m });
+    expect(itens[0]!.capa).toMatchObject({ srcSet: expect.stringMatching(copias), alt: "Ônibus novos na garagem" });
   });
 });

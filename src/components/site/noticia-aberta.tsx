@@ -2,6 +2,8 @@ import { CalendarDays, Clock, FileText, Link2, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import type { DocCorpo } from "@/lib/conteudos/dados";
 import { dataHoraNaBahia } from "@/lib/datas";
 
@@ -13,7 +15,7 @@ export type NoticiaParaLer = {
   linhaFina: string;
   lide: string;
   corpo: DocCorpo;
-  capa: { url: string; alt: string; legenda: string } | null;
+  capa: (ImagemDoSite & { alt: string; legenda: string }) | null;
   categoria: string | null;
   assinatura: string;
   local: string;
@@ -136,7 +138,13 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
           {noticia.capa ? (
             <figure className="flex flex-col gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={noticia.capa.url} alt={noticia.capa.alt} className="aspect-video w-full rounded-[20px] object-cover" />
+              <img
+                src={noticia.capa.url}
+                srcSet={noticia.capa.srcSet}
+                sizes={TAMANHO_DA_IMAGEM.materia}
+                alt={noticia.capa.alt}
+                className="aspect-video w-full rounded-[20px] object-cover"
+              />
               {noticia.capa.legenda ? (
                 <figcaption className="texto-pequeno text-texto-secundario">{noticia.capa.legenda}</figcaption>
               ) : null}

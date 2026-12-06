@@ -5,6 +5,7 @@ import { IconeFigma } from "@/components/icone-figma";
 import { ListaComunicados } from "@/components/site/lista-comunicados";
 import { LINKS } from "@/components/site/navegacao";
 import { Eyebrow, Migalhas } from "@/components/site/partes-da-pagina";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { Button } from "@/components/ui/button";
 import { COMUNICADOS_PAGINA } from "@/conteudo/site";
 import { comunicadosNoAr } from "@/lib/comunicados/faixa";
@@ -88,7 +89,7 @@ function NoticiasRecentes({ noticias }: { noticias: NoticiaRecente[] }) {
             >
               {n.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, servida pelo armazenamento
-                <img src={n.capa.url} alt={n.capa.alt} loading="lazy" className="size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
+                <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaComunicados} alt={n.capa.alt} loading="lazy" className="size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
               ) : null}
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="texto-titulo-card-pequeno break-words text-texto-primario group-hover:underline group-hover:underline-offset-2">

@@ -3,6 +3,7 @@ import type { Ref } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { SeloCategoria } from "@/components/selo-categoria";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { dataCurtaNaBahia } from "@/lib/datas";
 import type { NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,13 @@ export function CartaoNoticia({
     >
       {n.capa ? (
         // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, servida pelo armazenamento
-        <img src={n.capa.url} alt={n.capa.alt} loading="lazy" className="aspect-[16/9] w-full bg-fundo-superficie-alt object-cover sm:aspect-auto sm:h-[216px]" />
+        <img
+          src={n.capa.url}
+          srcSet={n.capa.srcSet}
+          sizes={TAMANHO_DA_IMAGEM.cartao}
+          alt={n.capa.alt}
+          loading="lazy"
+          className="aspect-[16/9] w-full bg-fundo-superficie-alt object-cover sm:aspect-auto sm:h-[216px]" />
       ) : null}
       <div className="flex flex-1 flex-col gap-3 px-6 py-[22px]">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import type { DocCorpo } from "@/lib/conteudos/dados";
 import { ehLinkPermitido } from "@/lib/conteudos/enderecos";
 
@@ -59,7 +60,13 @@ function bloco(no: No, chave: number): React.ReactNode {
       return (
         <figure key={chave} className="flex flex-col gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={String(no.attrs?.alt ?? "")} className="w-full rounded-[16px] object-cover" />
+          <img
+            src={src}
+            srcSet={typeof no.attrs?.srcSet === "string" ? no.attrs.srcSet : undefined}
+            sizes={TAMANHO_DA_IMAGEM.materia}
+            alt={String(no.attrs?.alt ?? "")}
+            className="w-full rounded-[16px] object-cover"
+          />
           {legenda ? <figcaption className="texto-pequeno text-texto-secundario">{legenda}</figcaption> : null}
         </figure>
       );

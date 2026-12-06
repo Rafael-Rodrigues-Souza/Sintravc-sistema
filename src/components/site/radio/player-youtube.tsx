@@ -3,7 +3,9 @@
 import * as React from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { RADIO_PAGINA } from "@/conteudo/site";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import { duracaoPorExtenso, textoDaDuracao } from "@/lib/youtube/duracao";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +36,7 @@ export type EpisodioNoPlayer = {
   youtubeId: string;
   numero: number;
   titulo: string;
-  capaUrl: string;
+  capa: ImagemDoSite;
   duracaoSeg: number | null;
 };
 
@@ -94,7 +96,14 @@ export function PlayerYoutube({
           className="group absolute inset-0 flex items-center justify-center outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-inset"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- capa pela nossa rota ou pela Mídia */}
-          <img src={episodio.capaUrl} alt="" loading={variante === "topo" ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" />
+          <img
+            src={episodio.capa.url}
+            srcSet={episodio.capa.srcSet}
+            sizes={variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
+            alt=""
+            loading={variante === "topo" ? "eager" : "lazy"}
+            className="absolute inset-0 size-full object-cover"
+          />
           {variante === "topo" ? <span aria-hidden className="absolute inset-0 bg-fundo-sobreposicao" /> : null}
           {/* O botão de tocar do Figma (157:8416): 72 px no topo, menor no cartão. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- ícone do Figma, duas cores */}

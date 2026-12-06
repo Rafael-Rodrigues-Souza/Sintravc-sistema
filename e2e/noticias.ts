@@ -5,12 +5,18 @@ import sharp from "sharp";
  * Escreve e publica uma notícia pelo editor, como a pessoa faria (comunicados, notícias no site).
  * Com `fixar`, marca “Fixar no topo de Notícias” (a data sugerida fica) antes de publicar (E59).
  * Com `capa`, envia uma imagem de capa pelo seletor e usa o texto como texto alternativo (o carrossel
- * da Home só aceita notícia com capa, E62).
+ * da Home só aceita notícia com capa, E62). `capaLargura` muda o tamanho da foto (16:9) enviada.
  */
 export async function publicarNoticiaPelaTela(
   page: Page,
   manchete: string,
-  { categoria = "Jurídico", linhaFina, fixar = false, capa }: { categoria?: string; linhaFina?: string; fixar?: boolean; capa?: string } = {},
+  {
+    categoria = "Jurídico",
+    linhaFina,
+    fixar = false,
+    capa,
+    capaLargura = 1200,
+  }: { categoria?: string; linhaFina?: string; fixar?: boolean; capa?: string; capaLargura?: number } = {},
 ) {
   await page.goto("/painel/conteudos/noticia/nova");
   const salvo = () => expect(page.getByTestId("status-do-salvamento")).toContainText("Salvo automaticamente às");
@@ -26,7 +32,9 @@ export async function publicarNoticiaPelaTela(
   if (capa) {
     await page.getByRole("button", { name: "Escolher imagem" }).click();
     const seletor = page.getByRole("dialog", { name: "Imagem de capa" });
-    const foto = await sharp({ create: { width: 1200, height: 675, channels: 3, background: "#0b2a5b" } }).png().toBuffer();
+    const foto = await sharp({ create: { width: capaLargura, height: Math.round((capaLargura * 9) / 16), channels: 3, background: "#0b2a5b" } })
+      .png()
+      .toBuffer();
     const nome = `capa-${Date.now()}.png`;
     await seletor.getByTestId("entrada-arquivos").setInputFiles({ name: nome, mimeType: "image/png", buffer: foto });
     await expect(seletor.getByRole("button", { name: nome, pressed: true })).toBeVisible();

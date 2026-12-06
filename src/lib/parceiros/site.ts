@@ -1,10 +1,9 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
-import { urlPublica } from "@/lib/armazenamento";
+import { imagemDoSite, type ImagemDoSite } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
 import { categoria, midia, parceiro } from "@/lib/db/schema";
-import { lerEnvArmazenamento } from "@/lib/env";
 
 import { filtroCategoriaDeBeneficios, filtroNoSite } from "./comum";
 import { linkDoSite, NOME_DO_PUBLICO, situacaoDo, textoDoDesconto, type Publico } from "./regras";
@@ -17,7 +16,8 @@ export type ParceiroDoSite = {
   id: string;
   nome: string;
   descricao: string | null;
-  logoUrl: string | null;
+  /** O logo da Mídia, com as cópias WebP (E71). */
+  logo: ImagemDoSite | null;
   categoriaNome: string | null;
   /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto exclusivo”. */
   desconto: string | null;
@@ -40,6 +40,7 @@ function selecionar() {
       nome: parceiro.nome,
       descricao: parceiro.descricao,
       logoChave: midia.chaveR2,
+      logoVariantes: midia.variantes,
       categoriaNome: categoria.nome,
       descontoPct: parceiro.descontoPct,
       descontoNaoDivulgado: parceiro.descontoNaoDivulgado,
@@ -55,12 +56,11 @@ function selecionar() {
 type Linha = Awaited<ReturnType<ReturnType<typeof selecionar>["execute"]>>[number];
 
 function paraOSite(l: Linha): ParceiroDoSite {
-  const env = lerEnvArmazenamento();
   return {
     id: l.id,
     nome: l.nome,
     descricao: l.descricao,
-    logoUrl: l.logoChave ? urlPublica(l.logoChave, env) : null,
+    logo: l.logoChave ? imagemDoSite(l.logoChave, l.logoVariantes) : null,
     categoriaNome: l.categoriaNome,
     desconto: textoDoDesconto(l),
     comoUsar: l.comoUsar,

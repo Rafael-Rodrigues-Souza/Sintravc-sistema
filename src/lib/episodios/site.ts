@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
+import { imagemDoSite, type ImagemDoSite } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
 import { esquemaProgramaAoVivo, type ProgramaAoVivo } from "@/lib/config-site/esquema";
@@ -8,7 +9,8 @@ import { pode } from "@/lib/permissoes";
 import { ehIdDoYoutube } from "@/lib/youtube/link";
 import type { Youtube } from "@/lib/youtube/youtube";
 
-import { enderecoDaCapa, lerCapaPadrao, respostaDeImagem, TEXTO_PURO } from "./capa";
+import { lerCapaPadrao, respostaDeImagem, TEXTO_PURO } from "./capa";
+import { enderecoDaCapaDoYoutube } from "./endereco-da-capa";
 import { filtroNoAr } from "./comum";
 import { EPISODIOS_POR_LEVA, numeroDaBusca, type FiltrosDoRadio } from "./filtros";
 
@@ -25,8 +27,8 @@ export type EpisodioDoSite = {
   exibicaoEm: Date;
   duracaoSeg: number | null;
   youtubeId: string;
-  /** A capa da Mídia (endereço público) ou a do YouTube pela nossa rota (E61): nunca o i.ytimg.com. */
-  capaUrl: string;
+  /** A capa da Mídia (com as cópias WebP, E71) ou a do YouTube pela nossa rota (E61): nunca o i.ytimg.com. */
+  capa: ImagemDoSite;
   temaNome: string | null;
   temTranscricao: boolean;
 };
@@ -42,6 +44,7 @@ const colunas = {
   duracaoSeg: episodio.duracaoSeg,
   youtubeId: episodio.youtubeId,
   capaChave: midia.chaveR2,
+  capaVariantes: midia.variantes,
   temaNome: categoria.nome,
   temTranscricao: sql<boolean>`${episodio.transcricao} IS NOT NULL`,
 };
@@ -55,12 +58,14 @@ type Lida = {
   duracaoSeg: number | null;
   youtubeId: string;
   capaChave: string | null;
+  capaVariantes: number[] | null;
   temaNome: string | null;
   temTranscricao: boolean;
 };
 
-function paraOSite({ capaChave, ...l }: Lida): EpisodioDoSite {
-  return { ...l, exibicaoEm: l.exibicaoEm!, capaUrl: enderecoDaCapa({ youtubeId: l.youtubeId, capaChave }, "site") };
+function paraOSite({ capaChave, capaVariantes, ...l }: Lida): EpisodioDoSite {
+  const capa = capaChave ? imagemDoSite(capaChave, capaVariantes) : { url: enderecoDaCapaDoYoutube(l.youtubeId, "site") };
+  return { ...l, exibicaoEm: l.exibicaoEm!, capa };
 }
 
 function selecionar() {

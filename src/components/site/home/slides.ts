@@ -1,4 +1,5 @@
 import { LINKS } from "@/components/site/navegacao";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 import { HOME_PAGINA, RADIO_PAGINA } from "@/conteudo/site";
 import type { ProgramaAoVivo } from "@/lib/config-site/esquema";
 import { textoDoHorario, programaNoAr } from "@/lib/episodios/programa";
@@ -13,7 +14,7 @@ export type SlideNaTela = {
   selos: SeloDoSlide[];
   titulo: string;
   resumo: string | null;
-  imagem: { url: string; alt: string };
+  imagem: ImagemDoSite & { alt: string };
   /** `externo`: abre fora do site, em outra aba (o WhatsApp da filiação, com o ícone). */
   acoes: { rotulo: string; href: string; principal: boolean; tocar?: boolean; externo?: boolean }[];
 };
@@ -27,7 +28,7 @@ export function slidesNaTela(
   slides: SlideDaHome[],
   programa: ProgramaAoVivo,
   agora: Date,
-  chamadas: { fotos: Record<string, string>; linkFiliacao: string; parceirosNoSite: ReadonlySet<string>; servicosNoSite: ReadonlySet<string> },
+  chamadas: { fotos: Record<string, ImagemDoSite>; linkFiliacao: string; parceirosNoSite: ReadonlySet<string>; servicosNoSite: ReadonlySet<string> },
 ): SlideNaTela[] {
   const t = HOME_PAGINA;
   return slides.map((s) => {
@@ -39,7 +40,7 @@ export function slidesNaTela(
         selos: [],
         titulo: s.frase ?? "",
         resumo: c.textoApoio,
-        imagem: { url: chamadas.fotos[c.fotoMidiaId] ?? CAPA_DO_PROGRAMA, alt: c.fotoAlt },
+        imagem: { ...(chamadas.fotos[c.fotoMidiaId] ?? { url: CAPA_DO_PROGRAMA }), alt: c.fotoAlt },
         acoes: [{ rotulo: textoDoBotao(c), href: destino.endereco({ ...chamadas, alvo: c.alvo }), principal: true, externo: destino.externo }],
       };
     }
@@ -64,7 +65,7 @@ export function slidesNaTela(
         ],
         titulo: e.titulo,
         resumo: s.frase ?? e.resumo,
-        imagem: { url: e.capaUrl, alt: "" },
+        imagem: { ...e.capa, alt: "" },
         acoes: [{ rotulo: t.ouvirEpisodio, href: `${LINKS.radio.href}#episodios`, principal: true, tocar: true }],
       };
     }

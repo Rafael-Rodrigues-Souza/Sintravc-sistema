@@ -69,6 +69,42 @@ describe("enviarMidia (RF48, RN15)", () => {
     });
   });
 
+  it("E71: a imagem vai com as cópias WebP do site, ao lado do original", async () => {
+    const quem = await pessoa();
+    const { armazenamento, objetos } = armazenamentoEmMemoria();
+
+    const { id } = await enviarMidia({ bytes: await imagem("png", 2400, 1200), nome: "carrossel.png" }, { quem, armazenamento });
+
+    const [linha] = await banco().select().from(midia).where(eq(midia.id, id));
+    expect(linha).toMatchObject({ mime: "image/png", variantes: [480, 960, 1600, 2400] });
+    const base = linha!.chaveR2.replace(/\.png$/, "");
+    expect([...objetos.keys()].sort()).toEqual(
+      [linha!.chaveR2, `${base}-480.webp`, `${base}-960.webp`, `${base}-1600.webp`, `${base}-2400.webp`].sort(),
+    );
+    expect(objetos.get(`${base}-960.webp`)).toMatchObject({ tipo: "image/webp" });
+    expect(objetos.get(`${base}-960.webp`)!.disposicao).toBeUndefined();
+  });
+
+  it("E71: S3 cai no meio das cópias: apaga o que já foi e não grava nada no banco", async () => {
+    const quem = await pessoa();
+    const { armazenamento, objetos } = armazenamentoEmMemoria();
+    let envios = 0;
+    const instavel = {
+      ...armazenamento,
+      enviar: async (arquivo: Parameters<typeof armazenamento.enviar>[0]) => {
+        if (++envios === 3) throw new Error("S3 fora do ar (simulado)");
+        return armazenamento.enviar(arquivo);
+      },
+    };
+    const antes = await contar();
+
+    await expect(
+      enviarMidia({ bytes: await imagem("png", 2400, 1200), nome: "a.png" }, { quem, armazenamento: instavel }),
+    ).rejects.toThrow("S3 fora do ar");
+    expect(objetos.size).toBe(0);
+    expect(await contar()).toEqual(antes);
+  });
+
   it("PDF e DOCX vão para o S3 com o tipo detectado e como download (attachment com o nome)", async () => {
     const quem = await pessoa("ADM");
     const { armazenamento, objetos } = armazenamentoEmMemoria();
@@ -77,7 +113,7 @@ describe("enviarMidia (RF48, RN15)", () => {
     const { id: idDocx } = await enviarMidia({ bytes: office("docx"), nome: "Ata de reunião.docx" }, { quem, armazenamento });
 
     const [linhaPdf] = await banco().select().from(midia).where(eq(midia.id, idPdf));
-    expect(linhaPdf).toMatchObject({ tipo: "pdf", paginas: 6, mime: "application/pdf" });
+    expect(linhaPdf).toMatchObject({ tipo: "pdf", paginas: 6, mime: "application/pdf", variantes: [] });
     expect(objetos.get(linhaPdf!.chaveR2)).toMatchObject({
       tipo: "application/pdf",
       disposicao: { tipo: "attachment", nome: "edital-012-2026.pdf" },

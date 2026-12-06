@@ -1,7 +1,7 @@
 import { and, asc, between, desc, eq, inArray, isNotNull, lte, ne, notInArray, sql, type SQL } from "drizzle-orm";
 
-import { urlPublica } from "@/lib/armazenamento";
-import { contarPalavras, tempoDeLeitura } from "@/lib/conteudos/corpo";
+import { imagemDoSite, urlPublica, type ImagemDoSite } from "@/lib/armazenamento";
+import { contarPalavras, midiasDoCorpo, tempoDeLeitura, trocarEnderecosDasImagens } from "@/lib/conteudos/corpo";
 import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { enderecoPublicoDoConteudo } from "@/lib/conteudos/enderecos";
 import { slugificar } from "@/lib/conteudos/publicar";
@@ -38,7 +38,7 @@ export type NoticiaDoSite = {
   resumo: string;
   publicadoEm: Date;
   categoria: CategoriaDoSite | null;
-  capa: { url: string; alt: string } | null;
+  capa: (ImagemDoSite & { alt: string }) | null;
   minutosDeLeitura: number;
   /** ASSINATURA_PADRAO quando a assinatura está vazia. */
   assinatura: string;
@@ -62,6 +62,7 @@ const colunasDoCartao = {
   capaAlt: sql<string | null>`${dados} ->> 'capaAlt'`,
   assinatura: sql<string | null>`${dados} ->> 'assinatura'`,
   capaChave: midia.chaveR2,
+  capaVariantes: midia.variantes,
   categoriaId: categoria.id,
   categoriaNome: categoria.nome,
   categoriaCor: categoria.cor,
@@ -91,7 +92,7 @@ function paraCartoes(lidas: LinhaDoCartao[]): NoticiaDoSite[] {
       l.categoriaId && l.categoriaNome
         ? { id: l.categoriaId, nome: l.categoriaNome, cor: l.categoriaCor ?? "azul", slug: slugificar(l.categoriaNome, "categoria") }
         : null,
-    capa: l.capaChave && env ? { url: urlPublica(l.capaChave, env), alt: l.capaAlt ?? "" } : null,
+    capa: l.capaChave && env ? { ...imagemDoSite(l.capaChave, l.capaVariantes, env), alt: l.capaAlt ?? "" } : null,
     minutosDeLeitura: Math.max(1, tempoDeLeitura(contarPalavras(l.corpo ?? { type: "doc" }))),
     assinatura: l.assinatura?.trim() || ASSINATURA_PADRAO,
   }));
@@ -290,9 +291,12 @@ export type NoticiaPublica = {
   /** Quando foi ao ar a versão atual, se não é a primeira ("Atualizado em"). */
   atualizadoEm: Date | null;
   categoria: CategoriaDoSite | null;
-  capa: { url: string; alt: string; legenda: string; largura: number | null; altura: number | null } | null;
-  /** Endereço público de cada arquivo da Mídia usado (capa e anexos). */
+  /** `original`: o arquivo enviado, para a prévia do link (Open Graph), que nem todo leitor abre em WebP. */
+  capa: (ImagemDoSite & { original: string; alt: string; legenda: string; largura: number | null; altura: number | null }) | null;
+  /** Endereço público de cada arquivo da Mídia usado (capa, anexos e imagens do corpo): o original. */
   enderecoDe: Map<string, string>;
+  /** As imagens com as cópias WebP do site (E71), pelo id da Mídia. */
+  imagemDe: Map<string, ImagemDoSite>;
 };
 
 export async function noticiaPeloSlug(slug: string): Promise<NoticiaPublica | null> {
@@ -312,11 +316,11 @@ export async function noticiaPeloSlug(slug: string): Promise<NoticiaPublica | nu
   if (!linha) return null;
   const retrato = (linha.snapshot as { dados: DadosNoticia }).dados;
 
-  const idsDaMidia = [retrato.capaMidiaId, ...retrato.links.map((l) => l.midiaId)].filter((m): m is string => !!m);
+  const idsDaMidia = [retrato.capaMidiaId, ...retrato.links.map((l) => l.midiaId), ...midiasDoCorpo(retrato.corpo)].filter((m): m is string => !!m);
   const [arquivos, [cat]] = await Promise.all([
     idsDaMidia.length
       ? banco()
-          .select({ id: midia.id, chave: midia.chaveR2, largura: midia.largura, altura: midia.altura })
+          .select({ id: midia.id, chave: midia.chaveR2, variantes: midia.variantes, largura: midia.largura, altura: midia.altura })
           .from(midia)
           .where(inArray(midia.id, idsDaMidia))
       : Promise.resolve([]),
@@ -326,19 +330,22 @@ export async function noticiaPeloSlug(slug: string): Promise<NoticiaPublica | nu
   ]);
   const env = arquivos.length ? lerEnvArmazenamento() : null;
   const enderecoDe = new Map(arquivos.map((a) => [a.id, urlPublica(a.chave, env!)]));
+  const imagemDe = new Map(arquivos.map((a) => [a.id, imagemDoSite(a.chave, a.variantes, env!)]));
   const capa = retrato.capaMidiaId ? arquivos.find((a) => a.id === retrato.capaMidiaId) : undefined;
 
   return {
     id: linha.id,
     slug: linha.slug!,
-    dados: retrato,
+    // As imagens do corpo ganham o srcset das cópias (E71); o retrato guarda só o original.
+    dados: { ...retrato, corpo: trocarEnderecosDasImagens(retrato.corpo, (id) => imagemDe.get(id)) },
     publicadoEm: linha.publicadoEm!,
     atualizadoEm: linha.versao > 1 ? linha.versaoCriadaEm : null,
     categoria: cat ? { ...cat, slug: slugificar(cat.nome, "categoria") } : null,
     capa: capa
-      ? { url: enderecoDe.get(capa.id)!, alt: retrato.capaAlt, legenda: retrato.capaLegenda, largura: capa.largura, altura: capa.altura }
+      ? { ...imagemDe.get(capa.id)!, original: enderecoDe.get(capa.id)!, alt: retrato.capaAlt, legenda: retrato.capaLegenda, largura: capa.largura, altura: capa.altura }
       : null,
     enderecoDe,
+    imagemDe,
   };
 }
 

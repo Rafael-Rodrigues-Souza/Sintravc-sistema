@@ -1,4 +1,4 @@
-import { listarNoticiasDoSite } from "@/lib/noticias-do-site/consultas";
+import { listarNoticiasDoSite, type NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 
 export type NoticiaRecente = {
   id: string;
@@ -6,7 +6,7 @@ export type NoticiaRecente = {
   /** Endereço da notícia aberta. */
   href: string;
   publicadoEm: Date;
-  capa: { url: string; alt: string } | null;
+  capa: NoticiaDoSite["capa"];
 };
 
 /**

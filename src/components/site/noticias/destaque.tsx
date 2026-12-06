@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { SeloCategoria } from "@/components/selo-categoria";
+import { TAMANHO_DA_IMAGEM } from "@/components/site/tamanhos-das-imagens";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import { dataCurtaNaBahia } from "@/lib/datas";
 import type { Destaque } from "@/lib/noticias-do-site/consultas";
@@ -26,7 +27,13 @@ export function BlocoDestaque({ noticia }: { noticia: Destaque }) {
       {n.capa ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- capa da Mídia; é a maior imagem da página (LCP, RNF07) */}
-          <img src={n.capa.url} alt={n.capa.alt} fetchPriority="high" className="absolute inset-0 -z-10 size-full object-cover" />
+          <img
+            src={n.capa.url}
+            srcSet={n.capa.srcSet}
+            sizes={TAMANHO_DA_IMAGEM.largo}
+            alt={n.capa.alt}
+            fetchPriority="high"
+            className="absolute inset-0 -z-10 size-full object-cover" />
           <span
             aria-hidden
             className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(1_22_51/0)_0%,rgb(1_22_51/0.2)_45%,rgb(1_22_51/0.95)_100%)]"

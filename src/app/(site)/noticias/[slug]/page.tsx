@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const descricao = descricaoDaNoticia(dados);
   // Capa: a imagem da prévia (P4). Sem capa, a imagem padrão do SINTRAVC (comentário da #15).
   const imagem = noticia.capa
-    ? { url: noticia.capa.url, alt: noticia.capa.alt, ...(noticia.capa.largura && noticia.capa.altura ? { width: noticia.capa.largura, height: noticia.capa.altura } : {}) }
+    ? { url: noticia.capa.original, alt: noticia.capa.alt, ...(noticia.capa.largura && noticia.capa.altura ? { width: noticia.capa.largura, height: noticia.capa.altura } : {}) }
     : { url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura, alt: "SINTRAVC" };
   return {
     title: dados.titulo,
@@ -69,6 +69,7 @@ export default async function PaginaNoticia({ params }: { params: Promise<{ slug
     publicadoEm: noticia.publicadoEm,
     atualizadoEm: noticia.atualizadoEm,
     enderecoDe: noticia.enderecoDe,
+    imagemDe: noticia.imagemDe,
   });
   const whatsappDaRecepcao = linkWhatsApp(config.contato.whatsappRecepcao);
   const t = NOTICIA_LATERAL;

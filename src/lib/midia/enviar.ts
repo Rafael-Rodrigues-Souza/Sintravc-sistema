@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { armazenamentoS3, type Armazenamento } from "@/lib/armazenamento";
+import { armazenamentoS3, chaveDaVariante, type Armazenamento } from "@/lib/armazenamento";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
 import { midia } from "@/lib/db/schema";
@@ -24,8 +24,8 @@ export async function limitesDaMidia(): Promise<Limites> {
  * Envia um arquivo para a Mídia (RF48, RN15). Confere a permissão, detecta o formato pelos bytes,
  * converte o HEIC, reduz a imagem e grava no S3, no banco e na Atividade.
  *
- * O S3 recebe o arquivo dentro da transação: se ele falhar, nada é gravado no banco. Se o banco
- * falhar depois do S3, o objeto é apagado (melhor esforço).
+ * O S3 recebe o arquivo (e as cópias WebP da imagem, E71) dentro da transação: se ele falhar, nada é
+ * gravado no banco. Se algo falhar depois de um envio, os objetos já enviados são apagados (melhor esforço).
  */
 export async function enviarMidia(
   entrada: { bytes: Uint8Array; nome: string },
@@ -41,7 +41,7 @@ export async function enviarMidia(
   const pronto = await prepararArquivo(entrada, await limitesDaMidia());
   if (deps.somente && pronto.tipo !== deps.somente.tipo) throw new ErroMidia("formato", deps.somente.mensagem);
 
-  let chaveEnviada: string | undefined;
+  const chavesEnviadas: string[] = [];
   try {
     return await banco().transaction(async (tx) => {
       const [linha] = await tx.execute<{ id: string }>(sql`select uuidv7() as id`);
@@ -54,7 +54,13 @@ export async function enviarMidia(
         tipo: pronto.mime,
         disposicao: pronto.tipo === "imagem" ? undefined : { tipo: "attachment", nome: pronto.nomeArquivo },
       });
-      chaveEnviada = chave;
+      chavesEnviadas.push(chave);
+      // As cópias WebP do site (E71): mesmo destino do original, apagadas juntas se algo falhar.
+      for (const variante of pronto.variantes ?? []) {
+        const chaveVariante = chaveDaVariante(chave, variante.largura);
+        await armazenamento.enviar({ chave: chaveVariante, conteudo: variante.conteudo, tipo: "image/webp" });
+        chavesEnviadas.push(chaveVariante);
+      }
 
       await tx.insert(midia).values({
         id,
@@ -66,6 +72,7 @@ export async function enviarMidia(
         altura: pronto.altura,
         bytes: pronto.bytes,
         paginas: pronto.paginas,
+        variantes: pronto.variantes?.map((v) => v.largura),
         enviadoPor: deps.quem.id,
       });
       await registrarAtividade(tx, {
@@ -78,7 +85,7 @@ export async function enviarMidia(
       return { id };
     });
   } catch (erro) {
-    if (chaveEnviada) await armazenamento.apagar(chaveEnviada).catch(() => undefined);
+    await Promise.all(chavesEnviadas.map((c) => armazenamento.apagar(c).catch(() => undefined)));
     throw erro;
   }
 }
