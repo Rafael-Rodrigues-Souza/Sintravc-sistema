@@ -174,9 +174,9 @@ export async function acaoAgendarDocumento(entrada: unknown, sessaoEdicao: unkno
   }
 }
 
-export type RespostaComDocumento =
-  /** `semCategoria`: a versão restaurada perdeu a categoria, que foi excluída (E72). */
-  | { tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string; semCategoria?: boolean }
+/** `Extra`: o que uma ação acrescenta à resposta pronta, como o `semCategoria` do restaurar (E72). */
+export type RespostaComDocumento<Extra = object> =
+  | ({ tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string } & Extra)
   | { tipo: "conflito" }
   | { tipo: "erro"; mensagem: string };
 
@@ -197,7 +197,10 @@ export async function acaoDescartarAlteracoesDocumento(entrada: unknown, sessaoE
 }
 
 /** "Restaurar como rascunho" no Histórico (E31). */
-export async function acaoRestaurarVersaoDocumento(entrada: unknown, sessaoEdicao: unknown): Promise<RespostaComDocumento> {
+export async function acaoRestaurarVersaoDocumento(
+  entrada: unknown,
+  sessaoEdicao: unknown,
+): Promise<RespostaComDocumento<{ semCategoria: boolean }>> {
   const pessoa = await sessaoDaEquipe();
   const validado = z
     .object({ id: z.uuid(), versao: z.number().int().positive(), revisaoBase: z.number().int().nonnegative() })

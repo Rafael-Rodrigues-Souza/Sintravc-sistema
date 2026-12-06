@@ -22,6 +22,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { ListaAntesDePublicar } from "@/components/painel/antes-de-publicar";
+import { avisarCategoriaIndisponivel } from "@/components/painel/avisar-categoria-indisponivel";
 import { useConectado } from "@/components/painel/use-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
@@ -689,7 +690,7 @@ export function EditorNoticia({
       trocarCorpo("sempre");
       fila.conflitoResolvido({ tipo: "salvo", id, revisao: resposta.revisao, salvoEm: resposta.salvoEm });
       toast.success(`Versão ${versao} restaurada como rascunho. O site continua igual até você publicar.`);
-      if (resposta.semCategoria) toast.warning("A categoria desta versão foi excluída. Escolha uma antes de publicar.", { duration: Infinity, closeButton: true });
+      if (resposta.semCategoria) avisarCategoriaIndisponivel();
       return true;
     }
     if (resposta.tipo === "conflito") {

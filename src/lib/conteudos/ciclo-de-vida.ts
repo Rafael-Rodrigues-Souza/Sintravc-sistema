@@ -178,7 +178,7 @@ export async function excluirRascunho(entrada: { id: string }, deps: { quem: Que
 }
 
 export type ResultadoRestaurarVersao =
-  /** `semCategoria`: a categoria da versão foi excluída, e a notícia voltou sem categoria (E72). */
+  /** `semCategoria`: a categoria da versão foi excluída ou não tem mais Notícias marcado, e a notícia voltou sem ela (E72). */
   | { tipo: "restaurada"; noticia: NoticiaAberta; semCategoria: boolean }
   /** Alguém salvou depois da `revisaoBase`: nada mudou; a pessoa escolhe a versão (N4). */
   | { tipo: "conflito"; servidor: NoticiaAberta };

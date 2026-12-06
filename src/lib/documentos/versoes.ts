@@ -60,7 +60,10 @@ export async function versoesDoDocumento(id: string, deps: { quem: QuemDaEquipe 
   });
 }
 
-export type ResultadoComDocumento<T extends string> = { tipo: T; documento: DocumentoAberto } | { tipo: "conflito"; servidor: DocumentoAberto };
+/** `Extra`: o que um resultado acrescenta, como o `semCategoria` do restaurar (E72). */
+export type ResultadoComDocumento<T extends string, Extra = object> =
+  | ({ tipo: T; documento: DocumentoAberto } & Extra)
+  | { tipo: "conflito"; servidor: DocumentoAberto };
 
 /**
  * "Restaurar como rascunho" no Histórico (E31, E42): a versão escolhida vira a cópia de trabalho.
@@ -69,7 +72,7 @@ export type ResultadoComDocumento<T extends string> = { tipo: T; documento: Docu
 export async function restaurarVersaoDocumento(
   entrada: { id: string; versao: number; revisaoBase: number },
   deps: Deps,
-): Promise<{ tipo: "restaurada"; documento: DocumentoAberto; semCategoria: boolean } | { tipo: "conflito"; servidor: DocumentoAberto }> {
+): Promise<ResultadoComDocumento<"restaurada", { semCategoria: boolean }>> {
   exigir(deps.quem, "restaurar_versao", { tipo: "documento" });
   return banco().transaction(async (tx) => {
     const atual = await travarConteudo(tx, entrada.id, TIPOS_DE_DOCUMENTO);

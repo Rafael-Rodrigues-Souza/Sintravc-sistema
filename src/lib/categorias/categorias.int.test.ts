@@ -15,6 +15,7 @@ import { restaurarVersaoDocumento } from "@/lib/documentos/versoes";
 import { categoria, conteudo, episodio, parceiro } from "@/lib/db/schema";
 import { SemPermissao, type Perfil, type QuemDaEquipe } from "@/lib/permissoes";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
+import { erroDe } from "@/testes/erro-de";
 import { documentoCompleto, documentoSalvo, edicaoDoDocumento } from "@/testes/documentos";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
@@ -74,13 +75,6 @@ async function trocarCategoriaSemPublicar(quem: QuemDaEquipe, id: string, catego
   const atual = (await carregarNoticia(id, { quem }))!;
   const r = await salvarRascunhoNoticia({ id, revisaoBase: atual.revisao, dados: { ...atual.dados, categoriaId } }, edicaoDe(quem));
   expect(r.tipo).toBe("salvo");
-}
-
-async function erroDe(promessa: Promise<unknown>) {
-  return promessa.then(
-    () => undefined,
-    (e: unknown) => e,
-  );
 }
 
 describe("Categorias: permissões (spec §4, RN08)", () => {
@@ -277,7 +271,7 @@ describe("Categorias: não excluir em uso (CA da #20, E72)", () => {
   });
 });
 
-describe("Restaurar uma versão cuja categoria foi excluída (E72)", () => {
+describe("Restaurar uma versão cuja categoria não está mais disponível (E72)", () => {
   it("notícia: a versão volta sem categoria, avisa e registra na Atividade", async () => {
     const quem = await pessoaDaEquipe("ADM");
     const antiga = await nova(quem);
@@ -286,6 +280,24 @@ describe("Restaurar uma versão cuja categoria foi excluída (E72)", () => {
     await trocarCategoriaSemPublicar(quem, id, atual);
     await publicarNoticia({ id, revisaoBase: (await carregarNoticia(id, { quem }))!.revisao }, { quem, fila: fila() });
     await excluirCategoria({ id: antiga }, { quem });
+
+    const { revisao } = (await carregarNoticia(id, { quem }))!;
+    const r = await restaurarVersao({ id, versao: 1, revisaoBase: revisao }, edicaoDe(quem));
+
+    expect(r).toMatchObject({ tipo: "restaurada", semCategoria: true });
+    expect((await carregarNoticia(id, { quem }))!.dados.categoriaId).toBeNull();
+    expect((await atividadesDe(id)).at(-1)).toMatchObject({ acao: "noticia.restaurar_versao", detalhe: { versao: 1, categoria_removida: antiga } });
+  });
+
+  it("notícia: a categoria existe, mas não tem mais Notícias marcado; a versão volta sem ela", async () => {
+    const quem = await pessoaDaEquipe("ADM");
+    const antiga = await nova(quem, { escopos: ["noticias", "documentos"] });
+    const atual = await nova(quem);
+    const id = await noticiaPublicada(quem, antiga);
+    await trocarCategoriaSemPublicar(quem, id, atual);
+    await publicarNoticia({ id, revisaoBase: (await carregarNoticia(id, { quem }))!.revisao }, { quem, fila: fila() });
+    // Só a versão antiga usa a categoria: tirar Notícias é permitido.
+    await editarCategoria({ id: antiga, nome: (await linha(antiga))!.nome, cor: "azul", escopos: ["documentos"] }, { quem });
 
     const { revisao } = (await carregarNoticia(id, { quem }))!;
     const r = await restaurarVersao({ id, versao: 1, revisaoBase: revisao }, edicaoDe(quem));
