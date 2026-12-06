@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { banco } from "@/lib/db";
-import { configSite } from "@/lib/db/schema";
+import { configSite, ID_CONFIG_SITE } from "@/lib/db/schema";
 import { lerParametro } from "@/lib/parametros";
 
 import { esquemaConfigSite, type ConfigSite } from "./esquema";
@@ -16,7 +16,7 @@ export { ehMarcador, esquemaConfigSite, esquemaProgramaAoVivo, type ConfigSite, 
 let cache: { valor: ConfigSite; lidoEm: number } | undefined;
 
 async function lerDoBanco(): Promise<ConfigSite> {
-  const [linha] = await banco().select({ dados: configSite.dados }).from(configSite).where(eq(configSite.id, "site"));
+  const [linha] = await banco().select({ dados: configSite.dados }).from(configSite).where(eq(configSite.id, ID_CONFIG_SITE));
   if (!linha) {
     throw new Error('ConfigSite não encontrada (registro "site"). Rode as migrações (pnpm db:migrar).');
   }

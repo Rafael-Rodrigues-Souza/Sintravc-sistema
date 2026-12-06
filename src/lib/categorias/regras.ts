@@ -1,11 +1,16 @@
 import { z } from "zod";
 
+import type { estadoConteudo, estadoEpisodio, estadoParceiro } from "@/lib/db/schema";
+
 /** Cores do selo (o visual de cada uma fica em `src/components/selo-categoria.tsx`). */
 export const CORES_DA_CATEGORIA = ["azul", "marinho", "amarelo", "vermelho", "aviso"] as const;
 export type CorDaCategoria = (typeof CORES_DA_CATEGORIA)[number];
 
 export const ESCOPOS = ["noticias", "documentos", "radio", "beneficios"] as const;
 export type Escopo = (typeof ESCOPOS)[number];
+
+/** Limite técnico do nome (E72): a tela e o servidor usam o mesmo número. */
+export const NOME_DA_CATEGORIA_MAX = 40;
 
 export type CampoDaCategoria = "nome" | "cor" | "escopos";
 
@@ -22,7 +27,7 @@ export class ErroCategoria extends Error {
 }
 
 export const esquemaCamposCategoria = z.object({
-  nome: z.string().trim().min(1, "Escreva o nome da categoria.").max(40, "Use até 40 caracteres no nome."),
+  nome: z.string().trim().min(1, "Escreva o nome da categoria.").max(NOME_DA_CATEGORIA_MAX, `Use até ${NOME_DA_CATEGORIA_MAX} caracteres no nome.`),
   cor: z.enum(CORES_DA_CATEGORIA, "Escolha uma das cores da etiqueta."),
   escopos: z.array(z.enum(ESCOPOS, "Lugar desconhecido.")).min(1, "Marque pelo menos um lugar onde a categoria aparece."),
 });
@@ -36,7 +41,8 @@ export function conferirCampos(campos: unknown): CamposCategoria {
 }
 
 /** Onde uma categoria está em uso: um conteúdo, episódio ou parceiro, com o estado dele. */
-export type UsoDaCategoria = { tipo: TipoDoUso; estado: string };
+export type UsoDaCategoria = { tipo: TipoDoUso; estado: EstadoDoUso };
+type EstadoDoUso = (typeof estadoConteudo.enumValues | typeof estadoEpisodio.enumValues | typeof estadoParceiro.enumValues)[number];
 export type TipoDoUso = "noticia" | "edital" | "acordo" | "episodio" | "parceiro";
 
 /** Cada tipo só usa categorias de um lugar (escopo). */
@@ -57,7 +63,7 @@ const NOMES: Record<TipoDoUso, { um: string; varios: string; feminino: boolean }
 };
 
 /** Estados que aparecem entre parênteses (o publicado é o normal e não é detalhado). */
-const ESTADOS: Record<string, { m: string; f: string; ms: string; fs: string }> = {
+const ESTADOS: Record<Exclude<EstadoDoUso, "publicado">, { m: string; f: string; ms: string; fs: string }> = {
   agendado: { m: "agendado", f: "agendada", ms: "agendados", fs: "agendadas" },
   rascunho: { m: "rascunho", f: "rascunho", ms: "rascunhos", fs: "rascunhos" },
   oculto: { m: "oculto", f: "oculta", ms: "ocultos", fs: "ocultas" },

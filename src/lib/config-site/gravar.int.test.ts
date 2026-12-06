@@ -2,8 +2,9 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { banco } from "@/lib/db";
-import { configSite } from "@/lib/db/schema";
+import { configSite, ID_CONFIG_SITE } from "@/lib/db/schema";
 import { SemPermissao, type Perfil } from "@/lib/permissoes";
+import { erroDe } from "@/testes/erro-de";
 import { pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe } from "@/testes/noticias";
 
@@ -22,7 +23,7 @@ afterEach(async () => {
   await banco()
     .update(configSite)
     .set({ dados: sql`${JSON.stringify(original)}::jsonb` })
-    .where(eq(configSite.id, "site"));
+    .where(eq(configSite.id, ID_CONFIG_SITE));
   limparCacheConfigSite();
 });
 
@@ -31,13 +32,6 @@ function editavel(mudar: (c: ConfigSiteEditavel) => void = () => {}): ConfigSite
   delete resto.programa;
   mudar(resto as ConfigSiteEditavel);
   return resto as ConfigSiteEditavel;
-}
-
-async function erroDe(promessa: Promise<unknown>) {
-  return promessa.then(
-    () => undefined,
-    (e: unknown) => e,
-  );
 }
 
 describe("Configurações › Site: gravar (RF53, RN43, E72)", () => {
@@ -73,7 +67,7 @@ describe("Configurações › Site: gravar (RF53, RN43, E72)", () => {
       }),
       { quem },
     );
-    const [ultima] = (await atividadesDe("site")).slice(-1);
+    const [ultima] = (await atividadesDe(ID_CONFIG_SITE)).slice(-1);
     expect(ultima).toMatchObject({
       acao: "config_site.editar",
       atorId: quem.id,
@@ -86,9 +80,9 @@ describe("Configurações › Site: gravar (RF53, RN43, E72)", () => {
 
   it("sem mudança, não grava nem registra Atividade", async () => {
     const quem = await pessoaDaEquipe("ADM");
-    const antes = (await atividadesDe("site")).length;
+    const antes = (await atividadesDe(ID_CONFIG_SITE)).length;
     await gravarConfigSite(editavel(), { quem });
-    expect(await atividadesDe("site")).toHaveLength(antes);
+    expect(await atividadesDe(ID_CONFIG_SITE)).toHaveLength(antes);
   });
 
   it("recusa dado inválido e diz o campo; nada muda", async () => {

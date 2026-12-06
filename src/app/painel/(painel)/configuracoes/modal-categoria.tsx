@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import type { CategoriaDaLista } from "@/lib/categorias";
-import { CORES_DA_CATEGORIA, ESCOPOS, type CorDaCategoria, type Escopo } from "@/lib/categorias/regras";
+import { CORES_DA_CATEGORIA, ESCOPOS, NOME_DA_CATEGORIA_MAX, type CorDaCategoria, type Escopo } from "@/lib/categorias/regras";
 import { cn } from "@/lib/utils";
 
 import { acaoSalvarCategoria } from "./acoes";
@@ -34,8 +34,6 @@ const NOME_DA_COR: Record<CorDaCategoria, string> = {
   vermelho: "Vermelho",
   aviso: "Amarelo-claro",
 };
-
-const NOME_MAX = 40;
 
 type Campos = { nome: string; cor: CorDaCategoria; escopos: Escopo[] };
 type CampoComErro = keyof Campos;
@@ -100,7 +98,7 @@ function Corpo({
 }) {
   const [campos, setCampos] = React.useState<Campos>({
     nome: categoria?.nome ?? "",
-    cor: (CORES_DA_CATEGORIA as readonly string[]).includes(categoria?.cor ?? "") ? (categoria!.cor as CorDaCategoria) : "azul",
+    cor: categoria?.cor ?? "azul",
     escopos: categoria?.escopos ?? [],
   });
   const [erro, setErro] = React.useState<{ mensagem: string; campo?: CampoComErro } | null>(null);
@@ -148,7 +146,7 @@ function Corpo({
         id="categoria-nome"
         rotulo="Nome *"
         value={campos.nome}
-        maxLength={NOME_MAX}
+        maxLength={NOME_DA_CATEGORIA_MAX}
         autoComplete="off"
         placeholder="Ex.: Saúde e segurança"
         erro={erroNo("nome")}

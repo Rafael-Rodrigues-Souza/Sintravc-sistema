@@ -1,3 +1,4 @@
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
@@ -19,7 +20,7 @@ export const subtipoDocumento = pgEnum("subtipo_documento", ["convocacao", "elei
 export const categoria = pgTable("categoria", {
   id: idUuid(),
   nome: text().notNull().unique(),
-  cor: text().notNull(),
+  cor: text().$type<CorDaCategoria>().notNull(),
   ordem: integer().notNull(),
   escopos: escopoCategoria().array().notNull(),
   ...datas,

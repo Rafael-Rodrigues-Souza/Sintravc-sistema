@@ -8,10 +8,13 @@ import { datas } from "./comum";
  * com `id = 'site'`. O JSON é validado por Zod em `src/lib/config-site/esquema.ts` e lido com
  * `lerConfigSite()`. Os dados de exemplo vêm na migração drizzle/0013. A tela de edição é a #20.
  */
+/** A ConfigSite tem uma linha só, com este id. */
+export const ID_CONFIG_SITE = "site";
+
 export const configSite = pgTable(
   "config_site",
   {
-    id: text().primaryKey().default("site"),
+    id: text().primaryKey().default(ID_CONFIG_SITE),
     dados: jsonb().notNull(),
     ...datas,
   },

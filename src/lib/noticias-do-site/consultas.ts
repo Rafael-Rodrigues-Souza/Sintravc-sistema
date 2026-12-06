@@ -1,6 +1,7 @@
 import { and, asc, between, desc, eq, inArray, isNotNull, lte, ne, notInArray, sql, type SQL } from "drizzle-orm";
 
 import { imagemDoSite, urlPublica, type ImagemDoSite } from "@/lib/armazenamento";
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { contarPalavras, midiasDoCorpo, tempoDeLeitura, trocarEnderecosDasImagens } from "@/lib/conteudos/corpo";
 import type { DadosNoticia } from "@/lib/conteudos/dados";
 import { enderecoPublicoDoConteudo } from "@/lib/conteudos/enderecos";
@@ -27,7 +28,7 @@ export const NOTICIAS_POR_PAGINA = 6;
 /** Quantas notícias o “Leia também” mostra (Figma 100:15159, “Mais notícias”). */
 export const QUANTIDADE_LEIA_TAMBEM = 3;
 
-export type CategoriaDoSite = { id: string; nome: string; cor: string; slug: string };
+export type CategoriaDoSite = { id: string; nome: string; cor: CorDaCategoria; slug: string };
 
 /** O cartão de uma notícia na lista, no destaque, nas mais lidas e no “Leia também”. */
 export type NoticiaDoSite = {

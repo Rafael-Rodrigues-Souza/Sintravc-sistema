@@ -5,7 +5,7 @@ import { banco, type Transacao } from "@/lib/db";
 import { categoria } from "@/lib/db/schema";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
-import { conferirCampos, descreverUsos, ESCOPO_DO_TIPO, ErroCategoria, type Escopo, NOME_DO_ESCOPO, type UsoDaCategoria } from "./regras";
+import { conferirCampos, type CorDaCategoria, descreverUsos, ESCOPO_DO_TIPO, ErroCategoria, type Escopo, NOME_DO_ESCOPO, type UsoDaCategoria } from "./regras";
 
 export { CORES_DA_CATEGORIA, ESCOPOS, ErroCategoria, NOME_DO_ESCOPO, type CorDaCategoria, type Escopo } from "./regras";
 
@@ -19,7 +19,7 @@ type Executor = Transacao | ReturnType<typeof banco>;
  */
 async function usosPorCategoria(tx: Executor, id?: string): Promise<Map<string, UsoDaCategoria[]>> {
   const filtro = (coluna: ReturnType<typeof sql>) => (id ? sql`and ${coluna} = ${id}` : sql``);
-  const rows = await tx.execute<{ categoria: string; tipo: UsoDaCategoria["tipo"]; estado: string }>(sql`
+  const rows = await tx.execute<{ categoria: string } & UsoDaCategoria>(sql`
     select categoria, tipo, estado from (
       select c.categoria_id::text as categoria, c.tipo::text as tipo, c.estado::text as estado, c.id
         from conteudo c where c.categoria_id is not null ${filtro(sql`c.categoria_id::text`)}
@@ -40,7 +40,7 @@ async function usosPorCategoria(tx: Executor, id?: string): Promise<Map<string, 
   return mapa;
 }
 
-export type CategoriaDaLista = { id: string; nome: string; cor: string; escopos: Escopo[]; usos: number };
+export type CategoriaDaLista = { id: string; nome: string; cor: CorDaCategoria; escopos: Escopo[]; usos: number };
 
 /** Configurações › Categorias: todas, na ordem do site, com quantos itens usam cada uma. */
 export async function listarCategoriasComUsos(deps: Deps): Promise<CategoriaDaLista[]> {
@@ -63,7 +63,18 @@ async function conferirNomeLivre(tx: Transacao, nome: string, exceto?: string) {
   if (igual) throw new ErroCategoria("invalido", "Já existe uma categoria com esse nome.", "nome");
 }
 
-const ator = (deps: Deps) => ({ tipo: "pessoa" as const, id: deps.quem.id });
+const NAO_EXISTE = "Esta categoria não existe mais. Atualize a página.";
+
+/** Atividade das Configurações › Categorias, na transação da própria ação (T1). */
+function registrar(tx: Transacao, deps: Deps, acao: "criar" | "editar" | "mover" | "excluir", alvo: { id: string; nome: string }, detalhe: Record<string, unknown>) {
+  return registrarAtividade(tx, {
+    ator: { tipo: "pessoa", id: deps.quem.id },
+    acao: `categoria.${acao}`,
+    area: "configuracoes",
+    alvo: { tipo: "categoria", id: alvo.id, rotulo: alvo.nome },
+    detalhe,
+  });
+}
 
 export async function criarCategoria(campos: unknown, deps: Deps): Promise<{ id: string }> {
   exigir(deps.quem, "gerenciar", { tipo: "categoria" });
@@ -74,20 +85,14 @@ export async function criarCategoria(campos: unknown, deps: Deps): Promise<{ id:
       .insert(categoria)
       .values({ ...dados, ordem: sql`(select coalesce(max(${categoria.ordem}), 0) + 1 from ${categoria})` })
       .returning({ id: categoria.id });
-    await registrarAtividade(tx, {
-      ator: ator(deps),
-      acao: "categoria.criar",
-      area: "configuracoes",
-      alvo: { tipo: "categoria", id: criada!.id, rotulo: dados.nome },
-      detalhe: dados,
-    });
+    await registrar(tx, deps, "criar", { id: criada!.id, nome: dados.nome }, dados);
     return criada!;
   });
 }
 
 async function travar(tx: Transacao, id: string) {
   const [atual] = await tx.select().from(categoria).where(eq(categoria.id, id)).for("update");
-  if (!atual) throw new ErroCategoria("nao_encontrada", "Esta categoria não existe mais. Atualize a página.");
+  if (!atual) throw new ErroCategoria("nao_encontrada", NAO_EXISTE);
   return atual;
 }
 
@@ -110,13 +115,7 @@ export async function editarCategoria(entrada: { id: string } & Record<string, u
     }
 
     await tx.update(categoria).set(dados).where(eq(categoria.id, atual.id));
-    await registrarAtividade(tx, {
-      ator: ator(deps),
-      acao: "categoria.editar",
-      area: "configuracoes",
-      alvo: { tipo: "categoria", id: atual.id, rotulo: dados.nome },
-      detalhe: { de, para: dados },
-    });
+    await registrar(tx, deps, "editar", { id: atual.id, nome: dados.nome }, { de, para: dados });
   });
 }
 
@@ -130,7 +129,7 @@ export async function moverCategoria(entrada: { id: string; direcao: "subir" | "
       .orderBy(asc(categoria.ordem), asc(categoria.nome))
       .for("update");
     const de = todas.findIndex((c) => c.id === entrada.id);
-    if (de < 0) throw new ErroCategoria("nao_encontrada", "Esta categoria não existe mais. Atualize a página.");
+    if (de < 0) throw new ErroCategoria("nao_encontrada", NAO_EXISTE);
     const para = entrada.direcao === "subir" ? de - 1 : de + 1;
     if (para < 0 || para >= todas.length) return;
 
@@ -138,13 +137,7 @@ export async function moverCategoria(entrada: { id: string; direcao: "subir" | "
     for (const [i, c] of todas.entries()) {
       if (c.ordem !== i + 1) await tx.update(categoria).set({ ordem: i + 1 }).where(eq(categoria.id, c.id));
     }
-    await registrarAtividade(tx, {
-      ator: ator(deps),
-      acao: "categoria.mover",
-      area: "configuracoes",
-      alvo: { tipo: "categoria", id: entrada.id, rotulo: todas[para]!.nome },
-      detalhe: { direcao: entrada.direcao, de: de + 1, para: para + 1 },
-    });
+    await registrar(tx, deps, "mover", { id: entrada.id, nome: todas[para]!.nome }, { direcao: entrada.direcao, de: de + 1, para: para + 1 });
   });
 }
 
@@ -158,18 +151,12 @@ export async function excluirCategoria(entrada: { id: string }, deps: Deps): Pro
       throw new ErroCategoria("em_uso", `Não dá para excluir: a categoria está em uso em ${descreverUsos(usos)}.`);
     }
     await tx.delete(categoria).where(eq(categoria.id, atual.id));
-    await registrarAtividade(tx, {
-      ator: ator(deps),
-      acao: "categoria.excluir",
-      area: "configuracoes",
-      alvo: { tipo: "categoria", id: atual.id, rotulo: atual.nome },
-      detalhe: { nome: atual.nome, cor: atual.cor, escopos: atual.escopos },
-    });
+    await registrar(tx, deps, "excluir", atual, { nome: atual.nome, cor: atual.cor, escopos: atual.escopos });
   });
 }
 
 /**
- * Ao restaurar uma versão antiga (E72): se a categoria dela foi excluída ou saiu do lugar (escopo),
+ * Ao restaurar uma versão antiga (E72): se a categoria dela foi excluída ou não tem mais este lugar marcado,
  * a versão volta sem categoria, em vez de ser recusada. Publicar já cobra a categoria.
  */
 export async function tirarCategoriaQueSumiu<T extends { categoriaId: string | null }>(
