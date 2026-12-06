@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
-import { URL_MAILPIT } from "../playwright.config";
+import { RESPONSIVO, URL_MAILPIT } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { consultar } from "./banco";
 import { apertar, entrarNoPainel } from "./entrar";
@@ -229,7 +229,7 @@ test.describe("Equipe e perfis no celular e no tablet @responsivo", () => {
       await apertar(page.getByRole("button", { name: `Ações de ${pessoas.link.nome}` }), toque);
       await expect(page.getByRole("menu")).toBeVisible();
       await semAnimacao(page);
-      expect(await page.evaluate(alvosDeToquePequenos, 44)).toEqual([]);
+      expect(await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "[role=menu]" })).toEqual([]);
     }
   });
 });
