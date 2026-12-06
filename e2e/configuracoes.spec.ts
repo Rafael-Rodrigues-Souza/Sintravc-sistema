@@ -8,10 +8,10 @@ import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { consultar } from "./banco";
 import { apertar } from "./entrar";
 import { idNovo, modal } from "./radio";
-import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
+import { entrarComo, janelaEstreitaNoDesktop, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // Configurações (US30, RF53–RF55, E72) pela tela, como o Administrador faria: troca o WhatsApp e o
-// site usa o número novo; cria, edita, ordena e exclui categorias; vê as regras fixas. O banco só é
+// telefone e o site usa os números novos; cria, edita, ordena e exclui categorias; vê as regras fixas. O banco só é
 // usado para pôr uma categoria em uso e para conferir a Atividade.
 
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "admCom", PessoaDeTeste>;
@@ -33,7 +33,7 @@ async function categoriaPeloNome(nome: string) {
   return c;
 }
 
-test("CA-US30.1 · o ADM troca o WhatsApp da recepção e o Contato e o Filiar-se usam o número novo", async ({ page }) => {
+test("CA-US30.1 e CA-US05.1 · o ADM troca o WhatsApp e o telefone, e o Contato, o Filiar-se, o rodapé e o menu do celular usam os números novos", async ({ page }, testInfo) => {
   await entrarComo(page, pessoas.adm, "/painel/configuracoes");
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Site", exact: true })).toHaveAttribute("aria-current", "page");
@@ -49,7 +49,10 @@ test("CA-US30.1 · o ADM troca o WhatsApp da recepção e o Contato e o Filiar-s
   await expect(email).toBeFocused();
   await email.fill(emailAntes);
 
+  const telefone = page.getByLabel("Telefone *");
+  await expect(telefone).toHaveValue("(77) 3423-4959");
   await whatsapp.fill("(77) 99999-0000");
+  await telefone.fill("(77) 3421-0000");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Dados do site salvos. O site atualiza em até 1 minuto.")).toBeVisible();
 
@@ -60,13 +63,22 @@ test("CA-US30.1 · o ADM troca o WhatsApp da recepção e o Contato e o Filiar-s
       "href",
       /^https:\/\/wa\.me\/5577999990000\?text=/,
     );
+    // CA-US05.1: o telefone novo no Contato, no rodapé e no menu do celular.
+    await expect(page.getByTestId("contato-telefone")).toHaveText("(77) 3421-0000");
+    await expect(page.getByRole("contentinfo").getByTestId("rodape-telefone")).toHaveText("(77) 3421-0000");
+    await janelaEstreitaNoDesktop(page, testInfo.project.name);
+    await page.getByRole("button", { name: "Abrir menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu.getByTestId("menu-telefone")).toHaveText("(77) 3421-0000");
+    await expect(menu.getByTestId("menu-telefone")).toHaveAttribute("href", "tel:+557734210000");
     const [ultima] = await consultar((sql) => sql<{ acao: string; ator_id: string; detalhe: { para: Record<string, unknown> } }[]>`
       select acao, ator_id, detalhe from atividade where alvo_id = 'site' order by id desc limit 1`);
-    expect(ultima).toMatchObject({ acao: "config_site.editar", ator_id: pessoas.adm.id, detalhe: { para: { "contato.whatsappRecepcao": "5577999990000" } } });
+    expect(ultima).toMatchObject({ acao: "config_site.editar", ator_id: pessoas.adm.id, detalhe: { para: { "contato.whatsappRecepcao": "5577999990000", "contato.telefone": "7734210000" } } });
   } finally {
     // Devolve pela tela: salvar limpa o cache da ConfigSite no servidor, e os outros specs leem o número do seed.
     await page.goto("/painel/configuracoes");
     await page.getByLabel("WhatsApp da recepção *").fill("(77) 3423-4959");
+    await page.getByLabel("Telefone *").fill("(77) 3423-4959");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Dados do site salvos. O site atualiza em até 1 minuto.")).toBeVisible();
   }

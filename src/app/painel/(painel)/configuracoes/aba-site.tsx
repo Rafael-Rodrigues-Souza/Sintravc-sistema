@@ -168,7 +168,7 @@ export function AbaSite({ inicial }: { inicial: ConfigSiteEditavel }) {
               {campoDeContato("telefone", "Telefone *", { inputMode: "tel", autoComplete: "tel", ajuda: "Com o DDD." })}
               {campoDeContato("whatsappRecepcao", "WhatsApp da recepção *", {
                 inputMode: "tel",
-                ajuda: "Com o DDD. Usado no “Filiar-se” e no “Falar com o atendimento”.",
+                ajuda: "Com o DDD. Usado no “Filiar-se” e no botão do WhatsApp da página Contato.",
               })}
             </div>
             {campoDeContato("email", "E-mail oficial *", { type: "email", autoComplete: "email" })}
