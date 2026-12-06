@@ -175,7 +175,8 @@ export async function acaoAgendarDocumento(entrada: unknown, sessaoEdicao: unkno
 }
 
 export type RespostaComDocumento =
-  | { tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string }
+  /** `semCategoria`: a versão restaurada perdeu a categoria, que foi excluída (E72). */
+  | { tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string; semCategoria?: boolean }
   | { tipo: "conflito" }
   | { tipo: "erro"; mensagem: string };
 
@@ -207,7 +208,13 @@ export async function acaoRestaurarVersaoDocumento(entrada: unknown, sessaoEdica
   try {
     const r = await restaurarVersaoDocumento(validado.data, { quem: pessoa.quem, sessaoEdicao: sessao.data });
     if (r.tipo === "conflito") return { tipo: "conflito" };
-    return { tipo: "pronto", dados: r.documento.dados, revisao: r.documento.revisao, salvoEm: r.documento.atualizadoEm.toISOString() };
+    return {
+      tipo: "pronto",
+      dados: r.documento.dados,
+      revisao: r.documento.revisao,
+      salvoEm: r.documento.atualizadoEm.toISOString(),
+      semCategoria: r.semCategoria,
+    };
   } catch (erro) {
     return erroParaResposta(erro, "restaurar a versão");
   }

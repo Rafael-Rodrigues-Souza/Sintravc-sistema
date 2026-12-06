@@ -167,3 +167,20 @@ export async function excluirCategoria(entrada: { id: string }, deps: Deps): Pro
     });
   });
 }
+
+/**
+ * Ao restaurar uma versão antiga (E72): se a categoria dela foi excluída ou saiu do lugar (escopo),
+ * a versão volta sem categoria, em vez de ser recusada. Publicar já cobra a categoria.
+ */
+export async function tirarCategoriaQueSumiu<T extends { categoriaId: string | null }>(
+  tx: Transacao,
+  dados: T,
+  escopo: Escopo,
+): Promise<{ dados: T; categoriaRemovida: string | null }> {
+  if (!dados.categoriaId) return { dados, categoriaRemovida: null };
+  const [existe] = await tx
+    .select({ id: categoria.id })
+    .from(categoria)
+    .where(sql`${categoria.id}::text = ${dados.categoriaId} and ${escopo} = any(${categoria.escopos})`);
+  return existe ? { dados, categoriaRemovida: null } : { dados: { ...dados, categoriaId: null }, categoriaRemovida: dados.categoriaId };
+}

@@ -4,13 +4,18 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { carregarNoticia } from "@/lib/conteudos/carregar";
+import { restaurarVersao } from "@/lib/conteudos/ciclo-de-vida";
 import { agendarNoticia } from "@/lib/conteudos/agendar";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { salvarRascunhoNoticia } from "@/lib/conteudos/salvar";
 import { banco } from "@/lib/db";
+import { publicarDocumento } from "@/lib/documentos/publicar";
+import { salvarRascunhoDocumento } from "@/lib/documentos/salvar";
+import { restaurarVersaoDocumento } from "@/lib/documentos/versoes";
 import { categoria, conteudo, episodio, parceiro } from "@/lib/db/schema";
 import { SemPermissao, type Perfil, type QuemDaEquipe } from "@/lib/permissoes";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
+import { documentoCompleto, documentoSalvo, edicaoDoDocumento } from "@/testes/documentos";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
 
@@ -269,5 +274,52 @@ describe("Categorias: não excluir em uso (CA da #20, E72)", () => {
     expect((erro as Error).message).toBe(
       "Não dá para excluir: a categoria está em uso em 2 episódios do Rádio Chofer (2 rascunhos) e 1 parceiro de Benefícios (rascunho).",
     );
+  });
+});
+
+describe("Restaurar uma versão cuja categoria foi excluída (E72)", () => {
+  it("notícia: a versão volta sem categoria, avisa e registra na Atividade", async () => {
+    const quem = await pessoaDaEquipe("ADM");
+    const antiga = await nova(quem);
+    const atual = await nova(quem);
+    const id = await noticiaPublicada(quem, antiga);
+    await trocarCategoriaSemPublicar(quem, id, atual);
+    await publicarNoticia({ id, revisaoBase: (await carregarNoticia(id, { quem }))!.revisao }, { quem, fila: fila() });
+    await excluirCategoria({ id: antiga }, { quem });
+
+    const { revisao } = (await carregarNoticia(id, { quem }))!;
+    const r = await restaurarVersao({ id, versao: 1, revisaoBase: revisao }, edicaoDe(quem));
+
+    expect(r).toMatchObject({ tipo: "restaurada", semCategoria: true });
+    expect((await carregarNoticia(id, { quem }))!.dados.categoriaId).toBeNull();
+    expect((await atividadesDe(id)).at(-1)).toMatchObject({ acao: "noticia.restaurar_versao", detalhe: { versao: 1, categoria_removida: antiga } });
+  });
+
+  it("notícia: com a categoria ainda lá, nada muda e não há aviso", async () => {
+    const quem = await pessoaDaEquipe("ADM");
+    const cat = await nova(quem);
+    const id = await noticiaPublicada(quem, cat);
+    const { revisao } = (await carregarNoticia(id, { quem }))!;
+    const r = await restaurarVersao({ id, versao: 1, revisaoBase: revisao }, edicaoDe(quem));
+    expect(r).toMatchObject({ tipo: "restaurada", semCategoria: false });
+    expect((await carregarNoticia(id, { quem }))!.dados.categoriaId).toBe(cat);
+  });
+
+  it("documento: a versão volta sem categoria, em vez de dar erro", async () => {
+    const adm = await pessoaDaEquipe("ADM");
+    const antiga = await nova(adm, { escopos: ["documentos"] });
+    const atual = await nova(adm, { escopos: ["documentos"] });
+    const dados = await documentoCompleto("edital", adm, { categoriaId: antiga });
+    const salvo = await documentoSalvo(adm, "edital", dados);
+    conteudos.push(salvo.id);
+    await publicarDocumento({ id: salvo.id, revisaoBase: 1, confirmoOficial: true }, { quem: adm });
+    await salvarRascunhoDocumento({ id: salvo.id, tipo: "edital", revisaoBase: 1, dados: { ...dados, categoriaId: atual } }, edicaoDoDocumento(adm));
+    await publicarDocumento({ id: salvo.id, revisaoBase: 2, confirmoOficial: true }, { quem: adm });
+    await excluirCategoria({ id: antiga }, { quem: adm });
+
+    const r = await restaurarVersaoDocumento({ id: salvo.id, versao: 1, revisaoBase: 2 }, { quem: adm });
+
+    expect(r).toMatchObject({ tipo: "restaurada", semCategoria: true, documento: { dados: { categoriaId: null } } });
+    expect((await atividadesDe(salvo.id)).at(-1)).toMatchObject({ acao: "documento.restaurar_versao", detalhe: { versao: 1, categoria_removida: antiga } });
   });
 });

@@ -172,7 +172,7 @@ export async function acaoListarVersoes(entrada: unknown): Promise<{ tipo: "vers
 }
 
 export type RespostaRestaurarVersao =
-  | { tipo: "restaurada"; revisao: number; salvoEm: string; dados: DadosNoticia }
+  | { tipo: "restaurada"; revisao: number; salvoEm: string; dados: DadosNoticia; semCategoria: boolean }
   | { tipo: "conflito" }
   | { tipo: "erro"; mensagem: string };
 
@@ -194,7 +194,13 @@ export async function acaoRestaurarVersao(entrada: unknown, sessaoEdicao: unknow
     });
     if (r.tipo === "conflito") return { tipo: "conflito" };
     revalidatePath("/painel/conteudos");
-    return { tipo: "restaurada", revisao: r.noticia.revisao, salvoEm: r.noticia.atualizadoEm.toISOString(), dados: r.noticia.dados };
+    return {
+      tipo: "restaurada",
+      revisao: r.noticia.revisao,
+      salvoEm: r.noticia.atualizadoEm.toISOString(),
+      dados: r.noticia.dados,
+      semCategoria: r.semCategoria,
+    };
   } catch (e) {
     return erro(e, "restaurar a versão");
   }

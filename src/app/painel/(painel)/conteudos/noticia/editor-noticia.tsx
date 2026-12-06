@@ -689,6 +689,7 @@ export function EditorNoticia({
       trocarCorpo("sempre");
       fila.conflitoResolvido({ tipo: "salvo", id, revisao: resposta.revisao, salvoEm: resposta.salvoEm });
       toast.success(`Versão ${versao} restaurada como rascunho. O site continua igual até você publicar.`);
+      if (resposta.semCategoria) toast.warning("A categoria desta versão foi excluída. Escolha uma antes de publicar.", { duration: Infinity, closeButton: true });
       return true;
     }
     if (resposta.tipo === "conflito") {

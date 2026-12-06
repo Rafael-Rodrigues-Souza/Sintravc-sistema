@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 
+import { tirarCategoriaQueSumiu } from "@/lib/categorias";
 import { banco, type Transacao } from "@/lib/db";
 import { conteudo, conteudoVersao, midiaUso } from "@/lib/db/schema";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
@@ -177,7 +178,8 @@ export async function excluirRascunho(entrada: { id: string }, deps: { quem: Que
 }
 
 export type ResultadoRestaurarVersao =
-  | { tipo: "restaurada"; noticia: NoticiaAberta }
+  /** `semCategoria`: a categoria da versão foi excluída, e a notícia voltou sem categoria (E72). */
+  | { tipo: "restaurada"; noticia: NoticiaAberta; semCategoria: boolean }
   /** Alguém salvou depois da `revisaoBase`: nada mudou; a pessoa escolhe a versão (N4). */
   | { tipo: "conflito"; servidor: NoticiaAberta };
 
@@ -207,15 +209,19 @@ export async function restaurarVersao(
     if (!linha) throw new ErroConteudo("nao_encontrada", "Esta versão não existe. Feche o Histórico e abra de novo.");
 
     // A versão antiga pode usar um arquivo que já saiu da Mídia (só a versão no ar conta como uso).
-    const dados = await validarNoticia(tx, (linha.snapshot as RetratoDaNoticia).dados, deps.urlDoArquivo).catch((erro) => {
+    const { dados: daVersao, categoriaRemovida } = await tirarCategoriaQueSumiu(tx, (linha.snapshot as RetratoDaNoticia).dados, "noticias");
+    const dados = await validarNoticia(tx, daVersao, deps.urlDoArquivo).catch((erro) => {
       if (erro instanceof ErroConteudo && erro.campo === "midia") {
         throw new ErroConteudo("invalido", "Esta versão usa um arquivo que já foi excluído da Mídia. Não dá para restaurá-la.");
       }
       throw erro;
     });
     await gravarPorCima(tx, entrada.id, dados, deps.quem);
-    await registrarAtividadeNoticia(tx, "noticia.restaurar_versao", entrada.id, dados.titulo, deps, { versao: entrada.versao });
-    return { tipo: "restaurada", noticia: (await lerNoticia(tx, entrada.id))! };
+    await registrarAtividadeNoticia(tx, "noticia.restaurar_versao", entrada.id, dados.titulo, deps, {
+      versao: entrada.versao,
+      ...(categoriaRemovida && { categoria_removida: categoriaRemovida }),
+    });
+    return { tipo: "restaurada", noticia: (await lerNoticia(tx, entrada.id))!, semCategoria: categoriaRemovida !== null };
   });
 }
 
