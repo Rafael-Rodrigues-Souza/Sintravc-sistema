@@ -10,7 +10,7 @@ import { lerParametro } from "@/lib/parametros";
 import { auth } from "./auth";
 import { avisarContaBloqueada } from "./avisos";
 import { quantosCodigosRestam } from "./codigos-recuperacao";
-import { COOKIES_DO_DESAFIO } from "./cookies";
+import { COOKIES_DO_DESAFIO, cookiesDe } from "./cookies";
 
 /**
  * Login da equipe (RN04, RN05; CA-US19.1 e 19.2). É o único caminho de entrada: as rotas HTTP
@@ -30,7 +30,12 @@ export type Resultado =
   | { tipo: "invalido" }
   | { tipo: "bloqueada"; ate: Date }
   /** O desafio das duas etapas venceu (10 min) ou não existe: volte para o e-mail e a senha. */
-  | { tipo: "desafio_vencido" };
+  | { tipo: "desafio_vencido" }
+  /**
+   * Senha certa de quem teve as duas etapas redefinidas pelo ADM (E41): a sessão só serve para
+   * ativá-las de novo (sessaoDaEquipe não abre o painel até lá).
+   */
+  | { tipo: "ativar_duas_etapas"; cabecalhos: Headers };
 
 type Opcoes = {
   /** Cabeçalhos da requisição (cookies, IP, navegador). Nas server actions: await headers(). */
@@ -54,8 +59,8 @@ export async function entrar(
   const pessoa = await liberarSeOBloqueioVenceu(encontrada, agora);
   if (pessoa.bloqueadaAte && pessoa.bloqueadaAte > agora) return { tipo: "bloqueada", ate: pessoa.bloqueadaAte };
 
-  // Duas etapas obrigatórias (RNF02). Pendente e desativada não entram.
-  if (pessoa.situacao !== "ativa" || !pessoa.duasEtapasAtivas) return { tipo: "invalido" };
+  // Pendente e desativada não entram.
+  if (pessoa.situacao !== "ativa") return { tipo: "invalido" };
 
   try {
     const resposta = await auth().api.signInEmail({
@@ -63,6 +68,15 @@ export async function entrar(
       headers: cabecalhos,
       returnHeaders: true,
     });
+    if (!pessoa.duasEtapasAtivas) {
+      // Duas etapas redefinidas pelo ADM (E41): o plugin gera o segredo novo, como no convite.
+      if ("twoFactorRedirect" in resposta.response) throw new Error("O Better Auth pediu duas etapas que estavam desligadas.");
+      await auth().api.enableTwoFactor({
+        body: { password: dados.senha, method: "totp" },
+        headers: new Headers({ cookie: cookiesDe(resposta.headers) }),
+      });
+      return { tipo: "ativar_duas_etapas", cabecalhos: resposta.headers };
+    }
     if (!("twoFactorRedirect" in resposta.response)) {
       throw new Error("O Better Auth criou a sessão sem pedir as duas etapas. Confira o plugin twoFactor.");
     }

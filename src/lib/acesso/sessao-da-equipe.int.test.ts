@@ -54,4 +54,13 @@ describe("conferirSessaoDaEquipe (E05)", () => {
     expect(resposta).toMatchObject({ motivo: "inativa" });
     expect(sessaoRecusada(resposta) && mostrarComoExpirada(resposta)).toBe(false);
   });
+
+  it("pessoa ativa sem as duas etapas não entra no painel, mas a sessão fica para ela ativá-las (E41)", async () => {
+    const { cookie, pessoaId } = await sessaoNova();
+    await banco().update(pessoaEquipe).set({ duasEtapasAtivas: false }).where(eq(pessoaEquipe.id, pessoaId));
+
+    const resposta = await conferirSessaoDaEquipe(new Headers({ cookie }));
+    expect(resposta).toMatchObject({ motivo: "sem_duas_etapas" });
+    expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, pessoaId))).toHaveLength(1);
+  });
 });

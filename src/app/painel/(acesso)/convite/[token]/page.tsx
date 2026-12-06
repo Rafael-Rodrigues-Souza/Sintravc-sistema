@@ -11,6 +11,7 @@ import { etapaDoConvite } from "@/lib/equipe/aceite";
 import { lerParametro } from "@/lib/parametros";
 import { NOME_DO_PERFIL } from "@/lib/permissoes";
 
+import { acaoConcluirConvite, acaoConfirmarDuasEtapas } from "./acoes";
 import { AtivarDuasEtapas } from "./ativar-duas-etapas";
 import { CriarSenha } from "./criar-senha";
 
@@ -69,6 +70,9 @@ export default async function PaginaConvite({ params }: Props) {
     <MolduraAcesso>
       <AtivarDuasEtapas
         token={token}
+        eyebrow="Convite · etapa 2 de 2"
+        confirmar={acaoConfirmarDuasEtapas}
+        concluir={acaoConcluirConvite}
         chave={etapa.chave}
         qrSvg={`data:image/svg+xml;base64,${Buffer.from(qr).toString("base64")}`}
       />
