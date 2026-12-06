@@ -200,6 +200,8 @@ function Slide({ slide: s, primeiro }: { slide: SlideNaTela; primeiro: boolean }
       {/* eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, do Rádio Chofer ou foto da Chamada; só a primeira carrega logo (LCP) */}
       <img
         src={s.imagem.url}
+        srcSet={s.imagem.srcSet}
+        sizes="100vw"
         alt={s.imagem.alt}
         loading={primeiro ? "eager" : "lazy"}
         fetchPriority={primeiro ? "high" : "auto"}

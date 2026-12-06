@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
+import { imagemDoSite } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
+import { lerEnvArmazenamento } from "@/lib/env";
 import { banco } from "@/lib/db";
 import { esquemaProgramaAoVivo, type ProgramaAoVivo } from "@/lib/config-site/esquema";
 import { categoria, configSite, episodio, midia } from "@/lib/db/schema";
@@ -27,6 +29,8 @@ export type EpisodioDoSite = {
   youtubeId: string;
   /** A capa da Mídia (endereço público) ou a do YouTube pela nossa rota (E61): nunca o i.ytimg.com. */
   capaUrl: string;
+  /** As cópias WebP da capa da Mídia (E71); a do YouTube não tem. */
+  capaSrcSet?: string;
   temaNome: string | null;
   temTranscricao: boolean;
 };
@@ -42,6 +46,7 @@ const colunas = {
   duracaoSeg: episodio.duracaoSeg,
   youtubeId: episodio.youtubeId,
   capaChave: midia.chaveR2,
+  capaVariantes: midia.variantes,
   temaNome: categoria.nome,
   temTranscricao: sql<boolean>`${episodio.transcricao} IS NOT NULL`,
 };
@@ -55,11 +60,16 @@ type Lida = {
   duracaoSeg: number | null;
   youtubeId: string;
   capaChave: string | null;
+  capaVariantes: number[] | null;
   temaNome: string | null;
   temTranscricao: boolean;
 };
 
-function paraOSite({ capaChave, ...l }: Lida): EpisodioDoSite {
+function paraOSite({ capaChave, capaVariantes, ...l }: Lida): EpisodioDoSite {
+  if (capaChave) {
+    const capa = imagemDoSite(capaChave, capaVariantes ?? [], lerEnvArmazenamento());
+    return { ...l, exibicaoEm: l.exibicaoEm!, capaUrl: capa.url, capaSrcSet: capa.srcSet };
+  }
   return { ...l, exibicaoEm: l.exibicaoEm!, capaUrl: enderecoDaCapa({ youtubeId: l.youtubeId, capaChave }, "site") };
 }
 

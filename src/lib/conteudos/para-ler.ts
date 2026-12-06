@@ -1,4 +1,5 @@
 import type { NoticiaParaLer } from "@/components/site/noticia-aberta";
+import type { ImagemDoSite } from "@/lib/armazenamento";
 
 import { contarPalavras, tempoDeLeitura } from "./corpo";
 import { ASSINATURA_PADRAO, type DadosNoticia } from "./dados";
@@ -15,15 +16,18 @@ export function noticiaParaLer(
     atualizadoEm: Date | null;
     /** Endereço público de cada arquivo da Mídia (capa e anexos). */
     enderecoDe: Map<string, string>;
+    /** No site, a capa com as cópias WebP (E71); a prévia do painel usa o original. */
+    imagemDe?: Map<string, ImagemDoSite>;
   },
 ): NoticiaParaLer {
-  const capaUrl = dados.capaMidiaId ? extras.enderecoDe.get(dados.capaMidiaId) : undefined;
+  const url = dados.capaMidiaId ? extras.enderecoDe.get(dados.capaMidiaId) : undefined;
+  const capa = dados.capaMidiaId ? (extras.imagemDe?.get(dados.capaMidiaId) ?? (url ? { url } : undefined)) : undefined;
   return {
     titulo: dados.titulo || "Notícia sem manchete",
     linhaFina: dados.linhaFina,
     lide: dados.lide,
     corpo: dados.corpo,
-    capa: capaUrl ? { url: capaUrl, alt: dados.capaAlt, legenda: dados.capaLegenda } : null,
+    capa: capa ? { ...capa, alt: dados.capaAlt, legenda: dados.capaLegenda } : null,
     categoria: extras.categoria,
     assinatura: dados.assinatura || ASSINATURA_PADRAO,
     local: dados.local,

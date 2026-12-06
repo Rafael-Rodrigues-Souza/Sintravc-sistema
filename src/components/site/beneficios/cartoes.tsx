@@ -105,7 +105,7 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-borda-padrao bg-white">
           {parceiro.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo da Mídia (R2/MinIO)
-            <img src={parceiro.logoUrl} alt={`Logo de ${parceiro.nome}`} loading="lazy" className="size-full object-contain p-1.5" />
+            <img src={parceiro.logoUrl} srcSet={parceiro.logoSrcSet} sizes="56px" alt={`Logo de ${parceiro.nome}`} loading="lazy" className="size-full object-contain p-1.5" />
           ) : (
             <BadgeCheck aria-hidden className="size-6 text-destaque-azul" />
           )}

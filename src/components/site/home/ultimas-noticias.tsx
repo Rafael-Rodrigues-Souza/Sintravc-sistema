@@ -101,7 +101,7 @@ function ItemCompacto({ noticia: n }: { noticia: NoticiaDoSite }) {
     <article className="group relative flex items-center gap-4 py-4 focus-within:rounded-[12px] focus-within:ring-[3px] focus-within:ring-ring lg:gap-5 lg:py-5">
       {n.capa ? (
         // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia
-        <img src={n.capa.url} alt="" loading="lazy" className="h-[72px] w-24 shrink-0 rounded-[12px] object-cover lg:h-[96px] lg:w-[132px]" />
+        <img src={n.capa.url} srcSet={n.capa.srcSet} sizes="(min-width: 1024px) 132px, 96px" alt="" loading="lazy" className="h-[72px] w-24 shrink-0 rounded-[12px] object-cover lg:h-[96px] lg:w-[132px]" />
       ) : (
         <span aria-hidden className="h-[72px] w-24 shrink-0 rounded-[12px] bg-fundo-superficie-alt lg:h-[96px] lg:w-[132px]" />
       )}

@@ -102,13 +102,17 @@ function limparImagem(no: No) {
 /**
  * Troca o endereço de cada imagem pelo do arquivo na Mídia (o servidor não confia no `src` da tela:
  * assim não entra imagem de outro site, como um rastreador). Imagem de arquivo desconhecido sai.
+ * No site, a imagem vem também com o `srcSet` das cópias WebP (E71).
  */
-export function trocarEnderecosDasImagens(doc: DocCorpo, enderecoDe: (midiaId: string) => string | undefined): DocCorpo {
+export function trocarEnderecosDasImagens(
+  doc: DocCorpo,
+  imagemDe: (midiaId: string) => { url: string; srcSet?: string } | undefined,
+): DocCorpo {
   const trocar = (nos: unknown): unknown[] =>
     filhos(nos).flatMap((no) => {
       if (no.type === "image") {
-        const src = enderecoDe(String(no.attrs?.midiaId ?? ""));
-        return src ? [{ ...no, attrs: { ...no.attrs, src } }] : [];
+        const imagem = imagemDe(String(no.attrs?.midiaId ?? ""));
+        return imagem ? [{ ...no, attrs: { ...no.attrs, src: imagem.url, srcSet: imagem.srcSet } }] : [];
       }
       return [no.content === undefined ? no : { ...no, content: trocar(no.content) }];
     });

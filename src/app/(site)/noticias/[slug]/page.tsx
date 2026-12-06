@@ -69,6 +69,7 @@ export default async function PaginaNoticia({ params }: { params: Promise<{ slug
     publicadoEm: noticia.publicadoEm,
     atualizadoEm: noticia.atualizadoEm,
     enderecoDe: noticia.enderecoDe,
+    imagemDe: noticia.imagemDe,
   });
   const whatsappDaRecepcao = linkWhatsApp(config.contato.whatsappRecepcao);
   const t = NOTICIA_LATERAL;

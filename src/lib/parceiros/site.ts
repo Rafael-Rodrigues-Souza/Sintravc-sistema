@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
-import { urlPublica } from "@/lib/armazenamento";
+import { imagemDoSite } from "@/lib/armazenamento";
 import { slugificar } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
 import { categoria, midia, parceiro } from "@/lib/db/schema";
@@ -18,6 +18,8 @@ export type ParceiroDoSite = {
   nome: string;
   descricao: string | null;
   logoUrl: string | null;
+  /** As cópias WebP do logo (E71). */
+  logoSrcSet?: string;
   categoriaNome: string | null;
   /** O selo: “20% de desconto” ou, sem o valor divulgado, “Desconto exclusivo”. */
   desconto: string | null;
@@ -40,6 +42,7 @@ function selecionar() {
       nome: parceiro.nome,
       descricao: parceiro.descricao,
       logoChave: midia.chaveR2,
+      logoVariantes: midia.variantes,
       categoriaNome: categoria.nome,
       descontoPct: parceiro.descontoPct,
       descontoNaoDivulgado: parceiro.descontoNaoDivulgado,
@@ -56,11 +59,13 @@ type Linha = Awaited<ReturnType<ReturnType<typeof selecionar>["execute"]>>[numbe
 
 function paraOSite(l: Linha): ParceiroDoSite {
   const env = lerEnvArmazenamento();
+  const logo = l.logoChave ? imagemDoSite(l.logoChave, l.logoVariantes ?? [], env) : null;
   return {
     id: l.id,
     nome: l.nome,
     descricao: l.descricao,
-    logoUrl: l.logoChave ? urlPublica(l.logoChave, env) : null,
+    logoUrl: logo?.url ?? null,
+    logoSrcSet: logo?.srcSet,
     categoriaNome: l.categoriaNome,
     desconto: textoDoDesconto(l),
     comoUsar: l.comoUsar,

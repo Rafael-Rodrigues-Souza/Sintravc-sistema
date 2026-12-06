@@ -88,7 +88,7 @@ function NoticiasRecentes({ noticias }: { noticias: NoticiaRecente[] }) {
             >
               {n.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, servida pelo armazenamento
-                <img src={n.capa.url} alt={n.capa.alt} loading="lazy" className="size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
+                <img src={n.capa.url} srcSet={n.capa.srcSet} sizes="64px" alt={n.capa.alt} loading="lazy" className="size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
               ) : null}
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="texto-titulo-card-pequeno break-words text-texto-primario group-hover:underline group-hover:underline-offset-2">

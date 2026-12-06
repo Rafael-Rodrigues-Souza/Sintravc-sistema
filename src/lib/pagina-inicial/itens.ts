@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
-import { urlPublica } from "@/lib/armazenamento";
+import { imagemDoSite, urlPublica, type ImagemDoSite } from "@/lib/armazenamento";
 import { HOME_PAGINA } from "@/conteudo/site";
 import { banco } from "@/lib/db";
 import { conteudo, conteudoVersao, episodio, midia } from "@/lib/db/schema";
@@ -135,7 +135,7 @@ export async function detalhesDosItens(itens: ItemPedido[], agora: Date = new Da
       itemId: c.itemId,
       titulo: c.fraseChamada ?? "Chamada",
       rotulo: rotuloDaChamada(c.chamada!.destino),
-      capaUrl: urlDaFoto[c.chamada!.fotoMidiaId] ?? null,
+      capaUrl: urlDaFoto[c.chamada!.fotoMidiaId]?.url ?? null,
       noSite: true,
       temCapa: true,
     })),
@@ -143,12 +143,12 @@ export async function detalhesDosItens(itens: ItemPedido[], agora: Date = new Da
   return Object.fromEntries(lista.map((d) => [d.chave, d]));
 }
 
-/** O endereço público das fotos da Mídia pedidas (as das Chamadas), pelo id. Um lugar só para o painel e o site. */
-export async function urlsDasFotos(ids: string[]): Promise<Record<string, string>> {
+/** As fotos da Mídia pedidas (as das Chamadas), pelo id, com as cópias WebP do site (E71). Um lugar só para o painel e o site. */
+export async function urlsDasFotos(ids: string[]): Promise<Record<string, ImagemDoSite>> {
   if (ids.length === 0) return {};
-  const linhas = await banco().select({ id: midia.id, chave: midia.chaveR2 }).from(midia).where(inArray(midia.id, ids));
+  const linhas = await banco().select({ id: midia.id, chave: midia.chaveR2, variantes: midia.variantes }).from(midia).where(inArray(midia.id, ids));
   const env = lerEnvArmazenamento();
-  return Object.fromEntries(linhas.map((l) => [l.id, urlPublica(l.chave, env)]));
+  return Object.fromEntries(linhas.map((l) => [l.id, imagemDoSite(l.chave, l.variantes, env)]));
 }
 
 /** Quantas opções a janela mostra de cada vez (tamanho da lista na tela, não regra: E62). A busca refina. */

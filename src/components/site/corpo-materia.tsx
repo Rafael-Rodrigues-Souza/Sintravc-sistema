@@ -59,7 +59,13 @@ function bloco(no: No, chave: number): React.ReactNode {
       return (
         <figure key={chave} className="flex flex-col gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={String(no.attrs?.alt ?? "")} className="w-full rounded-[16px] object-cover" />
+          <img
+            src={src}
+            srcSet={typeof no.attrs?.srcSet === "string" ? no.attrs.srcSet : undefined}
+            sizes="(min-width: 860px) 820px, 100vw"
+            alt={String(no.attrs?.alt ?? "")}
+            className="w-full rounded-[16px] object-cover"
+          />
           {legenda ? <figcaption className="texto-pequeno text-texto-secundario">{legenda}</figcaption> : null}
         </figure>
       );

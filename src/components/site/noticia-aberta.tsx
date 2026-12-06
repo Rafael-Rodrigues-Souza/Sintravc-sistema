@@ -13,7 +13,7 @@ export type NoticiaParaLer = {
   linhaFina: string;
   lide: string;
   corpo: DocCorpo;
-  capa: { url: string; alt: string; legenda: string } | null;
+  capa: { url: string; srcSet?: string; alt: string; legenda: string } | null;
   categoria: string | null;
   assinatura: string;
   local: string;
@@ -136,7 +136,13 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
           {noticia.capa ? (
             <figure className="flex flex-col gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={noticia.capa.url} alt={noticia.capa.alt} className="aspect-video w-full rounded-[20px] object-cover" />
+              <img
+                src={noticia.capa.url}
+                srcSet={noticia.capa.srcSet}
+                sizes="(min-width: 860px) 820px, 100vw"
+                alt={noticia.capa.alt}
+                className="aspect-video w-full rounded-[20px] object-cover"
+              />
               {noticia.capa.legenda ? (
                 <figcaption className="texto-pequeno text-texto-secundario">{noticia.capa.legenda}</figcaption>
               ) : null}

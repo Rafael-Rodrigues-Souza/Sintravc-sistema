@@ -35,6 +35,7 @@ export type EpisodioNoPlayer = {
   numero: number;
   titulo: string;
   capaUrl: string;
+  capaSrcSet?: string;
   duracaoSeg: number | null;
 };
 
@@ -94,7 +95,14 @@ export function PlayerYoutube({
           className="group absolute inset-0 flex items-center justify-center outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-inset"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- capa pela nossa rota ou pela Mídia */}
-          <img src={episodio.capaUrl} alt="" loading={variante === "topo" ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" />
+          <img
+            src={episodio.capaUrl}
+            srcSet={episodio.capaSrcSet}
+            sizes={variante === "topo" ? "(min-width: 1280px) 1280px, 100vw" : "(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"}
+            alt=""
+            loading={variante === "topo" ? "eager" : "lazy"}
+            className="absolute inset-0 size-full object-cover"
+          />
           {variante === "topo" ? <span aria-hidden className="absolute inset-0 bg-fundo-sobreposicao" /> : null}
           {/* O botão de tocar do Figma (157:8416): 72 px no topo, menor no cartão. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- ícone do Figma, duas cores */}

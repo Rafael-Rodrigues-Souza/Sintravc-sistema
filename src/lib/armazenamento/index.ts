@@ -35,7 +35,9 @@ export function chaveDaVariante(chave: string, largura: number) {
  * Endereços de uma imagem da Mídia no site (E71): a maior cópia WebP no `url` e todas no `srcSet`,
  * para o navegador baixar a do tamanho mostrado. Sem cópias (imagem antiga), o original.
  */
-export function imagemDoSite(chave: string, variantes: readonly number[], env: Pick<EnvArmazenamento, "S3_URL_PUBLICA">) {
+export type ImagemDoSite = { url: string; srcSet?: string };
+
+export function imagemDoSite(chave: string, variantes: readonly number[], env: Pick<EnvArmazenamento, "S3_URL_PUBLICA">): ImagemDoSite {
   if (variantes.length === 0) return { url: urlPublica(chave, env) };
   const urls = variantes.map((l) => `${urlPublica(chaveDaVariante(chave, l), env)} ${l}w`);
   return { url: urlPublica(chaveDaVariante(chave, Math.max(...variantes)), env), srcSet: urls.join(", ") };

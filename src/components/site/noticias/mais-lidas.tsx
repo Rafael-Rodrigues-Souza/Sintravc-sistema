@@ -44,7 +44,7 @@ export function MaisLidas({ noticias, sobreEscuro = false, id = "mais-lidas" }: 
               {sobreEscuro ? (
                 n.capa ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura da capa
-                  <img src={n.capa.url} alt="" loading="lazy" className="hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
+                  <img src={n.capa.url} srcSet={n.capa.srcSet} sizes="84px" alt="" loading="lazy" className="hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
                 ) : (
                   <span aria-hidden className="hidden size-[84px] shrink-0 rounded-[14px] bg-sobre-escuro-chip sm:block" />
                 )
