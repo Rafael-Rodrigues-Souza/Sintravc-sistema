@@ -80,8 +80,8 @@ export default async function PaginaEquipe() {
                     {iniciais(integrante.nome)}
                   </span>
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <p className={cn("truncate texto-titulo-card-pequeno text-texto-primario", TETO_DA_PESSOA)}>{integrante.nome}</p>
-                    <p className={cn("truncate texto-pequeno text-texto-secundario", TETO_DA_PESSOA)}>{integrante.email}</p>
+                    <p className={cn("break-words md:truncate texto-titulo-card-pequeno text-texto-primario", TETO_DA_PESSOA)}>{integrante.nome}</p>
+                    <p className={cn("break-all md:truncate texto-pequeno text-texto-secundario", TETO_DA_PESSOA)}>{integrante.email}</p>
                     {/* Não conta para a largura mínima da Pessoa: só o nome e o e-mail contam. Quando não
                         cabe ao lado, desce para a linha de baixo em vez de ser cortado (#51). */}
                     <p className="hidden texto-pequeno break-words text-texto-terciario [contain:inline-size] md:block xl:hidden">
@@ -99,7 +99,7 @@ export default async function PaginaEquipe() {
                   {ultimoAcessoNaLista(integrante, { agora, ehVoce })}
                 </p>
                 {/* No celular, o ⋯ fica no canto de cima do cartão da pessoa. A sua linha não tem menu (E41). */}
-                <div role="cell" className="absolute top-3.5 right-4 md:static md:flex md:justify-end">
+                <div role="cell" className="absolute top-3.5 right-4 md:static md:flex md:min-h-11 md:items-center md:justify-end">
                   {podeConvidar && !ehVoce ? (
                     <AcoesDaPessoa
                       pessoa={{
