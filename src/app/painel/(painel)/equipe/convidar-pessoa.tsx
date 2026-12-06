@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { acaoConvidar, type EstadoConvidar } from "./acoes";
 
-const DESCRICAO_DO_PERFIL: Record<Perfil, string> = {
+export const DESCRICAO_DO_PERFIL: Record<Perfil, string> = {
   ADM: "Acesso total: equipe, serviços e responsáveis, segurança, configurações e auditoria.",
   ADM_COM: "Tudo da Comunicação, mais editais e acordos, Benefícios, configurações do site e categorias. Vê a Atividade.",
   ADM_ATD: "Agenda de todos os serviços: marca atendimentos, concede exceção ao limite e cadastra as pessoas atendidas. Consulta os serviços, sem criar nem editar.",

@@ -34,7 +34,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 
 | Entidade | Campos | Regras |
 |---|---|---|
-| **PessoaEquipe** | `id` PK; `nome`; `email` UQ; `perfil` (ADM, ADM_COM, ADM_ATD, COM, ATD; E65); `situacao` (pendente, ativa, desativada); `email_verificado`; `duas_etapas_ativas`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso?`; `filtro_agenda?` (JSON, RN21) | Um perfil só (E09). Sempre ≥ 2 Administradores gerais ativos (RN50); os ADMs por área não contam (E65). Desativar encerra as sessões e mantém o histórico. É a tabela de usuários do Better Auth (E35). A senha fica em **ContaLogin** e o segredo TOTP em **DuasEtapas** (E36). |
+| **PessoaEquipe** | `id` PK; `nome`; `email` UQ; `perfil` (ADM, ADM_COM, ADM_ATD, COM, ATD; E65); `situacao` (pendente, ativa, desativada); `email_verificado`; `duas_etapas_ativas`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso?`; `filtro_agenda?` (JSON, RN21) | Um perfil só (E09). Sempre ≥ 2 Administradores gerais ativos (RN50); os ADMs por área não contam (E65). Desativar encerra as sessões e mantém o histórico; reativar volta com a senha e as duas etapas de antes (E41). Depois de o ADM redefinir as duas etapas, a pessoa as ativa de novo no próximo login, e até lá a sessão não abre o painel (E41). É a tabela de usuários do Better Auth (E35). A senha fica em **ContaLogin** e o segredo TOTP em **DuasEtapas** (E36). |
 | **ContaLogin** | gerida pelo Better Auth; `pessoa_id` FK; `provedor` (`credential`); `senha_hash` | Senha com hash forte (RNF02). |
 | **DuasEtapas** | gerida pelo Better Auth; `pessoa_id` FK; `segredo` enc; `codigos_recuperacao` enc | Segredo TOTP e códigos de recuperação, criptografados com `BETTER_AUTH_SECRET` (E36). |
 | **SenhaAnterior** | `pessoa_id` FK; `senha_hash`; `criada_em` | Guarda o hash de cada senha nova, inclusive a atual, e só as N últimas (`equipe.senhas_anteriores_bloqueadas`, 3). A senha nova não pode ser igual a nenhuma delas (RN47, E37). Gravada na mesma transação da senha do login (`gravarSenha()`). |
@@ -212,7 +212,7 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Benefícios (parceiros) | ✔ | ✔ | — | — | — | — | — |
 | Categorias | ✔ | ✔ | — | — | — | — | — |
 | Configurações › Site | ✔ | ✔ | — | — | — | — | — |
-| Equipe: convidar, editar, nova senha, redefinir duas etapas, desativar | ✔ | — | — | — | — | — | — |
+| Equipe: convidar, reenviar e cancelar convite, editar, nova senha, redefinir duas etapas, desativar, reativar (E41) | ✔ | — | — | — | — | — | — |
 | Atividade: ver | ✔ | ✔ | — | — | — | — | — |
 | Atividade: exportar | ✔ | — | — | — | — | — | — |
 | Visão geral e notificações do painel | ✔ | ✔ | ◐ só notificações | ✔ | ◐ só notificações | — | — |

@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { DIGITOS_TOTP } from "@/lib/acesso/opcoes-totp";
+import { ERRO_CODIGO_DO_APP, lerCodigoDoApp } from "@/lib/acesso/codigo-digitado";
 import type { RequisitoDaSenha } from "@/lib/acesso/senha";
 import { concluirConvite, confirmarDuasEtapas, criarSenhaDoConvite } from "@/lib/equipe/aceite";
 
@@ -36,18 +36,16 @@ export async function acaoConfirmarDuasEtapas(
   formulario: FormData,
 ): Promise<EstadoDuasEtapas> {
   const token = String(formulario.get("token") ?? "");
-  const codigo = String(formulario.get("codigo") ?? "").replace(/\D/g, "");
-  if (codigo.length !== DIGITOS_TOTP) return { erro: `Digite os ${DIGITOS_TOTP} números que aparecem no aplicativo.` };
+  const lido = lerCodigoDoApp(String(formulario.get("codigo") ?? ""));
+  if ("erro" in lido) return lido;
 
-  const resultado = await confirmarDuasEtapas({ token, codigo }, { cabecalhos: await headers() });
+  const resultado = await confirmarDuasEtapas({ token, codigo: lido.codigo }, { cabecalhos: await headers() });
   switch (resultado.tipo) {
     case "ok":
       // Os códigos só existem aqui: a tela mostra uma vez (RN49, CA-US40.3).
       return { codigos: resultado.codigos };
     case "codigo_errado":
-      return {
-        erro: "Código incorreto. Confira se o relógio do celular está certo e digite o código que aparece agora.",
-      };
+      return { erro: ERRO_CODIGO_DO_APP };
     case "sem_sessao":
     case "invalido":
       redirect(`/painel/convite/${encodeURIComponent(token)}`);

@@ -62,7 +62,7 @@ const matriz: Linha[] = [
   ["Categorias", (q) => pode(q, "gerenciar", { tipo: "categoria" }), ADMS_DA_COMUNICACAO],
   ["Configurações › Site", (q) => pode(q, "gerenciar", { tipo: "config_site" }), ADMS_DA_COMUNICACAO],
   ["Equipe: ver", (q) => pode(q, "ver", { tipo: "equipe" }), SO_ADM],
-  ...(["convidar", "editar", "nova_senha", "redefinir_duas_etapas", "desativar"] as const).map(
+  ...(["convidar", "editar", "nova_senha", "redefinir_duas_etapas", "desativar", "reativar"] as const).map(
     (acao): Linha => [`Equipe: ${acao}`, (q) => pode(q, acao, { tipo: "equipe" }), SO_ADM],
   ),
   ["Atividade: ver", (q) => pode(q, "ver", { tipo: "atividade" }), ADMS_DA_COMUNICACAO],

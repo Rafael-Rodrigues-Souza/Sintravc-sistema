@@ -33,15 +33,32 @@ export function linkDeNovaSenha(urlSite: string, token: string) {
   return `${urlSite.replace(/\/+$/, "")}/painel/nova-senha/${token}`;
 }
 
+/**
+ * O que aconteceu com o pedido. A tela pública ignora (a resposta é sempre a mesma, CA-US41.2);
+ * o "Enviar link para nova senha" da Equipe (E41) mostra ao ADM.
+ */
+export type ResultadoPedirNovaSenha = "enviado" | "aguarde" | "inativa" | "falhou";
+
 export async function pedirNovaSenha(
   dados: { email: string },
-  { urlSite, enviar = enviarEmail, agora = new Date() }: { urlSite: string; enviar?: Enviar; agora?: Date },
-): Promise<void> {
+  {
+    urlSite,
+    enviar = enviarEmail,
+    agora = new Date(),
+    quem,
+  }: {
+    urlSite: string;
+    enviar?: Enviar;
+    agora?: Date;
+    /** O ADM que enviou pela Equipe (RF76). Sem ele, o pedido é da própria pessoa (ator sistema). */
+    quem?: { id: string };
+  },
+): Promise<ResultadoPedirNovaSenha> {
   const email = dados.email.trim();
-  if (!email) return;
+  if (!email) return "inativa";
   const [pessoa] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.email, email));
   // Pendente (ainda no convite) e desativada não recebem: a mesma resposta na tela (CA-US41.2).
-  if (!pessoa || pessoa.situacao !== "ativa") return;
+  if (!pessoa || pessoa.situacao !== "ativa") return "inativa";
 
   // Um link por minuto (Figma 262:40761): evita encher a caixa de alguém com pedidos repetidos.
   const intervalo = await lerParametro("equipe.link_senha_intervalo_segundos");
@@ -58,7 +75,7 @@ export async function pedirNovaSenha(
       ),
     )
     .limit(1);
-  if (recente) return;
+  if (recente) return "aguarde";
 
   const horas = await lerParametro("equipe.link_senha_horas");
   const token = novoToken();
@@ -83,18 +100,20 @@ export async function pedirNovaSenha(
         .insert(tokenSenha)
         .values({ sujeito: "equipe", sujeitoId: pessoa.id, tokenHash: hashDoToken(token), expiraEm, criadoEm: agora });
       await registrarAtividade(tx, {
-        ator: { tipo: "sistema" },
+        ator: quem ? { tipo: "pessoa", id: quem.id } : { tipo: "sistema" },
         acao: "acesso.pedir_nova_senha",
         area: "acesso",
         alvo: { tipo: "pessoa_equipe", id: pessoa.id, rotulo: pessoa.nome },
-        detalhe: { expiraEm: expiraEm.toISOString() },
+        detalhe: { expiraEm: expiraEm.toISOString(), ...(quem && { origem: "equipe" }) },
       });
       await enviar(
         await mensagemRedefinirSenha(pessoa.email, { email: pessoa.email, link: linkDeNovaSenha(urlSite, token), horas, urlSite }),
       );
     });
+    return "enviado";
   } catch (erro) {
     console.error("Não consegui enviar o link de nova senha:", erro);
+    return "falhou";
   }
 }
 

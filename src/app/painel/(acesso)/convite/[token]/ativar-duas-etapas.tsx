@@ -10,28 +10,37 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-import {
-  acaoConcluirConvite,
-  acaoConfirmarDuasEtapas,
-  type EstadoConcluir,
-  type EstadoDuasEtapas,
-} from "./acoes";
+import type { EstadoConcluir, EstadoDuasEtapas } from "./acoes";
+
+type Acao<E> = (anterior: E, formulario: FormData) => Promise<E>;
+
+type Props = {
+  chave: string;
+  qrSvg: string;
+  /** "Convite · etapa 2 de 2" ou, depois de o ADM redefinir, "Verificação em duas etapas" (E41). */
+  eyebrow: string;
+  confirmar: Acao<EstadoDuasEtapas>;
+  concluir: Acao<EstadoConcluir>;
+  /** O token do convite, que as ações conferem de novo. A reativação (E41) usa só a sessão. */
+  token?: string;
+};
 
 /**
  * Passo 2 do convite (Figma 262:40216): QR code, chave para digitar e o primeiro código.
  * Ao acertar, mostra os códigos de recuperação (Figma 262:40453). Eles vêm só na resposta da
  * ação e ficam só nesta tela: recarregar a página não os mostra de novo (CA-US40.3).
+ * Serve também para ativar de novo depois de o ADM redefinir as duas etapas (E41).
  */
-export function AtivarDuasEtapas({ token, chave, qrSvg }: { token: string; chave: string; qrSvg: string }) {
-  const [estado, enviar, enviando] = useActionState<EstadoDuasEtapas, FormData>(acaoConfirmarDuasEtapas, {});
+export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, concluir }: Props) {
+  const [estado, enviar, enviando] = useActionState<EstadoDuasEtapas, FormData>(confirmar, {});
 
-  if (estado.codigos) return <GuardarCodigos token={token} codigos={estado.codigos} />;
+  if (estado.codigos) return <GuardarCodigos token={token} codigos={estado.codigos} concluir={concluir} />;
 
   const chaveEmGrupos = chave.match(/.{1,4}/g)?.join(" ") ?? chave;
 
   return (
     <>
-      <Eyebrow>Convite · etapa 2 de 2</Eyebrow>
+      <Eyebrow>{eyebrow}</Eyebrow>
       <h1 className="texto-titulo-secao-mobile text-texto-primario lg:texto-titulo-secao">Ative as duas etapas</h1>
       <p className="texto-corpo text-texto-secundario">
         No celular, abra um aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou similar), toque em
@@ -63,7 +72,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg }: { token: string; chave
       </div>
 
       <form action={enviar} className="flex flex-col gap-[18px]">
-        <input type="hidden" name="token" value={token} />
+        {token ? <input type="hidden" name="token" value={token} /> : null}
         {estado.erro ? (
           <Alerta tipo="erro" titulo="Não foi possível ativar">
             {estado.erro}
@@ -82,8 +91,8 @@ export function AtivarDuasEtapas({ token, chave, qrSvg }: { token: string; chave
   );
 }
 
-function GuardarCodigos({ token, codigos }: { token: string; codigos: string[] }) {
-  const [estado, enviar, enviando] = useActionState<EstadoConcluir, FormData>(acaoConcluirConvite, {});
+function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos: string[]; concluir: Acao<EstadoConcluir> }) {
+  const [estado, enviar, enviando] = useActionState<EstadoConcluir, FormData>(concluir, {});
   const [guardei, setGuardei] = useState(false);
   const texto = codigos.join("\n");
 
@@ -147,7 +156,7 @@ function GuardarCodigos({ token, codigos }: { token: string; codigos: string[] }
       </Alerta>
 
       <form action={enviar} className="flex flex-col gap-[18px]">
-        <input type="hidden" name="token" value={token} />
+        {token ? <input type="hidden" name="token" value={token} /> : null}
         {estado.erro ? (
           <Alerta tipo="erro" titulo="Ainda não dá para entrar">
             {estado.erro}

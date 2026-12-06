@@ -187,7 +187,7 @@ Convites, perfis, matriz de permissões e responsáveis por serviço.
 |---|---|---|---|---|
 | RF51 | Listar a equipe com perfil, duas etapas, último acesso e serviços; convidar pessoa e editar acesso (perfil e serviços). | ADM | 1 | RN06, RN19 |
 | RF52 | Exibir a matriz de permissões por perfil e o quadro “Quem cuida de cada serviço”. | ADM | 1 | RN07, RN08 |
-| RF76 | Menu de ações da pessoa em Equipe e perfis: editar acesso, enviar link para nova senha, redefinir duas etapas (modal com motivo) e desativar acesso. | ADM | 1 | RN49, RN50 |
+| RF76 | Menu de ações da pessoa em Equipe e perfis: editar acesso, enviar link para nova senha, redefinir duas etapas (modal com motivo), desativar e reativar acesso; no convite pendente, reenviar e cancelar (E41, P11). | ADM | 1 | RN49, RN50 |
 
 ### 2.15 M15 · Painel: configurações
 

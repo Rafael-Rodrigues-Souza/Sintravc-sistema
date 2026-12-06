@@ -11,6 +11,7 @@ import { confirmarCodigo, entrar, type Resultado } from "@/lib/acesso/entrar";
 import { pedirNovaSenha } from "@/lib/acesso/nova-senha";
 import { DIGITOS_TOTP } from "@/lib/acesso/opcoes-totp";
 import { voltarSeguro } from "@/lib/acesso/sessao";
+import { CAMINHO_ATIVAR_DUAS_ETAPAS } from "@/lib/acesso/sessao-da-equipe";
 import { FUSO } from "@/lib/datas";
 import { lerEnvAcesso } from "@/lib/env";
 
@@ -43,6 +44,9 @@ export async function acaoEntrar(_anterior: EstadoDoFormulario, formulario: Form
   switch (resultado.tipo) {
     case "precisa_codigo":
       redirect(comVoltar("/painel/entrar/codigo", voltar));
+    case "ativar_duas_etapas":
+      // O ADM redefiniu as duas etapas (E41): a pessoa as ativa de novo antes do painel.
+      redirect(CAMINHO_ATIVAR_DUAS_ETAPAS);
     case "bloqueada":
       return { bloqueadaAte: horaDaBahia(resultado.ate), email };
     default:

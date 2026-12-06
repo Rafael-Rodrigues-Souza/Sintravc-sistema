@@ -163,6 +163,7 @@ export const matriz = {
     nova_senha: SO_ADM,
     redefinir_duas_etapas: SO_ADM,
     desativar: SO_ADM,
+    reativar: SO_ADM,
   },
 
   // O ADM Comunicação só vê (E65).

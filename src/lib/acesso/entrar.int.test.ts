@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
@@ -5,9 +7,12 @@ import { banco } from "@/lib/db";
 import type { Enviar, Mensagem } from "@/lib/email";
 import { atividade, pessoaEquipe, sessao } from "@/lib/db/schema";
 
+import { redefinirDuasEtapas } from "@/lib/equipe/gestao";
+
 import * as codigosRecuperacao from "./codigos-recuperacao";
 import { confirmarCodigo, entrar } from "./entrar";
 import { codigoTotp, cookiesDe, criarPessoaDeTeste, type PessoaDeTeste } from "./pessoas-de-teste";
+import { conferirSessaoDaEquipe } from "./sessao-da-equipe";
 
 // Deixa um teste simular a falha da contagem de códigos; nos outros, a função é a original.
 vi.mock("./codigos-recuperacao", async (original) => {
@@ -185,12 +190,24 @@ describe("quem não entra", () => {
     expect(await entrar({ email: p.email, senha: p.senha })).toEqual({ tipo: "invalido" });
   });
 
-  it("pessoa sem as duas etapas ativas não entra (RNF02)", async () => {
+  it("pessoa ativa sem as duas etapas e com a senha certa vai ativá-las de novo (E41), sem abrir o painel", async () => {
+    const p = await novaPessoa();
+    await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem: { id: randomUUID(), nome: "ADM", perfil: "ADM" }, urlSite: "http://x", enviar: async () => ({ idMensagem: "" }) });
+
+    const resultado = await entrar({ email: p.email, senha: p.senha });
+    expect(resultado.tipo).toBe("ativar_duas_etapas");
+    const cookie = cookiesDe((resultado as { cabecalhos: Headers }).cabecalhos);
+    expect(await conferirSessaoDaEquipe(new Headers({ cookie }))).toMatchObject({ motivo: "sem_duas_etapas" });
+  });
+
+  it("pessoa sem as duas etapas e com a senha errada não passa e conta a tentativa (RN05)", async () => {
     const p = await novaPessoa();
     await banco().update(pessoaEquipe).set({ duasEtapasAtivas: false }).where(eq(pessoaEquipe.id, p.id));
 
-    expect(await entrar({ email: p.email, senha: p.senha })).toEqual({ tipo: "invalido" });
+    expect(await entrar({ email: p.email, senha: "senha-errada-1" })).toEqual({ tipo: "invalido" });
     expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, p.id))).toHaveLength(0);
+    const [linha] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, p.id));
+    expect(linha?.tentativasErradas).toBe(1);
   });
 });
 

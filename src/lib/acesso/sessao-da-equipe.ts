@@ -26,7 +26,14 @@ export type PessoaLogada = {
   quem: QuemDaEquipe;
 };
 
-export type SessaoRecusada = { motivo: "sem_sessao" | "expirou" | "inativa"; tinhaCookie: boolean };
+export type SessaoRecusada = {
+  /** sem_duas_etapas: o ADM redefiniu as duas etapas e a pessoa ainda não as ativou de novo (E41). */
+  motivo: "sem_sessao" | "expirou" | "inativa" | "sem_duas_etapas";
+  tinhaCookie: boolean;
+};
+
+/** Onde a pessoa ativa as duas etapas de novo, depois de o ADM redefini-las (E41). */
+export const CAMINHO_ATIVAR_DUAS_ETAPAS = "/painel/entrar/duas-etapas";
 
 /**
  * Confere a sessão da equipe a partir dos cabeçalhos da requisição, sem redirecionar. É o miolo do
@@ -74,6 +81,9 @@ export async function conferirSessaoDaEquipe(
     await banco().delete(sessao).where(eq(sessao.id, resultado.session.id));
     return { motivo: "expirou", tinhaCookie: true };
   }
+  // Sessão aberta só pela senha, para ativar as duas etapas de novo (E41): vence como as outras
+  // (acima), não abre o painel e não é apagada, para a pessoa terminar a ativação.
+  if (!pessoa.duasEtapasAtivas) return { motivo: "sem_duas_etapas", tinhaCookie: true };
 
   if (agora.getTime() - linha.ultimoUso.getTime() >= INTERVALO_ULTIMO_USO_MS) {
     await banco().update(sessao).set({ ultimoUso: agora }).where(eq(sessao.id, resultado.session.id));
@@ -107,6 +117,7 @@ export const sessaoDaEquipe = cache(async (): Promise<PessoaLogada> => {
   const caminho = cabecalhos.get(CABECALHO_CAMINHO) ?? "/painel";
   const resultado = await conferirSessaoDaEquipe(cabecalhos);
   if (sessaoRecusada(resultado)) {
+    if (resultado.motivo === "sem_duas_etapas") redirect(CAMINHO_ATIVAR_DUAS_ETAPAS);
     redirect(urlDoLogin({ voltar: caminho, expirou: mostrarComoExpirada(resultado) }));
   }
   return resultado;
