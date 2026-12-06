@@ -42,7 +42,6 @@ export default async function PaginaAgenda({
 
   return (
     <AreaAgenda
-      key={`${dia}-${semana}`}
       hoje={hoje}
       dia={dia}
       semana={semana}

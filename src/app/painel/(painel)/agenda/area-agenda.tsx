@@ -7,6 +7,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
+import { EscolhaDoDia } from "@/components/painel/escolha-do-dia";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
 import { FILTRO_TODOS, filtroDoValor, valorDoFiltro, type FiltroAgenda } from "@/lib/agenda/filtro";
@@ -30,6 +31,10 @@ export type PedidoDeNovo = {
   dia: string | null;
   pessoa: { pessoa: PessoaDaBusca; escolhida: string } | null;
 };
+
+/** As setas de dia ou semana: pequenas ao lado do campo, sem borda, mas com 44 px de toque. */
+const CLASSE_DA_SETA =
+  "alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full text-texto-secundario outline-none hover:bg-fundo-superficie-alt hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring";
 
 const CLASSE_DO_SELETOR =
   "alvo-toque h-11 w-full min-w-0 rounded-full border border-borda-padrao bg-fundo-superficie px-4 texto-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:w-64";
@@ -85,6 +90,16 @@ export function AreaAgenda({
   const servicosVisiveis = servicos.filter((s) => visiveis.includes(s.id));
   const [abertoId, setAbertoId] = React.useState(agendamentoInicial);
   const [listaPendentes, setListaPendentes] = React.useState(verPendentes);
+  // Outro dia ou outra semana: o que estava aberto fecha, mas o topo não remonta, para o campo de data não
+  // perder o foco enquanto a pessoa digita (E70). O resto da tela remonta pelo `key` do período, lá embaixo.
+  const periodo = `${dia}-${semana}`;
+  const [periodoAnterior, setPeriodoAnterior] = React.useState(periodo);
+  if (periodo !== periodoAnterior) {
+    setPeriodoAnterior(periodo);
+    setFiltroAtual(filtro);
+    setAbertoId(agendamentoInicial);
+    setListaPendentes(verPendentes);
+  }
   const origemDoDetalhe = React.useRef<HTMLElement | null>(null);
 
   // O detalhe muda só o endereço (sem recarregar a página): dá para copiar o link ou voltar a ele.
@@ -131,42 +146,73 @@ export function AreaAgenda({
   };
 
   const passo = semana ? 7 : 1;
+
+  // Uma escolha no campo é uma entrada só no histórico (E70): ao digitar, o Chrome forma datas completas no
+  // caminho (o dia novo com o mês antigo…). A primeira vai com `push`; as outras, com o foco ainda no campo e o
+  // endereço já trocado, com `replace`. Comparar o endereço, e não contar as escolhas, evita substituir o dia
+  // de antes quando o primeiro `push` ainda não chegou.
+  const enderecoAoFocar = React.useRef<string | null>(null);
+  const escolherDia = (escolhido: string) => {
+    const destino = endereco({ dia: escolhido });
+    if (enderecoAoFocar.current !== null && window.location.href !== enderecoAoFocar.current) router.replace(destino, { scroll: false });
+    else router.push(destino, { scroll: false });
+  };
   const itens = dias.flatMap((d) => d.itens);
   const agendados = itens.filter((i) => i.tipo === "agendamento").length;
   const livres = itens.filter((i) => i.tipo === "livre").reduce((soma, i) => soma + (i.tipo === "livre" ? i.vagas : 0), 0);
   const faltas = itens.filter((i) => i.tipo === "agendamento" && i.estado === "faltou").length;
 
   const titulo = semana ? `Semana de ${diaCurto(dias[0]!.dia)} a ${diaCurto(dias.at(-1)!.dia)}` : diaPorExtenso(dia);
-  const tituloCurto = semana ? `${diaCurto(dias[0]!.dia).slice(5)} a ${diaCurto(dias.at(-1)!.dia).slice(5)}` : diaCurto(dia);
+  // No celular, o campo já mostra a data: o título diz o dia da semana ou o intervalo da semana.
+  const tituloCurto = semana ? `Semana de ${diaCurto(dias[0]!.dia).slice(5)} a ${diaCurto(dias.at(-1)!.dia).slice(5)}` : diaPorExtenso(dia);
   const meusNomes = servicos.filter((s) => s.meu).map((s) => s.nome);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href={endereco({ dia: somarDias(dia, -passo) })}
-            aria-label={semana ? "Semana anterior" : "Dia anterior"}
-            className="alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-          </Link>
-          <h2 className="min-w-0 flex-1 text-center texto-titulo-card text-texto-primario lg:flex-none lg:text-left" aria-live="polite">
-            <span className="hidden sm:inline">{titulo}</span>
-            <span className="sm:hidden">{tituloCurto}</span>
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center gap-1">
+            <Link
+              href={endereco({ dia: somarDias(dia, -passo) })}
+              aria-label={semana ? "Semana anterior" : "Dia anterior"}
+              className={CLASSE_DA_SETA}
+            >
+              <ChevronLeft aria-hidden className="size-5" />
+            </Link>
+            <div className="min-w-0 flex-1 sm:flex-none">
+              <EscolhaDoDia
+                id="agenda-dia-mostrado"
+                rotulo={semana ? "Dia da semana mostrada" : "Dia da agenda"}
+                valor={dia}
+                aoFocar={() => {
+                  enderecoAoFocar.current = window.location.href;
+                }}
+                aoEscolher={escolherDia}
+              />
+            </div>
+            <Link
+              href={endereco({ dia: somarDias(dia, passo) })}
+              aria-label={semana ? "Próxima semana" : "Próximo dia"}
+              className={CLASSE_DA_SETA}
+            >
+              <ChevronRight aria-hidden className="size-5" />
+            </Link>
+            {dia !== hoje ? (
+              <Button asChild variant="secundario" size="pequeno" className="ml-1 shrink-0">
+                <Link href={endereco({ dia: hoje })}>Hoje</Link>
+              </Button>
+            ) : null}
+          </div>
+          <h2 className="min-w-0 texto-titulo-card text-texto-primario" aria-live="polite">
+            {titulo === tituloCurto ? (
+              titulo
+            ) : (
+              <>
+                <span className="hidden sm:inline">{titulo}</span>
+                <span className="sm:hidden">{tituloCurto}</span>
+              </>
+            )}
           </h2>
-          <Link
-            href={endereco({ dia: somarDias(dia, passo) })}
-            aria-label={semana ? "Próxima semana" : "Próximo dia"}
-            className="alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
-          >
-            <ChevronRight aria-hidden className="size-5" />
-          </Link>
-          {dia !== hoje ? (
-            <Button asChild variant="secundario" size="pequeno" className="shrink-0">
-              <Link href={endereco({ dia: hoje })}>Hoje</Link>
-            </Button>
-          ) : null}
         </div>
         {marcaveis.length > 0 ? (
           <Button asChild className="shrink-0 rounded-full">
@@ -230,102 +276,104 @@ export function AreaAgenda({
         </ul>
       </div>
 
-      <FaixaDePendentes
-        total={pendentes}
-        aoVer={() => {
-          setListaPendentes(true);
-          trocarNoEndereco("pendentes", "1");
-        }}
-      />
+      <React.Fragment key={periodo}>
+        <FaixaDePendentes
+          total={pendentes}
+          aoVer={() => {
+            setListaPendentes(true);
+            trocarNoEndereco("pendentes", "1");
+          }}
+        />
 
-      {servicos.length === 0 ? (
-        podeCriarServico ? (
-          <Vazio frase="Nenhum serviço cadastrado ainda. Cadastre os serviços para começar a marcar atendimentos.">
-            <Button asChild variant="secundario" size="pequeno">
-              <Link href="/painel/servicos">Ir para Serviços</Link>
+        {servicos.length === 0 ? (
+          podeCriarServico ? (
+            <Vazio frase="Nenhum serviço cadastrado ainda. Cadastre os serviços para começar a marcar atendimentos.">
+              <Button asChild variant="secundario" size="pequeno">
+                <Link href="/painel/servicos">Ir para Serviços</Link>
+              </Button>
+            </Vazio>
+          ) : (
+            <Vazio frase="Nenhum serviço cadastrado ainda. Quem cadastra é o Administrador geral, em Serviços." />
+          )
+        ) : servicosVisiveis.length === 0 ? (
+          <Vazio frase="Você ainda não é responsável por nenhum serviço. Veja a agenda de todos, só para consulta.">
+            <Button variant="secundario" size="pequeno" onClick={() => void mudarFiltro(FILTRO_TODOS)}>
+              Ver todos os serviços
             </Button>
           </Vazio>
         ) : (
-          <Vazio frase="Nenhum serviço cadastrado ainda. Quem cadastra é o Administrador geral, em Serviços." />
-        )
-      ) : servicosVisiveis.length === 0 ? (
-        <Vazio frase="Você ainda não é responsável por nenhum serviço. Veja a agenda de todos, só para consulta.">
-          <Button variant="secundario" size="pequeno" onClick={() => void mudarFiltro(FILTRO_TODOS)}>
-            Ver todos os serviços
-          </Button>
-        </Vazio>
-      ) : (
-        <>
-          {filtroAtual.tipo === "meus" ? <p className="texto-pequeno text-texto-secundario">Mostrando os seus serviços: {meusNomes.join(", ")}.</p> : null}
-          {semana ? (
-            <div className="flex flex-col gap-6">
-              {dias.map((d) => (
-                <section key={d.dia} aria-labelledby={`dia-${d.dia}`} className="flex flex-col gap-3">
-                  <h3 id={`dia-${d.dia}`} className={cn("texto-titulo-card-pequeno", d.dia === hoje ? "text-destaque-azul" : "text-texto-primario")}>
-                    {diaPorExtenso(d.dia)}
-                    {d.dia === hoje ? " · hoje" : ""}
-                  </h3>
-                  <ListaDoDia itens={d.itens} porId={porId} endereco={endereco} dia={d.dia} vazio="Sem atendimento neste dia." aoAbrir={abrirDetalhe} />
-                </section>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="lg:hidden">
-                <ListaDoDia itens={dias[0]!.itens} porId={porId} endereco={endereco} dia={dia} vazio="Sem atendimento neste dia nos serviços escolhidos." aoAbrir={abrirDetalhe} />
-              </div>
-              <div className="hidden gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
-                {servicosVisiveis.map((s) => (
-                  <ColunaDoServico key={s.id} servico={s} itens={dias[0]!.itens.filter((i) => i.servicoId === s.id)} endereco={endereco} dia={dia} aoAbrir={abrirDetalhe} />
+          <>
+            {filtroAtual.tipo === "meus" ? <p className="texto-pequeno text-texto-secundario">Mostrando os seus serviços: {meusNomes.join(", ")}.</p> : null}
+            {semana ? (
+              <div className="flex flex-col gap-6">
+                {dias.map((d) => (
+                  <section key={d.dia} aria-labelledby={`dia-${d.dia}`} className="flex flex-col gap-3">
+                    <h3 id={`dia-${d.dia}`} className={cn("texto-titulo-card-pequeno", d.dia === hoje ? "text-destaque-azul" : "text-texto-primario")}>
+                      {diaPorExtenso(d.dia)}
+                      {d.dia === hoje ? " · hoje" : ""}
+                    </h3>
+                    <ListaDoDia itens={d.itens} porId={porId} endereco={endereco} dia={d.dia} vazio="Sem atendimento neste dia." aoAbrir={abrirDetalhe} />
+                  </section>
                 ))}
               </div>
-            </>
-          )}
-        </>
-      )}
+            ) : (
+              <>
+                <div className="lg:hidden">
+                  <ListaDoDia itens={dias[0]!.itens} porId={porId} endereco={endereco} dia={dia} vazio="Sem atendimento neste dia nos serviços escolhidos." aoAbrir={abrirDetalhe} />
+                </div>
+                <div className="hidden gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+                  {servicosVisiveis.map((s) => (
+                    <ColunaDoServico key={s.id} servico={s} itens={dias[0]!.itens.filter((i) => i.servicoId === s.id)} endereco={endereco} dia={dia} aoAbrir={abrirDetalhe} />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
 
-      {novo ? (
-        <NovoAgendamento
-          pedido={novo}
-          servicos={marcaveis}
-          hoje={hoje}
-          ultimoDia={ultimoDia}
-          podeCadastrarPessoa={podeCadastrarPessoa}
-          podeExcecaoSuspensao={podeExcecaoSuspensao}
-          aoFechar={() => router.replace(endereco({ novo: null }), { scroll: false })}
-          aoMarcar={(quando) => {
-            router.replace(endereco({ novo: null, dia: quando }), { scroll: false });
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {abertoId ? (
-        <DetalheAgendamento
-          key={abertoId}
-          id={abertoId}
-          hoje={hoje}
-          ultimoDia={ultimoDia}
-          origem={origemDoDetalhe}
-          aoFechar={() => {
-            setAbertoId(null);
-            trocarNoEndereco("agendamento", null);
-          }}
-          aoMudou={() => router.refresh()}
-          aoAbrir={(id) => abrirDetalhe(id)}
-        />
-      ) : null}
-      {listaPendentes ? (
-        <PainelDePendentes
-          aoFechar={() => {
-            setListaPendentes(false);
-            trocarNoEndereco("pendentes", null);
-          }}
-          aoAbrir={(id) => abrirDetalhe(id)}
-        />
-      ) : null}
-      {dia > ultimoDia ? (
-        <p className="texto-pequeno text-texto-secundario">Este dia ainda não aceita agendamento: dá para marcar até {diaCurto(ultimoDia)}.</p>
-      ) : null}
+        {novo ? (
+          <NovoAgendamento
+            pedido={novo}
+            servicos={marcaveis}
+            hoje={hoje}
+            ultimoDia={ultimoDia}
+            podeCadastrarPessoa={podeCadastrarPessoa}
+            podeExcecaoSuspensao={podeExcecaoSuspensao}
+            aoFechar={() => router.replace(endereco({ novo: null }), { scroll: false })}
+            aoMarcar={(quando) => {
+              router.replace(endereco({ novo: null, dia: quando }), { scroll: false });
+              router.refresh();
+            }}
+          />
+        ) : null}
+        {abertoId ? (
+          <DetalheAgendamento
+            key={abertoId}
+            id={abertoId}
+            hoje={hoje}
+            ultimoDia={ultimoDia}
+            origem={origemDoDetalhe}
+            aoFechar={() => {
+              setAbertoId(null);
+              trocarNoEndereco("agendamento", null);
+            }}
+            aoMudou={() => router.refresh()}
+            aoAbrir={(id) => abrirDetalhe(id)}
+          />
+        ) : null}
+        {listaPendentes ? (
+          <PainelDePendentes
+            aoFechar={() => {
+              setListaPendentes(false);
+              trocarNoEndereco("pendentes", null);
+            }}
+            aoAbrir={(id) => abrirDetalhe(id)}
+          />
+        ) : null}
+        {dia > ultimoDia ? (
+          <p className="texto-pequeno text-texto-secundario">Este dia ainda não aceita agendamento: dá para marcar até {diaCurto(ultimoDia)}.</p>
+        ) : null}
+      </React.Fragment>
     </div>
   );
 }
