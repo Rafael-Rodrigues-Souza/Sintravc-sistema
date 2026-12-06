@@ -52,7 +52,7 @@ afterAll(async () => {
 async function novaCategoria(escopos: ("beneficios" | "noticias")[] = ["beneficios"]) {
   const [c] = await banco()
     .insert(categoria)
-    .values({ nome: `Saúde ${randomUUID().slice(0, 8)}`, cor: "verde", ordem: 70, escopos })
+    .values({ nome: `Saúde ${randomUUID().slice(0, 8)}`, cor: "azul", ordem: 70, escopos })
     .returning({ id: categoria.id });
   criados.categorias.push(c!.id);
   return c!.id;

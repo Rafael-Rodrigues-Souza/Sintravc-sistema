@@ -195,9 +195,9 @@ Dados do site, categorias e regras de segurança.
 
 | **ID** | **Requisito** | **Perfil** | **Fase** | **Regras** |
 |---|---|---|---|---|
-| RF53 | Editar dados do site: endereço, CEP, telefone, WhatsApp da recepção, e-mail, horários, redes sociais, missão e história. | ADM | 1 | RN43 |
-| RF54 | Criar e editar categorias, indicando onde aparecem: Notícias, Documentos e/ou Rádio Chofer (temas dos episódios) (E15). | ADM | 1 | — |
-| RF55 | Aba “Regras de segurança” só de leitura, com o título “Regras fixas do sistema”: duas etapas obrigatórias, justificativa ao ocultar, confirmação de documento oficial e bloqueio após 5 tentativas. Nada é configurável (C9). | ADM | 1 | RN04, RN05, RN11, RN12 |
+| RF53 | Editar dados do site: endereço, CEP, telefone, WhatsApp da recepção, e-mail, horários, redes sociais, missão e história. | ADM, ADM Comunicação (RN08, E72) | 1 | RN43 |
+| RF54 | Criar e editar categorias, indicando onde aparecem (um ou mais lugares): Notícias, Documentos, Rádio Chofer (temas dos episódios) e Benefícios (parceiros) (E15, P1, E72). | ADM, ADM Comunicação (RN08, E72) | 1 | — |
+| RF55 | Aba “Regras de segurança” só de leitura, com o título “Regras fixas do sistema”: duas etapas obrigatórias, justificativa ao ocultar, confirmação de documento oficial e bloqueio após 5 tentativas. Nada é configurável (C9). | ADM, ADM Comunicação (RN08, E72) | 1 | RN04, RN05, RN11, RN12 |
 
 ### 2.16 M16 · Painel: agendamentos
 

@@ -3,6 +3,7 @@ import "./carregar-env";
 import { and, eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { bahiaEmCampos, somarDias } from "@/lib/datas";
 import { banco, fecharBanco } from "@/lib/db";
 import { categoria, midia, midiaUso, parceiro, pessoaEquipe } from "@/lib/db/schema";
@@ -26,7 +27,7 @@ import { filaEmMemoria } from "@/lib/tarefas/fila";
 type Cenario = "no_site" | "agendado" | "vencendo" | "arquivado" | "vencido";
 
 const CATEGORIAS = [
-  { nome: "Saúde", cor: "verde" },
+  { nome: "Saúde", cor: "vermelho" },
   { nome: "Educação", cor: "azul" },
   { nome: "Serviços", cor: "aviso" },
 ] as const;
@@ -143,7 +144,7 @@ async function logoDeTeste(quem: QuemDaEquipe, nome: string, cor: string) {
 }
 
 /** Cria a categoria com o escopo Benefícios, ou acrescenta o escopo à que já existe. */
-async function categoriaDeBeneficios(nome: string, cor: string) {
+async function categoriaDeBeneficios(nome: string, cor: CorDaCategoria) {
   const [existente] = await banco().select({ id: categoria.id }).from(categoria).where(eq(categoria.nome, nome)).limit(1);
   if (existente) {
     await banco()

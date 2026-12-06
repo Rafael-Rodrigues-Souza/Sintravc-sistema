@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 
+import { tirarCategoriaQueSumiu } from "@/lib/categorias";
 import { banco } from "@/lib/db";
 import { conteudo, conteudoVersao, pessoaEquipe } from "@/lib/db/schema";
 import { ErroConteudo } from "@/lib/conteudos/erros";
@@ -59,7 +60,10 @@ export async function versoesDoDocumento(id: string, deps: { quem: QuemDaEquipe 
   });
 }
 
-export type ResultadoComDocumento<T extends string> = { tipo: T; documento: DocumentoAberto } | { tipo: "conflito"; servidor: DocumentoAberto };
+/** `Extra`: o que um resultado acrescenta, como o `semCategoria` do restaurar (E72). */
+export type ResultadoComDocumento<T extends string, Extra = object> =
+  | ({ tipo: T; documento: DocumentoAberto } & Extra)
+  | { tipo: "conflito"; servidor: DocumentoAberto };
 
 /**
  * "Restaurar como rascunho" no Histórico (E31, E42): a versão escolhida vira a cópia de trabalho.
@@ -68,7 +72,7 @@ export type ResultadoComDocumento<T extends string> = { tipo: T; documento: Docu
 export async function restaurarVersaoDocumento(
   entrada: { id: string; versao: number; revisaoBase: number },
   deps: Deps,
-): Promise<ResultadoComDocumento<"restaurada">> {
+): Promise<ResultadoComDocumento<"restaurada", { semCategoria: boolean }>> {
   exigir(deps.quem, "restaurar_versao", { tipo: "documento" });
   return banco().transaction(async (tx) => {
     const atual = await travarConteudo(tx, entrada.id, TIPOS_DE_DOCUMENTO);
@@ -77,15 +81,19 @@ export async function restaurarVersaoDocumento(
     if (atual.estado === "arquivado") throw conteudoArquivado(tipo);
     const retrato = await retratoDoDocumento(tx, entrada.id, entrada.versao);
     if (!retrato) throw new ErroConteudo("nao_encontrada", "Esta versão não existe. Feche o Histórico e abra de novo.");
-    const dados = await validarDocumento(tx, tipo, retrato.dados, entrada.id).catch((erro) => {
+    const { dados: daVersao, categoriaRemovida } = await tirarCategoriaQueSumiu(tx, retrato.dados, "documentos");
+    const dados = await validarDocumento(tx, tipo, daVersao, entrada.id).catch((erro) => {
       if (erro instanceof ErroConteudo && erro.campo === "pdfMidiaId") {
         throw new ErroConteudo("invalido", "Esta versão usa um PDF que já foi excluído da Mídia. Não dá para restaurá-la.");
       }
       throw erro;
     });
     await gravarDocumentoPorCima(tx, entrada.id, tipo, dados, deps.quem);
-    await registrarAtividadeConteudo(tx, { id: atual.id, tipo, titulo: dados.titulo }, "restaurar_versao", deps, { versao: entrada.versao });
-    return { tipo: "restaurada", documento: (await lerDocumento(tx, entrada.id))! };
+    await registrarAtividadeConteudo(tx, { id: atual.id, tipo, titulo: dados.titulo }, "restaurar_versao", deps, {
+      versao: entrada.versao,
+      ...(categoriaRemovida && { categoria_removida: categoriaRemovida }),
+    });
+    return { tipo: "restaurada", documento: (await lerDocumento(tx, entrada.id))!, semCategoria: categoriaRemovida !== null };
   });
 }
 

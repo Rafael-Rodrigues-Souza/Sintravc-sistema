@@ -1,12 +1,13 @@
 import { LINKS } from "@/components/site/navegacao";
 import type { ImagemDoSite } from "@/lib/armazenamento";
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { HOME_PAGINA, RADIO_PAGINA } from "@/conteudo/site";
 import type { ProgramaAoVivo } from "@/lib/config-site/esquema";
 import { textoDoHorario, programaNoAr } from "@/lib/episodios/programa";
 import { CAPA_DO_PROGRAMA, chaveDoItem, DESTINOS, textoDoBotao } from "@/lib/pagina-inicial/regras";
 import type { SlideDaHome } from "@/lib/pagina-inicial/site";
 
-export type SeloDoSlide = { texto: string; tom: "amarelo" | "escuro" | "ao-vivo" | "categoria"; cor?: string };
+export type SeloDoSlide = { texto: string; tom: "amarelo" | "escuro" | "ao-vivo" | "categoria"; cor?: CorDaCategoria };
 
 /** Um slide do carrossel, pronto para a tela (o mesmo no servidor e no navegador). */
 export type SlideNaTela = {

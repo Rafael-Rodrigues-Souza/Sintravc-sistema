@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 
 import { banco } from "@/lib/db";
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { categoria, conteudo, conteudoVersao, documento, noticia, pessoaEquipe } from "@/lib/db/schema";
 import type { DatasDoDocumento } from "@/lib/documentos/selo";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
@@ -30,7 +31,7 @@ export type ItemConteudo = {
   tipo: TipoConteudo;
   titulo: string;
   estado: EstadoConteudo;
-  categoria: { nome: string; cor: string } | null;
+  categoria: { nome: string; cor: CorDaCategoria } | null;
   autorNome: string;
   publicadoEm: Date | null;
   /** Agendado: quando entra no ar sozinho (E44). */
@@ -177,7 +178,7 @@ export async function listarAutores(deps: { quem: QuemDaEquipe }): Promise<{ id:
 export async function listarCategorias(
   escopos: EscopoCategoria[],
   deps: { quem: QuemDaEquipe },
-): Promise<{ id: string; nome: string; cor: string }[]> {
+): Promise<{ id: string; nome: string; cor: CorDaCategoria }[]> {
   if (!pode(deps.quem, "ver", { tipo: "categoria" })) exigir(deps.quem, "editar", { tipo: "noticia" });
   return banco()
     .select({ id: categoria.id, nome: categoria.nome, cor: categoria.cor })

@@ -8,6 +8,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { AcaoDoMenu } from "@/lib/conteudos/acoes-disponiveis";
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import type { EstadoConteudo, TipoConteudo } from "@/lib/conteudos/listar";
 import type { SeloDeVigencia } from "@/lib/documentos/selo";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export type LinhaDaTabela = {
   titulo: string;
   semTitulo: boolean;
   estado: EstadoConteudo;
-  categoria: { nome: string; cor: string } | null;
+  categoria: { nome: string; cor: CorDaCategoria } | null;
   autorNome: string;
   noSite: string;
   /** A linha de data do cartão no celular (Figma M 120:3650). */

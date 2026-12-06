@@ -174,8 +174,9 @@ export async function acaoAgendarDocumento(entrada: unknown, sessaoEdicao: unkno
   }
 }
 
-export type RespostaComDocumento =
-  | { tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string }
+/** `Extra`: o que uma ação acrescenta à resposta pronta, como o `semCategoria` do restaurar (E72). */
+export type RespostaComDocumento<Extra = object> =
+  | ({ tipo: "pronto"; dados: DadosDocumento; revisao: number; salvoEm: string } & Extra)
   | { tipo: "conflito" }
   | { tipo: "erro"; mensagem: string };
 
@@ -196,7 +197,10 @@ export async function acaoDescartarAlteracoesDocumento(entrada: unknown, sessaoE
 }
 
 /** "Restaurar como rascunho" no Histórico (E31). */
-export async function acaoRestaurarVersaoDocumento(entrada: unknown, sessaoEdicao: unknown): Promise<RespostaComDocumento> {
+export async function acaoRestaurarVersaoDocumento(
+  entrada: unknown,
+  sessaoEdicao: unknown,
+): Promise<RespostaComDocumento<{ semCategoria: boolean }>> {
   const pessoa = await sessaoDaEquipe();
   const validado = z
     .object({ id: z.uuid(), versao: z.number().int().positive(), revisaoBase: z.number().int().nonnegative() })
@@ -207,7 +211,13 @@ export async function acaoRestaurarVersaoDocumento(entrada: unknown, sessaoEdica
   try {
     const r = await restaurarVersaoDocumento(validado.data, { quem: pessoa.quem, sessaoEdicao: sessao.data });
     if (r.tipo === "conflito") return { tipo: "conflito" };
-    return { tipo: "pronto", dados: r.documento.dados, revisao: r.documento.revisao, salvoEm: r.documento.atualizadoEm.toISOString() };
+    return {
+      tipo: "pronto",
+      dados: r.documento.dados,
+      revisao: r.documento.revisao,
+      salvoEm: r.documento.atualizadoEm.toISOString(),
+      semCategoria: r.semCategoria,
+    };
   } catch (erro) {
     return erroParaResposta(erro, "restaurar a versão");
   }

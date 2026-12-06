@@ -1,3 +1,4 @@
+import type { CorDaCategoria } from "@/lib/categorias/regras";
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
@@ -13,13 +14,13 @@ export const tipoLink = pgEnum("tipo_link", ["fonte", "anexo"]);
 export const subtipoDocumento = pgEnum("subtipo_documento", ["convocacao", "eleicao", "prestacao_contas", "outros", "act", "cct"]);
 
 /**
- * Categoria (spec §2.2). Só o ADM gerencia (RN08); a tela fica no #20. As iniciais vêm na
+ * Categoria (spec §2.2). ADM e ADM Comunicação gerenciam (RN08), em Configurações › Categorias (E72). As iniciais vêm na
  * migração (Figma 117:3030). `cor` é o nome de uma cor do selo: azul, marinho, amarelo, vermelho, aviso.
  */
 export const categoria = pgTable("categoria", {
   id: idUuid(),
   nome: text().notNull().unique(),
-  cor: text().notNull(),
+  cor: text().$type<CorDaCategoria>().notNull(),
   ordem: integer().notNull(),
   escopos: escopoCategoria().array().notNull(),
   ...datas,
