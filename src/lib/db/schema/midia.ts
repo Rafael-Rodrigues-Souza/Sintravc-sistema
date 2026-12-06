@@ -22,6 +22,8 @@ export const midia = pgTable(
     altura: integer(),
     bytes: bigint({ mode: "number" }).notNull(),
     paginas: integer(),
+    /** Larguras das cópias WebP para o site (E71), na chave `<chave sem extensão>-<largura>.webp`. Vazia: só o original. */
+    variantes: integer().array().notNull().default([]),
     /** Texto alternativo: obrigatório para publicar (RN15), não para enviar. */
     alt: text(),
     /** "Legenda e crédito", um campo só (Figma 116:2727). */

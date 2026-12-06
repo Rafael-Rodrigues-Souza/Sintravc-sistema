@@ -26,6 +26,21 @@ export function urlPublica(chave: string, env: Pick<EnvArmazenamento, "S3_URL_PU
   return `${base}/${caminho}`;
 }
 
+/** Chave da cópia WebP de uma imagem da Mídia (E71): `midia/2026/12/<id>.png` → `midia/2026/12/<id>-960.webp`. */
+export function chaveDaVariante(chave: string, largura: number) {
+  return `${chave.replace(/\.[^./]+$/, "")}-${largura}.webp`;
+}
+
+/**
+ * Endereços de uma imagem da Mídia no site (E71): a maior cópia WebP no `url` e todas no `srcSet`,
+ * para o navegador baixar a do tamanho mostrado. Sem cópias (imagem antiga), o original.
+ */
+export function imagemDoSite(chave: string, variantes: readonly number[], env: Pick<EnvArmazenamento, "S3_URL_PUBLICA">) {
+  if (variantes.length === 0) return { url: urlPublica(chave, env) };
+  const urls = variantes.map((l) => `${urlPublica(chaveDaVariante(chave, l), env)} ${l}w`);
+  return { url: urlPublica(chaveDaVariante(chave, Math.max(...variantes)), env), srcSet: urls.join(", ") };
+}
+
 let cliente: S3Client | undefined;
 
 function obterCliente(env: EnvArmazenamento) {

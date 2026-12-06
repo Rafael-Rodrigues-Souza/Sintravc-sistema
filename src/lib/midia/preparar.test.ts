@@ -61,12 +61,39 @@ describe("prepararArquivo · imagens (RN15)", () => {
   });
 });
 
+describe("prepararArquivo · cópias WebP para o site (E71)", () => {
+  it.each([
+    [2400, [480, 960, 1600, 2400]],
+    [1200, [480, 960, 1200]],
+    [300, [300]],
+  ])("PNG de %i px ganha WebP nas larguras %j, na proporção", async (largura, esperadas) => {
+    const pronto = await prepararArquivo({ bytes: await imagem("png", largura, largura / 2), nome: "foto.png" }, limites);
+
+    expect(pronto.mime).toBe("image/png");
+    expect(pronto.variantes!.map((v) => v.largura)).toEqual(esperadas);
+    for (const variante of pronto.variantes!) {
+      const meta = await sharp(variante.conteudo).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual(["webp", variante.largura, variante.largura / 2]);
+    }
+  });
+
+  it("a foto girada do celular sai girada também nas cópias, sem GPS", async () => {
+    const pronto = await prepararArquivo({ bytes: await jpgComGps(4000, 3000), nome: "frota.jpg" }, limites);
+
+    expect(pronto.variantes!.map((v) => v.largura)).toEqual([480, 960, 1600, 1800]);
+    const maior = pronto.variantes!.at(-1)!.conteudo;
+    expect(await sharp(maior).metadata()).toMatchObject({ width: 1800, height: 2400 });
+    expect((await sharp(maior).metadata()).exif).toBeUndefined();
+  });
+});
+
 describe("prepararArquivo · PDF e documentos (RF48, E39)", () => {
   it("aceita PDF e conta as páginas", async () => {
     const pronto = await prepararArquivo({ bytes: await pdf(3), nome: "edital-012-2026.pdf" }, limites);
     expect(pronto).toMatchObject({ tipo: "pdf", mime: "application/pdf", extensao: "pdf", paginas: 3 });
     expect(pronto.nomeArquivo).toBe("edital-012-2026.pdf");
     expect(pronto.largura).toBeUndefined();
+    expect(pronto.variantes).toBeUndefined();
   });
 
   it.each([
