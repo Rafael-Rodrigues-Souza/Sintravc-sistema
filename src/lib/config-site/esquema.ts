@@ -4,8 +4,10 @@ import { z } from "zod";
  * Formato do JSON da ConfigSite (spec §2; RN43). Textos entre colchetes, como
  * "[CEP a definir pelo sindicato]", são conteúdo pendente (D5): o site mostra como marcador.
  */
-const texto = z.string().trim().min(1);
-const linkDaRede = z.url({ protocol: /^https$/ }).nullable();
+// As mensagens vão para o formulário de Configurações › Site (E72): em português, dizendo o que fazer.
+const texto = z.string().trim().min(1, "Preencha este campo.");
+const linkDaRede = z.url({ protocol: /^https$/, error: "Use o endereço completo, começando por https://" }).nullable();
+const contador = z.number("Use só números.").int("Use só números.").nonnegative("Use só números.").nullable();
 
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora: no formato 13:00");
 
@@ -47,7 +49,7 @@ export const esquemaConfigSite = z.object({
     telefone: z.string().regex(/^\d{10,11}$/, "Telefone: só dígitos, com DDD"),
     /** Só dígitos, com o 55 do Brasil e o DDD: 557734234959. É o número do wa.me. */
     whatsappRecepcao: z.string().regex(/^55\d{10,11}$/, "WhatsApp: só dígitos, começando por 55 e o DDD"),
-    email: z.email(),
+    email: z.email("Use um e-mail válido, como nome@dominio.com.br."),
     horario: texto,
   }),
   /** Mensagem pronta do “Filiar-se pelo WhatsApp” (RN03). */
@@ -63,9 +65,9 @@ export const esquemaConfigSite = z.object({
    * as redes: o número vem daqui. Vazio, a linha some (nada de número inventado).
    */
   contadores: z.object({
-    instagram: z.number().int().nonnegative().nullable(),
-    youtube: z.number().int().nonnegative().nullable(),
-    canalWhatsapp: z.number().int().nonnegative().nullable(),
+    instagram: contador,
+    youtube: contador,
+    canalWhatsapp: contador,
   }),
   missao: texto,
   /** Programa ao vivo do Rádio Chofer (E61, P10): editável por ADM e COM, na área Rádio Chofer. */
@@ -82,7 +84,7 @@ export const esquemaConfigSite = z.object({
           texto: texto,
         }),
       )
-      .min(1),
+      .min(1, "Deixe pelo menos um marco na história."),
   }),
 });
 
