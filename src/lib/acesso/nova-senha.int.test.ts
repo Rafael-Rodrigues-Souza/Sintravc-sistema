@@ -82,7 +82,7 @@ describe("pedir o link de nova senha (CA-US41.1, CA-US41.2)", () => {
     const enviar: Enviar = async () => {
       throw new Error("SMTP fora do ar");
     };
-    await expect(pedirNovaSenha({ email: p.email }, { urlSite: URL_SITE, enviar })).resolves.toBeUndefined();
+    await expect(pedirNovaSenha({ email: p.email }, { urlSite: URL_SITE, enviar })).resolves.toBe("falhou");
   });
 
   it("pedir de novo antes de 1 minuto não manda outro e-mail, e o link anterior continua valendo", async () => {

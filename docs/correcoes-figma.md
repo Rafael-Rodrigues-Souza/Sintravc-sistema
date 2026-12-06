@@ -68,6 +68,9 @@
 | E58 | Comunicados (165:16358) | Abas sem estado vazio desenhado; a alça da fila só no desenho. | Aba vazia com ícone, frase e “Criar comunicado” (E23). A alça arrasta e também anda pelas setas do teclado; o menu ⋯ tem “Subir/Descer na fila”. | E23, E58 | ☐ |
 | E58 | Comunicados · novo (165:16711, 170:18978) | Só o novo comunicado. | Editar o rascunho e o agendado no mesmo formulário (“Salvar alterações”). No ar, o começo fica travado. Com o começo agora ou antes, o botão vira “Publicar agora” (“Publicar” na folha). | E58 | ☐ |
 | E58 | Comunicados · novo (165:16711, 170:18978) | Um campo só, “Mensagem” (até 140). | Dois campos obrigatórios: “Título” (até 140, o que a faixa mostra) e “Texto do comunicado” (até 1.000, pode pular linha), cada um com contador. A prévia mostra a faixa (só o título) e, embaixo, o comunicado aberto (título e texto). Na tabela e nos cartões da área, a coluna “Mensagem” vira “Título”. | RN14, E58 | ☐ |
+| E41 | Equipe e perfis · Ações da pessoa (264:40915) | Menu igual para todas as pessoas, com Editar acesso, Enviar link para nova senha, Redefinir duas etapas e Desativar acesso. | O menu muda pela situação: a pessoa desativada tem só “Reativar acesso”; a pendente tem Editar acesso, “Reenviar convite” e “Cancelar convite” (P11). A linha de quem está logado não tem menu. | RF76, E41 | ☐ |
+| E41 | Equipe e perfis · Editar acesso (202:31493) | E-mail editável e campo “Serviços sob responsabilidade”. | O e-mail fica só para leitura (é o login). Sem o campo de serviços: os responsáveis ficam na tela Serviços (E66). Quem deixa o Atendimento vê o aviso dos serviços de que sai. | RF51, E41 | ☐ |
+| E41 | Equipe e perfis (168:18397) | Quadro “Quem cuida de cada serviço” e tabela “O que cada perfil pode fazer”. | O quadro fica fora da Equipe (os responsáveis estão na tela Serviços, E66). A tabela por perfil fica para depois; fica o cartão “Comunicação × Administrador geral”. | RF52, E41 | ☐ |
 
 ## Telas a desenhar (novas)
 

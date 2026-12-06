@@ -9,6 +9,11 @@ import {
   ContaBloqueadaPessoa,
   type DadosContaBloqueada,
 } from "@/emails/conta-bloqueada";
+import {
+  ASSUNTO_DUAS_ETAPAS_REDEFINIDAS,
+  DuasEtapasRedefinidas,
+  type DadosDuasEtapasRedefinidas,
+} from "@/emails/duas-etapas-redefinidas";
 import { ASSUNTO_CONVITE, ConviteEquipe, type DadosConviteEquipe } from "@/emails/convite-equipe";
 import {
   assuntoPublicacaoAgendadaFalhou,
@@ -53,6 +58,11 @@ export function mensagemContaBloqueadaPessoa(dados: DadosContaBloqueada): Promis
 /** M04: conta bloqueada, na versão de um administrador geral. */
 export function mensagemContaBloqueadaAdm(para: string, dados: DadosContaBloqueada): Promise<Mensagem> {
   return mensagem(para, assuntoContaBloqueadaAdm(dados.nome), <ContaBloqueadaAdm {...dados} />);
+}
+
+/** M05: duas etapas redefinidas pelo administrador geral. */
+export function mensagemDuasEtapasRedefinidas(para: string, dados: DadosDuasEtapasRedefinidas): Promise<Mensagem> {
+  return mensagem(para, ASSUNTO_DUAS_ETAPAS_REDEFINIDAS, <DuasEtapasRedefinidas {...dados} />);
 }
 
 /** M06: publicação agendada falhou (para quem agendou e os ADMs ativos, E44). */
