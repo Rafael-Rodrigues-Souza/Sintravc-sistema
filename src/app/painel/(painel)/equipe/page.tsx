@@ -2,24 +2,36 @@ import type { Metadata } from "next";
 
 import { exigirArea } from "@/lib/acesso/sessao-da-equipe";
 import { seloDuasEtapas, ultimoAcessoNaLista } from "@/lib/equipe/apresentacao";
+import { servicosPorPessoa } from "@/lib/equipe/gestao";
 import { listarEquipe } from "@/lib/equipe/lista";
 import { lerParametro } from "@/lib/parametros";
 import { NOME_DO_PERFIL, perfisConvidaveis, pode, type Perfil } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
+import { AcoesDaPessoa } from "./acoes-da-pessoa";
+import { ComunicacaoXAdm } from "./comunicacao-x-adm";
 import { ConvidarPessoa } from "./convidar-pessoa";
 
 export const metadata: Metadata = { title: "Equipe e perfis" };
 
 /**
- * Equipe e perfis, primeira versão (RF51; Figma 168:18397): a lista e "Convidar pessoa".
- * O menu de ações da pessoa (RF76) e os responsáveis por serviço (Fase 2) chegam em outros tickets.
+ * Equipe e perfis (RF51, RF52, RF76; Figma 168:18397): a lista, "Convidar pessoa", o menu de ações
+ * de cada pessoa e o cartão Comunicação × Administrador geral. Os responsáveis por serviço ficam
+ * na tela Serviços, e não aqui (E41, E66).
  */
 export default async function PaginaEquipe() {
   const pessoa = await exigirArea("equipe");
-  const equipe = await listarEquipe();
+  const [equipe, servicos, validadeConviteHoras, minimoAdms, linkSenhaHoras] = await Promise.all([
+    listarEquipe(),
+    servicosPorPessoa(),
+    lerParametro("convite.validade_horas"),
+    lerParametro("equipe.minimo_adm_ativos"),
+    lerParametro("equipe.link_senha_horas"),
+  ]);
   const agora = new Date();
   const podeConvidar = pode(pessoa.quem, "convidar", { tipo: "equipe" });
+  const perfis = perfisConvidaveis();
+  const admsAtivos = equipe.filter((p) => p.perfil === "ADM" && p.situacao === "ativa").map((p) => p.nome);
 
   return (
     <div className="flex flex-col gap-7 px-5 py-8 lg:px-10">
@@ -30,7 +42,7 @@ export default async function PaginaEquipe() {
             Quem acessa o painel e o que cada perfil pode fazer. Somente o Administrador geral gerencia a equipe.
           </p>
         </div>
-        {podeConvidar ? <ConvidarPessoa perfis={perfisConvidaveis()} validadeHoras={await lerParametro("convite.validade_horas")} /> : null}
+        {podeConvidar ? <ConvidarPessoa perfis={perfis} validadeHoras={validadeConviteHoras} /> : null}
       </header>
 
       <section aria-label="Pessoas da equipe" className="@container overflow-hidden rounded-[16px] border border-borda-padrao bg-fundo-superficie">
@@ -43,6 +55,7 @@ export default async function PaginaEquipe() {
             <span role="columnheader" className="texto-etiqueta text-texto-terciario">Perfil</span>
             <span role="columnheader" className="texto-etiqueta text-texto-terciario">Duas etapas</span>
             <span role="columnheader" className="hidden texto-etiqueta text-texto-terciario xl:block">Último acesso</span>
+            <span role="columnheader" className="sr-only">Ações</span>
           </div>
           {equipe.map((integrante) => {
             const ehVoce = integrante.id === pessoa.id;
@@ -51,9 +64,9 @@ export default async function PaginaEquipe() {
               <div
                 key={integrante.id}
                 role="row"
-                className={cn("flex flex-col gap-3 border-b border-borda-padrao px-6 py-3.5 last:border-b-0", LINHA)}
+                className={cn("relative flex flex-col gap-3 border-b border-borda-padrao px-6 py-3.5 last:border-b-0", LINHA)}
               >
-                <div role="cell" className="flex min-w-0 items-center gap-3">
+                <div role="cell" className="flex min-w-0 items-center gap-3 pr-11 md:pr-0">
                   {/* Iniciais com contraste de 4,5:1 nos dois temas (RNF09, #48): o marinho fixo só sobre o
                       amarelo do “você”; nos outros, a cor do texto do tema (no claro, quase o marinho do Figma). */}
                   <span
@@ -85,11 +98,33 @@ export default async function PaginaEquipe() {
                 <p role="cell" className="texto-pequeno text-texto-secundario md:hidden xl:block">
                   {ultimoAcessoNaLista(integrante, { agora, ehVoce })}
                 </p>
+                {/* No celular, o ⋯ fica no canto de cima do cartão da pessoa. A sua linha não tem menu (E41). */}
+                <div role="cell" className="absolute top-3.5 right-4 md:static md:flex md:justify-end">
+                  {podeConvidar && !ehVoce ? (
+                    <AcoesDaPessoa
+                      pessoa={{
+                        id: integrante.id,
+                        nome: integrante.nome,
+                        email: integrante.email,
+                        perfil: integrante.perfil,
+                        situacao: integrante.situacao,
+                      }}
+                      servicos={servicos.get(integrante.id) ?? []}
+                      perfis={perfis}
+                      admsAtivos={admsAtivos}
+                      minimoAdms={minimoAdms}
+                      validadeConviteHoras={validadeConviteHoras}
+                      linkSenhaHoras={linkSenhaHoras}
+                    />
+                  ) : null}
+                </div>
               </div>
             );
           })}
         </div>
       </section>
+
+      <ComunicacaoXAdm />
     </div>
   );
 }
@@ -98,11 +133,11 @@ export default async function PaginaEquipe() {
  * Colunas da Equipe a partir do md. Pessoa nunca fica menor que o nome e o e-mail inteiros
  * (min-content); Perfil, Duas etapas e Último acesso vão até a largura do desenho, mas encolhem antes
  * da Pessoa até um mínimo fixo (8, 6 e 7rem, onde os selos cabem, quebrando a linha se preciso). A
- * última coluna leva no mínimo também a margem da direita da linha (1.5rem). Com nome ou e-mail longo
+ * coluna Último acesso leva no mínimo também a margem da direita da linha (1.5rem); depois vem o ⋯ (E41). Com nome ou e-mail longo
  * demais, o corte com reticências é o último recurso (TETO_DA_PESSOA).
  */
 const GRADE =
-  "md:grid md:grid-cols-[minmax(min-content,1fr)_minmax(8rem,12rem)_minmax(7.5rem,8rem)] md:gap-x-4 xl:grid-cols-[minmax(min-content,1fr)_minmax(8rem,12rem)_minmax(6rem,8rem)_minmax(8.5rem,9rem)]";
+  "md:grid md:grid-cols-[minmax(min-content,1fr)_minmax(8rem,12rem)_minmax(7.5rem,8rem)_2.25rem] md:gap-x-4 xl:grid-cols-[minmax(min-content,1fr)_minmax(8rem,12rem)_minmax(6rem,8rem)_minmax(8.5rem,9rem)_2.25rem]";
 
 /** Cada linha (e o cabeçalho) usa as colunas da GRADE. */
 const LINHA = "md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:gap-x-4";
@@ -113,7 +148,7 @@ const LINHA = "md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:
  * colunas da GRADE (a margem da direita já está no mínimo da última). Assim a
  * grade nunca passa da largura da tabela, e o nome só é cortado com as outras colunas no mínimo.
  */
-const TETO_DA_PESSOA = "md:max-w-[calc(100cqw_-_1.5rem_-_3.25rem_-_2rem_-_8rem_-_7.5rem)] xl:max-w-[calc(100cqw_-_1.5rem_-_3.25rem_-_3rem_-_8rem_-_6rem_-_8.5rem)]";
+const TETO_DA_PESSOA = "md:max-w-[calc(100cqw_-_1.5rem_-_3.25rem_-_3rem_-_8rem_-_7.5rem_-_2.25rem)] xl:max-w-[calc(100cqw_-_1.5rem_-_3.25rem_-_4rem_-_8rem_-_6rem_-_8.5rem_-_2.25rem)]";
 
 /** "Mariana Souza" → "MS". Ignora o que não começa com letra, como "(teste)". */
 function iniciais(nome: string) {
