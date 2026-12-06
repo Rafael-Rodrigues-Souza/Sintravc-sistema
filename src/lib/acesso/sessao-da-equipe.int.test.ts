@@ -63,4 +63,16 @@ describe("conferirSessaoDaEquipe (E05)", () => {
     expect(resposta).toMatchObject({ motivo: "sem_duas_etapas" });
     expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, pessoaId))).toHaveLength(1);
   });
+
+  it("a sessão aberta só com a senha (sem as duas etapas) também vence com 2 h sem uso (E05, E41)", async () => {
+    const { cookie, pessoaId } = await sessaoNova();
+    await banco().update(pessoaEquipe).set({ duasEtapasAtivas: false }).where(eq(pessoaEquipe.id, pessoaId));
+    await banco()
+      .update(sessao)
+      .set({ ultimoUso: sql`now() - interval '3 hours'` })
+      .where(eq(sessao.pessoaId, pessoaId));
+
+    expect(await conferirSessaoDaEquipe(new Headers({ cookie }))).toMatchObject({ motivo: "expirou" });
+    expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, pessoaId))).toHaveLength(0);
+  });
 });

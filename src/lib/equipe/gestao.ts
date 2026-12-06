@@ -12,6 +12,8 @@ import { mensagemDuasEtapasRedefinidas } from "@/lib/email/modelos";
 import { lerParametro } from "@/lib/parametros";
 import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
+import { acoesDaSituacao, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
+
 /**
  * O Administrador geral gerencia a equipe (RF76, US43, E41): editar o acesso, desativar, reativar,
  * redefinir as duas etapas, enviar o link de nova senha e cancelar o convite. A permissão
@@ -31,13 +33,10 @@ export class ErroEquipe extends Error {
 }
 
 /** Quem faz a ação: o ADM logado. */
-export type QuemGerencia = { id: string; nome: string; perfil?: Perfil };
+export type QuemGerencia = { id: string; nome: string; perfil: Perfil };
 
-type Situacao = (typeof pessoaEquipe.$inferSelect)["situacao"];
 type Pessoa = typeof pessoaEquipe.$inferSelect;
 
-/** Tamanho máximo do motivo (redefinir e desativar), sem os espaços das pontas. Limite técnico, como no E45. */
-export const MOTIVO_EQUIPE_MAXIMO = 500;
 
 function conferirMotivo(motivo: string, mensagemVazio: string): string {
   const limpo = motivo.trim();
@@ -48,22 +47,28 @@ function conferirMotivo(motivo: string, mensagemVazio: string): string {
   return limpo;
 }
 
-const MENSAGEM_SITUACAO: Record<Situacao, string> = {
-  ativa: "Esta ação é só para quem está com o acesso ativo.",
-  pendente: "Esta ação é só para quem ainda não aceitou o convite.",
-  desativada: "Esta ação é só para quem está com o acesso desativado.",
+/** Por que a ação não vale agora: a situação mudou desde que a lista foi aberta. */
+const MENSAGEM_SITUACAO: Record<SituacaoDaPessoa, string> = {
+  ativa: "Esta ação não vale para quem está com o acesso ativo. Atualize a página.",
+  pendente: "Esta ação não vale para quem ainda não aceitou o convite. Atualize a página.",
+  desativada: "Esta ação não vale para quem está com o acesso desativado. Atualize a página.",
 };
+
+/** Ninguém age sobre o próprio acesso, para não se trancar fora (E41). */
+export function recusarOProprioAcesso(pessoaId: string, quem: { id: string }): void {
+  if (pessoaId === quem.id) throw new ErroEquipe("Você não pode fazer esta ação no seu próprio acesso.");
+}
 
 /**
  * Trava a linha da pessoa e confere a situação. Os ADMs ativos, quando a ação precisa deles, já
  * foram travados antes (travarAdmsAtivos), sempre nessa ordem, para duas ações cruzadas não
  * travarem uma à outra.
  */
-async function travarPessoa(tx: Transacao, pessoaId: string, quem: QuemGerencia, situacoes: Situacao[]): Promise<Pessoa> {
-  if (pessoaId === quem.id) throw new ErroEquipe("Você não pode fazer esta ação no seu próprio acesso.");
+async function travarPessoa(tx: Transacao, pessoaId: string, quem: QuemGerencia, acao: AcaoDaPessoa): Promise<Pessoa> {
+  recusarOProprioAcesso(pessoaId, quem);
   const [pessoa] = await tx.select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId)).for("update");
   if (!pessoa) throw new ErroEquipe("Esta pessoa não está mais na equipe. Atualize a página.");
-  if (!situacoes.includes(pessoa.situacao)) throw new ErroEquipe(MENSAGEM_SITUACAO[situacoes[0]!]);
+  if (!acoesDaSituacao(pessoa.situacao).includes(acao)) throw new ErroEquipe(MENSAGEM_SITUACAO[pessoa.situacao]);
   return pessoa;
 }
 
@@ -133,7 +138,7 @@ export async function editarAcesso(
 
   return banco().transaction(async (tx) => {
     const adms = await travarAdmsAtivos(tx);
-    const pessoa = await travarPessoa(tx, pessoaId, quem, ["ativa", "pendente"]);
+    const pessoa = await travarPessoa(tx, pessoaId, quem, "editar");
     const antes: Record<string, string> = {};
     const depois: Record<string, string> = {};
     if (pessoa.nome !== nome) {
@@ -175,7 +180,7 @@ export async function desativarAcesso(
   const motivo = conferirMotivo(pedido.motivo, "Escreva o motivo para desativar.");
   return banco().transaction(async (tx) => {
     const adms = await travarAdmsAtivos(tx);
-    const pessoa = await travarPessoa(tx, pessoaId, quem, ["ativa"]);
+    const pessoa = await travarPessoa(tx, pessoaId, quem, "desativar");
     await exigirMinimoDeAdms(adms, pessoa, `desativar o acesso de ${pessoa.nome}`);
 
     const servicosRemovidos = await sairDosServicos(tx, pessoa.id);
@@ -206,7 +211,7 @@ export async function desativarAcesso(
  */
 export async function reativarAcesso(pessoaId: string, { quem }: { quem: QuemGerencia }): Promise<void> {
   await banco().transaction(async (tx) => {
-    const pessoa = await travarPessoa(tx, pessoaId, quem, ["desativada"]);
+    const pessoa = await travarPessoa(tx, pessoaId, quem, "reativar");
     await tx
       .update(pessoaEquipe)
       .set({ situacao: "ativa", tentativasErradas: 0, bloqueadaAte: null })
@@ -234,7 +239,7 @@ export async function redefinirDuasEtapas(
 ): Promise<void> {
   const motivo = conferirMotivo(pedido.motivo, "Escreva o motivo para redefinir.");
   const pessoa = await banco().transaction(async (tx) => {
-    const pessoa = await travarPessoa(tx, pessoaId, quem, ["ativa"]);
+    const pessoa = await travarPessoa(tx, pessoaId, quem, "redefinir_duas_etapas");
     await tx.delete(duasEtapas).where(eq(duasEtapas.pessoaId, pessoa.id));
     await tx.update(pessoaEquipe).set({ duasEtapasAtivas: false }).where(eq(pessoaEquipe.id, pessoa.id));
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
@@ -252,7 +257,7 @@ export async function redefinirDuasEtapas(
   try {
     const mensagem = await mensagemDuasEtapasRedefinidas(pessoa.email, {
       email: pessoa.email,
-      quem: quem.perfil ? `${quem.nome} (${NOME_DO_PERFIL[quem.perfil]})` : quem.nome,
+      quem: `${quem.nome} (${NOME_DO_PERFIL[quem.perfil]})`,
       quando: quandoNaBahia(agora),
       motivo,
       urlSite,
@@ -271,17 +276,14 @@ export async function enviarLinkDeNovaSenha(
   pessoaId: string,
   { quem, urlSite, enviar }: { quem: QuemGerencia; urlSite: string; enviar?: Enviar },
 ): Promise<void> {
-  if (pessoaId === quem.id) throw new ErroEquipe("Você não pode fazer esta ação no seu próprio acesso.");
-  const [pessoa] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
-  if (!pessoa) throw new ErroEquipe("Esta pessoa não está mais na equipe. Atualize a página.");
-  if (pessoa.situacao !== "ativa") throw new ErroEquipe(MENSAGEM_SITUACAO.ativa);
+  const pessoa = await banco().transaction((tx) => travarPessoa(tx, pessoaId, quem, "nova_senha"));
 
   const resultado = await pedirNovaSenha({ email: pessoa.email }, { urlSite, enviar, quem: { id: quem.id } });
   if (resultado === "aguarde") {
     throw new ErroEquipe("Um link foi enviado há menos de 1 minuto. Espere um pouco antes de enviar outro.");
   }
   if (resultado === "falhou") throw new ErroEquipe("Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.");
-  if (resultado !== "enviado") throw new ErroEquipe(MENSAGEM_SITUACAO.ativa);
+  if (resultado !== "enviado") throw new ErroEquipe("Este acesso não está mais ativo. Atualize a página.");
 }
 
 // --- Convite --------------------------------------------------------------------------
@@ -292,7 +294,7 @@ export async function enviarLinkDeNovaSenha(
  */
 export async function cancelarConvite(pessoaId: string, { quem }: { quem: QuemGerencia }): Promise<{ servicosRemovidos: string[] }> {
   return banco().transaction(async (tx) => {
-    const pessoa = await travarPessoa(tx, pessoaId, quem, ["pendente"]);
+    const pessoa = await travarPessoa(tx, pessoaId, quem, "cancelar_convite");
     const servicosRemovidos = await sairDosServicos(tx, pessoa.id);
     await tx.delete(convite).where(eq(convite.pessoaId, pessoa.id));
     await tx.delete(pessoaEquipe).where(eq(pessoaEquipe.id, pessoa.id));

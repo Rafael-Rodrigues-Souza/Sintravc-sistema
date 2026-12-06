@@ -41,7 +41,7 @@ async function adm(nome = `ADM ${randomUUID().slice(0, 6)}`) {
   const [linha] = await banco()
     .insert(pessoaEquipe)
     .values({ nome, email: `adm-${randomUUID()}@sintravc.local`, perfil: "ADM", situacao: "ativa" })
-    .returning({ id: pessoaEquipe.id, nome: pessoaEquipe.nome });
+    .returning({ id: pessoaEquipe.id, nome: pessoaEquipe.nome, perfil: pessoaEquipe.perfil });
   return linha!;
 }
 

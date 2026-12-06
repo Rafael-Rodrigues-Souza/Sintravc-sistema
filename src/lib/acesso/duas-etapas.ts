@@ -1,4 +1,5 @@
 import { createOTP } from "@better-auth/utils/otp";
+import QRCode from "qrcode";
 import { symmetricDecrypt } from "better-auth/crypto";
 
 import { auth } from "./auth";
@@ -48,8 +49,8 @@ export async function conferirCodigoDoApp(pessoaId: string, codigo: string): Pro
   return createOTP(segredo, OPCOES_TOTP).verify(codigo.replace(/\D/g, ""));
 }
 
-/** Marca as duas etapas como ativas, pelo próprio Better Auth (pessoa e registro do plugin). */
-export async function ativarDuasEtapas(pessoaId: string): Promise<void> {
+/** Marca o segredo como conferido no registro do plugin. As duas etapas só valem com a pessoa ativa nelas. */
+export async function marcarSegredoConferido(pessoaId: string): Promise<void> {
   const { contexto, registro } = await registroDuasEtapas(pessoaId);
   if (!registro) throw new Error("A pessoa ainda não tem o segredo das duas etapas.");
   await contexto.adapter.update({
@@ -57,5 +58,17 @@ export async function ativarDuasEtapas(pessoaId: string): Promise<void> {
     where: [{ field: "id", value: registro.id }],
     update: { verified: true },
   });
+}
+
+/** Marca as duas etapas como ativas, pelo próprio Better Auth (pessoa e registro do plugin). */
+export async function ativarDuasEtapas(pessoaId: string): Promise<void> {
+  await marcarSegredoConferido(pessoaId);
+  const contexto = await auth().$context;
   await contexto.internalAdapter.updateUser(pessoaId, { twoFactorEnabled: true });
+}
+
+/** O QR code do endereço otpauth://, como imagem SVG em data URI, para o convite e a reativação. */
+export async function qrEmDataUri(uri: string): Promise<string> {
+  const svg = await QRCode.toString(uri, { type: "svg", margin: 1, color: { dark: "#0a1733", light: "#ffffff" } });
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }

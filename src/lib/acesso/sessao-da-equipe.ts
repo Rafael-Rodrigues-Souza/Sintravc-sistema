@@ -67,9 +67,6 @@ export async function conferirSessaoDaEquipe(
     await banco().delete(sessao).where(eq(sessao.id, resultado.session.id));
     return { motivo: "inativa", tinhaCookie: true };
   }
-  // Sessão aberta só pela senha, para ativar as duas etapas de novo (E41): não abre o painel, e
-  // não é apagada, para a pessoa terminar a ativação.
-  if (!pessoa.duasEtapasAtivas) return { motivo: "sem_duas_etapas", tinhaCookie: true };
 
   const estado = estadoDaSessao({
     criadaEm: linha.criadoEm,
@@ -84,6 +81,9 @@ export async function conferirSessaoDaEquipe(
     await banco().delete(sessao).where(eq(sessao.id, resultado.session.id));
     return { motivo: "expirou", tinhaCookie: true };
   }
+  // Sessão aberta só pela senha, para ativar as duas etapas de novo (E41): vence como as outras
+  // (acima), não abre o painel e não é apagada, para a pessoa terminar a ativação.
+  if (!pessoa.duasEtapasAtivas) return { motivo: "sem_duas_etapas", tinhaCookie: true };
 
   if (agora.getTime() - linha.ultimoUso.getTime() >= INTERVALO_ULTIMO_USO_MS) {
     await banco().update(sessao).set({ ultimoUso: agora }).where(eq(sessao.id, resultado.session.id));

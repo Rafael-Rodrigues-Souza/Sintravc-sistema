@@ -192,7 +192,7 @@ describe("quem não entra", () => {
 
   it("pessoa ativa sem as duas etapas e com a senha certa vai ativá-las de novo (E41), sem abrir o painel", async () => {
     const p = await novaPessoa();
-    await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem: { id: randomUUID(), nome: "ADM" }, urlSite: "http://x", enviar: async () => ({ idMensagem: "" }) });
+    await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem: { id: randomUUID(), nome: "ADM", perfil: "ADM" }, urlSite: "http://x", enviar: async () => ({ idMensagem: "" }) });
 
     const resultado = await entrar({ email: p.email, senha: p.senha });
     expect(resultado.tipo).toBe("ativar_duas_etapas");

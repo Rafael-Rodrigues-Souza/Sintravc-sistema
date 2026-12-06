@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { banco } from "@/lib/db";
-import { atividade } from "@/lib/db/schema";
+import { atividade, pessoaEquipe } from "@/lib/db/schema";
 import { redefinirDuasEtapas } from "@/lib/equipe/gestao";
 
 import { confirmarCodigo, entrar } from "./entrar";
@@ -18,7 +18,7 @@ const SENHA = "senha-certa-123";
 async function carlosRedefinido() {
   const sufixo = randomUUID().slice(0, 8);
   const p = await criarPessoaDeTeste({ nome: "Carlos Ribeiro", email: `carlos-${sufixo}@sintravc.local`, perfil: "COM", senha: SENHA });
-  await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem: { id: randomUUID(), nome: "ADM" }, urlSite: "http://x", enviar: async () => ({ idMensagem: "" }) });
+  await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem: { id: randomUUID(), nome: "ADM", perfil: "ADM" }, urlSite: "http://x", enviar: async () => ({ idMensagem: "" }) });
   const login = await entrar({ email: p.email, senha: SENHA });
   if (login.tipo !== "ativar_duas_etapas") throw new Error(`login: ${login.tipo}`);
   return { pessoa: p, cabecalhos: new Headers({ cookie: cookiesDe(login.cabecalhos) }) };
@@ -62,5 +62,24 @@ describe("ativar as duas etapas de novo no próximo login (E41, CA-US43.1)", () 
   it("sem sessão, ou de quem já tem as duas etapas, não há o que ativar", async () => {
     expect(await etapaDaReativacao(new Headers())).toEqual({ tipo: "sem_sessao" });
     expect(await confirmarReativacao({ codigo: "123456" }, { cabecalhos: new Headers() })).toEqual({ tipo: "sem_sessao" });
+  });
+
+  it("o código errado conta com a senha errada e bloqueia na 5ª tentativa, como no login (RN05)", async () => {
+    const { pessoa, cabecalhos } = await carlosRedefinido();
+    // Uma senha errada antes conta na mesma contagem.
+    expect((await entrar({ email: pessoa.email, senha: "senha-errada-1" })).tipo).toBe("invalido");
+    for (let i = 0; i < 3; i++) expect(await confirmarReativacao({ codigo: "000000" }, { cabecalhos })).toEqual({ tipo: "codigo_errado" });
+
+    const quinta = await confirmarReativacao({ codigo: "000000" }, { cabecalhos });
+    expect(quinta.tipo).toBe("bloqueada");
+    const [linha] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoa.id));
+    expect(linha?.bloqueadaAte?.getTime()).toBeGreaterThan(Date.now());
+    const acoes = await banco().select({ acao: atividade.acao }).from(atividade).where(eq(atividade.alvoId, pessoa.id)).orderBy(atividade.id);
+    expect(acoes.map((a) => a.acao).at(-1)).toBe("acesso.bloquear");
+
+    // Bloqueada, nem o código certo ativa.
+    const etapa = await etapaDaReativacao(cabecalhos);
+    if (etapa.tipo !== "qr") throw new Error(etapa.tipo);
+    expect((await confirmarReativacao({ codigo: await codigoTotp(etapa.chave) }, { cabecalhos })).tipo).toBe("bloqueada");
   });
 });

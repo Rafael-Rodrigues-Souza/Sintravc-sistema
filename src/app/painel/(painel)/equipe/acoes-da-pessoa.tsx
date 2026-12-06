@@ -12,6 +12,7 @@ import { Campo } from "@/components/ui/campo";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { acoesDaSituacao, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "@/lib/equipe/regras";
 import { NOME_DO_PERFIL, type Perfil } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export type PessoaDoMenu = {
   nome: string;
   email: string;
   perfil: Perfil;
-  situacao: "ativa" | "pendente" | "desativada";
+  situacao: SituacaoDaPessoa;
 };
 
 type Props = {
@@ -71,30 +72,25 @@ export function AcoesDaPessoa(props: Props) {
     else toast.success(`Link para nova senha enviado para ${pessoa.email}.`);
   }
 
-  const itens: { janela?: Janela; titulo: string; ajuda: string; perigo?: boolean; aoEscolher?: () => void }[] =
-    pessoa.situacao === "ativa"
-      ? [
-          { janela: "editar", titulo: "Editar acesso", ajuda: "Nome e perfil" },
-          {
-            titulo: "Enviar link para nova senha",
-            ajuda: `Vale ${linkSenhaHoras} hora${linkSenhaHoras > 1 ? "s" : ""}. A pessoa recebe por e-mail`,
-            aoEscolher: enviarLink,
-          },
-          { janela: "redefinir", titulo: "Redefinir duas etapas", ajuda: "Para quem perdeu o celular e os códigos" },
-          {
-            janela: desativarBloqueado ? "bloqueio" : "desativar",
-            titulo: "Desativar acesso",
-            ajuda: "Sai do painel na hora. Histórico mantido",
-            perigo: true,
-          },
-        ]
-      : pessoa.situacao === "pendente"
-        ? [
-            { janela: "editar", titulo: "Editar acesso", ajuda: "Nome e perfil" },
-            { janela: "reenviar", titulo: "Reenviar convite", ajuda: `Novo link de ${validadeConviteHoras} h. O anterior deixa de valer` },
-            { janela: "cancelar", titulo: "Cancelar convite", ajuda: "O link deixa de valer", perigo: true },
-          ]
-        : [{ janela: "reativar", titulo: "Reativar acesso", ajuda: "Volta a entrar com a senha de antes" }];
+  const ITEM: Record<AcaoDaPessoa, { janela?: Janela; titulo: string; ajuda: string; perigo?: boolean; aoEscolher?: () => void }> = {
+    editar: { janela: "editar", titulo: "Editar acesso", ajuda: "Nome e perfil" },
+    nova_senha: {
+      titulo: "Enviar link para nova senha",
+      ajuda: `Vale ${linkSenhaHoras} hora${linkSenhaHoras > 1 ? "s" : ""}. A pessoa recebe por e-mail`,
+      aoEscolher: enviarLink,
+    },
+    redefinir_duas_etapas: { janela: "redefinir", titulo: "Redefinir duas etapas", ajuda: "Para quem perdeu o celular e os códigos" },
+    desativar: {
+      janela: desativarBloqueado ? "bloqueio" : "desativar",
+      titulo: "Desativar acesso",
+      ajuda: "Sai do painel na hora. Histórico mantido",
+      perigo: true,
+    },
+    reenviar_convite: { janela: "reenviar", titulo: "Reenviar convite", ajuda: `Novo link de ${validadeConviteHoras} h. O anterior deixa de valer` },
+    cancelar_convite: { janela: "cancelar", titulo: "Cancelar convite", ajuda: "O link deixa de valer", perigo: true },
+    reativar: { janela: "reativar", titulo: "Reativar acesso", ajuda: "Volta a entrar com a senha de antes" },
+  };
+  const itens = acoesDaSituacao(pessoa.situacao).map((acao) => ITEM[acao]);
 
   /** Fechou a janela: o foco volta ao ⋯, se a pessoa ainda estiver na lista. */
   function devolverFoco(e: Event) {
@@ -325,7 +321,7 @@ function ModalComMotivo({
               rotulo="Motivo (obrigatório)"
               placeholder={exemplo}
               autoComplete="off"
-              maxLength={500}
+              maxLength={MOTIVO_EQUIPE_MAXIMO}
               ajuda="Fica registrado em Atividade, com seu nome e a data."
               erro={erroNoMotivo}
               required

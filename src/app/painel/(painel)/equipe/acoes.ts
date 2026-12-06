@@ -11,10 +11,12 @@ import {
   enviarLinkDeNovaSenha,
   ErroEquipe,
   reativarAcesso,
+  recusarOProprioAcesso,
   redefinirDuasEtapas,
+  type QuemGerencia,
 } from "@/lib/equipe/gestao";
 import { lerEnvSite } from "@/lib/env";
-import { pode, type Perfil } from "@/lib/permissoes";
+import { pode } from "@/lib/permissoes";
 
 export type EstadoConvidar = {
   /** Mensagem por campo do formulário. */
@@ -60,24 +62,25 @@ export async function acaoConvidar(_anterior: EstadoConvidar, formulario: FormDa
 // --- Ações da pessoa (RF76, E41) -------------------------------------------------
 
 /** Resposta das ações do menu da pessoa. `erro` vai para a tela; `campo` diz onde mostrar. */
-export type RespostaEquipe = { ok?: true; erro?: string; campo?: string; servicosRemovidos?: string[] };
+export type RespostaEquipe = { ok?: true; erro?: string; campo?: ErroEquipe["campo"] };
 
 type AcaoDaEquipe = "convidar" | "editar" | "nova_senha" | "redefinir_duas_etapas" | "desativar" | "reativar";
 
 /**
  * Confere a sessão e a permissão no servidor (RNF01) antes de cada ação, converte os erros
- * esperados em mensagem e atualiza a lista. Recusar a ação sobre si mesmo fica nas funções.
+ * esperados em mensagem e atualiza a lista. Recusar a ação sobre si mesmo e conferir a situação
+ * fica nas funções de @/lib/equipe.
  */
 async function executar(
   acao: AcaoDaEquipe,
-  fazer: (quem: { id: string; nome: string; perfil: Perfil }) => Promise<{ servicosRemovidos?: string[] } | void>,
+  fazer: (quem: QuemGerencia) => Promise<unknown>,
 ): Promise<RespostaEquipe> {
   const pessoa = await sessaoDaEquipe();
   if (!pode(pessoa.quem, acao, { tipo: "equipe" })) return { erro: "Só o administrador geral gerencia a equipe." };
   try {
-    const resultado = await fazer({ id: pessoa.id, nome: pessoa.nome, perfil: pessoa.perfil });
+    await fazer({ id: pessoa.id, nome: pessoa.nome, perfil: pessoa.perfil });
     revalidatePath("/painel/equipe");
-    return { ok: true, ...(resultado && { servicosRemovidos: resultado.servicosRemovidos }) };
+    return { ok: true };
   } catch (erro) {
     if (erro instanceof ErroEquipe) return { erro: erro.message, campo: erro.campo };
     if (erro instanceof ErroConvite) return { erro: erro.message };
@@ -110,7 +113,7 @@ export async function acaoEnviarLinkDeSenha(pessoaId: string) {
 
 export async function acaoReenviarConvite(pessoaId: string) {
   return executar("convidar", async (quem) => {
-    if (quem.id === pessoaId) throw new ErroEquipe("Você não pode fazer esta ação no seu próprio acesso.");
+    recusarOProprioAcesso(pessoaId, quem);
     await reenviarConvite(pessoaId, { quem, urlSite: lerEnvSite().URL_SITE });
   });
 }

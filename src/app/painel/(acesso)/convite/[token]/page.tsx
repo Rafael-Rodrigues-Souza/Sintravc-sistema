@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
-import QRCode from "qrcode";
 
 import { Eyebrow, MolduraAcesso } from "@/components/painel/moldura-acesso";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
+import { qrEmDataUri } from "@/lib/acesso/duas-etapas";
 import { dataHoraNaBahia } from "@/lib/datas";
 import { etapaDoConvite } from "@/lib/equipe/aceite";
 import { lerParametro } from "@/lib/parametros";
@@ -65,7 +65,6 @@ export default async function PaginaConvite({ params }: Props) {
     );
   }
 
-  const qr = await QRCode.toString(etapa.uri, { type: "svg", margin: 1, color: { dark: "#0a1733", light: "#ffffff" } });
   return (
     <MolduraAcesso>
       <AtivarDuasEtapas
@@ -74,7 +73,7 @@ export default async function PaginaConvite({ params }: Props) {
         confirmar={acaoConfirmarDuasEtapas}
         concluir={acaoConcluirConvite}
         chave={etapa.chave}
-        qrSvg={`data:image/svg+xml;base64,${Buffer.from(qr).toString("base64")}`}
+        qrSvg={await qrEmDataUri(etapa.uri)}
       />
     </MolduraAcesso>
   );

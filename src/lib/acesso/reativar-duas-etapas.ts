@@ -3,10 +3,12 @@ import { eq } from "drizzle-orm";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
 import { pessoaEquipe } from "@/lib/db/schema";
+import { enviarEmail, type Enviar } from "@/lib/email";
 
 import { auth } from "./auth";
 import { gerarCodigosRecuperacao } from "./codigos-recuperacao";
-import { ativarDuasEtapas, conferirCodigoDoApp, dadosDoQr } from "./duas-etapas";
+import { conferirCodigoDoApp, dadosDoQr, marcarSegredoConferido } from "./duas-etapas";
+import { liberarSeOBloqueioVenceu, registrarErro } from "./entrar";
 
 /**
  * Ativar as duas etapas de novo, depois de o ADM redefini-las (E41, CA-US43.1). A pessoa entra
@@ -34,29 +36,49 @@ export async function etapaDaReativacao(cabecalhos: Headers): Promise<EtapaDaRea
   return { tipo: "qr", pessoa, ...qr };
 }
 
-export type ResultadoReativacao = { tipo: "ok"; codigos: string[] } | { tipo: "codigo_errado" } | { tipo: "sem_sessao" };
+export type ResultadoReativacao =
+  | { tipo: "ok"; codigos: string[] }
+  | { tipo: "codigo_errado" }
+  | { tipo: "bloqueada"; ate: Date }
+  | { tipo: "sem_sessao" };
 
 /**
  * Confere o primeiro código do aplicativo, ativa as duas etapas e gera os códigos de recuperação
- * (RN49), que só existem no retorno. Registra na Atividade.
+ * (RN49), que só existem no retorno. O código errado conta com a senha errada e bloqueia como o
+ * login (RN05).
+ *
+ * O segredo e os códigos são gravados pelo adaptador do Better Auth, fora da transação, como no
+ * aceite do convite. A transação junta o que abre o painel (duas_etapas_ativas) e a Atividade:
+ * sem o registro, a pessoa não entra (E41).
  */
 export async function confirmarReativacao(
   dados: { codigo: string },
-  { cabecalhos, agora = new Date() }: { cabecalhos: Headers; agora?: Date },
+  { cabecalhos, agora = new Date(), enviar = enviarEmail }: { cabecalhos: Headers; agora?: Date; enviar?: Enviar },
 ): Promise<ResultadoReativacao> {
-  const pessoa = await pessoaParaReativar(cabecalhos);
-  if (!pessoa) return { tipo: "sem_sessao" };
-  if (!(await conferirCodigoDoApp(pessoa.id, dados.codigo))) return { tipo: "codigo_errado" };
+  const encontrada = await pessoaParaReativar(cabecalhos);
+  if (!encontrada) return { tipo: "sem_sessao" };
+  const [linha] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, encontrada.id));
+  if (!linha) return { tipo: "sem_sessao" };
+  const atual = await liberarSeOBloqueioVenceu(linha, agora);
+  if (atual.bloqueadaAte && atual.bloqueadaAte > agora) return { tipo: "bloqueada", ate: atual.bloqueadaAte };
 
-  await ativarDuasEtapas(pessoa.id);
-  const codigos = await gerarCodigosRecuperacao(pessoa.id);
+  if (!(await conferirCodigoDoApp(atual.id, dados.codigo))) {
+    const erro = await registrarErro(atual.id, { agora, cabecalhos, enviar });
+    return erro.tipo === "bloqueada" ? erro : { tipo: "codigo_errado" };
+  }
+
+  await marcarSegredoConferido(atual.id);
+  const codigos = await gerarCodigosRecuperacao(atual.id);
   await banco().transaction(async (tx) => {
-    await tx.update(pessoaEquipe).set({ ultimoAcesso: agora, tentativasErradas: 0 }).where(eq(pessoaEquipe.id, pessoa.id));
+    await tx
+      .update(pessoaEquipe)
+      .set({ duasEtapasAtivas: true, ultimoAcesso: agora, tentativasErradas: 0 })
+      .where(eq(pessoaEquipe.id, atual.id));
     await registrarAtividade(tx, {
-      ator: { tipo: "pessoa", id: pessoa.id },
+      ator: { tipo: "pessoa", id: atual.id },
       acao: "acesso.ativar_duas_etapas",
       area: "acesso",
-      alvo: { tipo: "pessoa_equipe", id: pessoa.id, rotulo: pessoa.nome },
+      alvo: { tipo: "pessoa_equipe", id: atual.id, rotulo: atual.nome },
       detalhe: { navegador: cabecalhos.get("user-agent") ?? undefined },
     });
   });

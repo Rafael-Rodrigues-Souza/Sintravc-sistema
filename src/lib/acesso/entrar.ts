@@ -156,9 +156,10 @@ export async function confirmarCodigo(
 
 /**
  * Uma tentativa errada a mais. Na última permitida, bloqueia (RN05) e, depois de gravar, avisa por
- * e-mail a pessoa e os administradores gerais (M04, CA-US19.4).
+ * e-mail a pessoa e os administradores gerais (M04, CA-US19.4). A reativação das duas etapas
+ * (E41) usa a mesma contagem para o código errado.
  */
-async function registrarErro(
+export async function registrarErro(
   pessoaId: string,
   { agora, cabecalhos, enviar }: Required<Opcoes>,
 ): Promise<Resultado> {
@@ -198,7 +199,7 @@ async function registrarErro(
 }
 
 /** Se o bloqueio já venceu, libera a conta, zera a contagem e registra o desbloqueio. */
-async function liberarSeOBloqueioVenceu(pessoa: Pessoa, agora: Date): Promise<Pessoa> {
+export async function liberarSeOBloqueioVenceu(pessoa: Pessoa, agora: Date): Promise<Pessoa> {
   if (!pessoa.bloqueadaAte || pessoa.bloqueadaAte > agora) return pessoa;
 
   return banco().transaction(async (tx) => {
