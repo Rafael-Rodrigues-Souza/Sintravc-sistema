@@ -208,7 +208,7 @@ function Corpo({
               <SeloCategoria
                 nome=""
                 cor={cor}
-                className="flex size-9 items-center justify-center p-0 ring-offset-2 ring-offset-fundo-superficie group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-destaque-azul"
+                className="flex size-9 items-center justify-center border border-borda-forte p-0 ring-offset-2 ring-offset-fundo-superficie group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-destaque-azul"
               />
             </RadioGroupPrimitive.Item>
           ))}
