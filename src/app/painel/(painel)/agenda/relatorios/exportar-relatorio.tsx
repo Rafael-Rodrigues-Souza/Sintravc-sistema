@@ -23,6 +23,7 @@ import {
   type FormatoDoArquivo,
   type SecaoDoArquivo,
 } from "@/lib/agenda/relatorio/tipos";
+import { baixarDaResposta } from "@/lib/arquivos/baixar";
 import { diaEmNumeros, horaNaBahia, somarDias } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +35,6 @@ const FORMATOS_NA_TELA: { valor: FormatoDoArquivo; titulo: string; descricao: st
 const FALHA_AO_GERAR = "Não foi possível gerar o arquivo. Tente de novo em instantes.";
 
 const AINDA_NAO_TERMINOU = { dia: "O dia ainda não terminou", mes: "O mês ainda não fechou", ano: "O ano ainda não fechou", personalizado: "O período ainda não terminou" };
-
-/** O nome do arquivo que o servidor mandou (filename* em UTF-8, ou o filename simples). */
-function nomeDoArquivo(disposicao: string | null, reserva: string): string {
-  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposicao ?? "");
-  if (utf8) return decodeURIComponent(utf8[1]!);
-  return /filename="([^"]+)"/i.exec(disposicao ?? "")?.[1] ?? reserva;
-}
 
 /**
  * O Exportar dos Relatórios (Figma 218:35770, RF66, E69): período com “Alterar”, o aviso quando o período ainda
@@ -77,15 +71,7 @@ export function ExportarRelatorio({ tela, campoDoPeriodo, className }: { tela: T
         toast.error(mensagem, { duration: Infinity, closeButton: true });
         return;
       }
-      const nome = nomeDoArquivo(resposta.headers.get("content-disposition"), `relatorio-atendimentos.${formato}`);
-      const url = URL.createObjectURL(await resposta.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = nome;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const nome = await baixarDaResposta(resposta, `relatorio-atendimentos.${formato}`);
       setAberto(false);
       toast.success("Arquivo gerado", { description: `${nome}. A exportação ficou registrada em Atividade.` });
     } catch {

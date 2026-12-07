@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, History, X } from "lucide-react";
+import { ChevronRight, Download, History, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
+import { toast } from "sonner";
 
 import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
 import { AbasDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
@@ -12,8 +13,9 @@ import { IconeFigma } from "@/components/icone-figma";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
 import type { FiltrosDaAtividade, OpcoesDosFiltros, RegistroDaAtividade } from "@/lib/atividade/consulta";
+import { baixarDaResposta } from "@/lib/arquivos/baixar";
 import { dadosDaArea } from "@/lib/atividade/areas";
-import { enderecoDaAtividade } from "@/lib/atividade/endereco";
+import { CAMINHO_DA_ATIVIDADE, enderecoDaAtividade } from "@/lib/atividade/endereco";
 import { fraseDoRegistro, linhaDoRegistro, nomeDaAcao } from "@/lib/atividade/textos";
 import { bahiaEmCampos, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
 import type { Periodo } from "@/lib/periodo";
@@ -36,28 +38,73 @@ export function AreaAtividade({
   hoje,
   opcoes,
   inicial,
+  podeExportar,
 }: {
   filtros: FiltrosDaAtividade;
   hoje: string;
   opcoes: OpcoesDosFiltros;
   inicial: Pagina;
+  podeExportar: boolean;
 }) {
   const endereco = (mudanca: Partial<FiltrosDaAtividade>) => enderecoDaAtividade({ ...filtros, ...mudanca }, hoje);
 
   return (
     <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-12 lg:gap-6 lg:px-10 lg:pt-8">
-      <header className="flex min-w-0 flex-col gap-1.5">
-        <h1 className="texto-titulo-card-grande text-texto-primario">Atividade</h1>
-        <p className="max-w-[720px] texto-corpo text-texto-secundario">
-          Registro automático de tudo o que é feito no painel. Os registros não podem ser editados nem apagados.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="texto-titulo-card-grande text-texto-primario">Atividade</h1>
+          <p className="max-w-[720px] texto-corpo text-texto-secundario">
+            Registro automático de tudo o que é feito no painel. Os registros não podem ser editados nem apagados.
+          </p>
+        </div>
+        {podeExportar ? <ExportarPlanilha periodo={filtros.periodo} /> : null}
       </header>
 
       <Filtros filtros={filtros} hoje={hoje} opcoes={opcoes} endereco={endereco} />
 
-      {/* Filtros novos: a lista volta ao começo, sem o “Ver mais” acumulado. */}
-      <Lista key={endereco({})} inicial={inicial} periodo={filtros.periodo} hoje={hoje} limpar={endereco({ area: undefined, acao: undefined, pessoa: undefined, servico: undefined, atendida: undefined })} filtrado={temFiltro(filtros)} podeVerPessoa={opcoes.servicos !== null} endereco={endereco} />
+      {/* Filtros novos, ou registro novo no topo (depois de exportar): a lista volta ao começo, sem o “Ver mais” acumulado. */}
+      <Lista key={`${endereco({})}#${inicial.registros[0]?.id ?? ""}`} inicial={inicial} periodo={filtros.periodo} hoje={hoje} limpar={endereco({ area: undefined, acao: undefined, pessoa: undefined, servico: undefined, atendida: undefined })} filtrado={temFiltro(filtros)} podeVerPessoa={opcoes.servicos !== null} endereco={endereco} />
     </div>
+  );
+}
+
+const FALHA_AO_GERAR = "Não foi possível gerar a planilha. Tente de novo em instantes.";
+
+/** Exportar (só o Administrador geral, E73): a planilha com os filtros da tela. A exportação entra na própria Atividade. */
+function ExportarPlanilha({ periodo }: { periodo: Periodo }) {
+  const router = useRouter();
+  const busca = useSearchParams();
+  const [gerando, setGerando] = React.useState(false);
+
+  async function gerar() {
+    setGerando(true);
+    try {
+      const resposta = await fetch(`${CAMINHO_DA_ATIVIDADE}/exportar`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ busca: Object.fromEntries(busca.entries()), periodo }),
+      });
+      if (!resposta.ok) {
+        // Os erros previstos (401, 403, 400) trazem um texto próprio; um erro do servidor pode trazer HTML.
+        const mensagem = resposta.status >= 500 ? FALHA_AO_GERAR : (await resposta.text()) || FALHA_AO_GERAR;
+        toast.error(mensagem, { duration: Infinity, closeButton: true });
+        return;
+      }
+      const nome = await baixarDaResposta(resposta, "atividade.xlsx");
+      toast.success("Planilha gerada", { description: `${nome}. A exportação ficou registrada aqui na Atividade.` });
+      router.refresh();
+    } catch {
+      toast.error("Não foi possível gerar a planilha. Confira a internet e tente de novo.", { duration: Infinity, closeButton: true });
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  return (
+    <Button type="button" variant="secundario" onClick={gerar} disabled={gerando} className="shrink-0 self-start">
+      <Download aria-hidden />
+      {gerando ? "Gerando…" : "Exportar planilha"}
+    </Button>
   );
 }
 

@@ -138,7 +138,7 @@ const colunas = {
 };
 
 /** A consulta da lista, do mais novo ao mais antigo. Serve à tela (com limite) e à exportação (na transação dela, sem limite). */
-export function consultaDaLista(executor: Transacao | ReturnType<typeof banco>, clausulas: SQL[]) {
+function consultaDaLista(executor: Transacao | ReturnType<typeof banco>, clausulas: SQL[]) {
   return executor
     .select(colunas)
     .from(atividade)
@@ -188,6 +188,12 @@ export async function listarAtividade(
   const linhas = await consultaDaLista(banco(), clausulas).limit(limite + 1);
   const registros = linhas.slice(0, limite).map(emRegistro);
   return { registros, depois: linhas.length > limite ? registros.at(-1)!.id : null };
+}
+
+/** Todos os registros dos filtros, sem limite, na transação da exportação (o período tem no máximo 366 dias). */
+export async function registrosParaExportar(tx: Transacao, quem: QuemDaEquipe, filtros: FiltrosDaAtividade): Promise<RegistroDaAtividade[]> {
+  const clausulas = clausulasDosFiltros(quem, filtros);
+  return clausulas ? (await consultaDaLista(tx, clausulas)).map(emRegistro) : [];
 }
 
 export type DetalheDoRegistro = RegistroDaAtividade & { abrir: string | null };

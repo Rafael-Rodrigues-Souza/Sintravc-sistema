@@ -109,6 +109,23 @@ test("E73 · o ADM Comunicação vê a Atividade sem os registros de equipe, ace
   // A área digitada no endereço não abre nada.
   await page.goto("/painel/atividade?area=acesso");
   await expect(page.getByText("Nenhum registro com estes filtros no período.")).toBeVisible();
+
+  // Exportar é só do ADM geral: sem o botão, e o servidor nega o pedido direto.
+  await expect(page.getByRole("button", { name: "Exportar planilha" })).toHaveCount(0);
+  const resposta = await page.request.post("/painel/atividade/exportar", {
+    data: { busca: {}, periodo: { tipo: "ano", de: "2026-01-01", ate: "2026-12-31" } },
+  });
+  expect(resposta.status()).toBe(403);
+});
+
+test("E73 · o ADM exporta a planilha com os filtros da tela e a exportação entra na Atividade", async ({ page }) => {
+  await entrarComo(page, pessoas.adm, "/painel/atividade");
+  const baixou = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar planilha" }).click();
+  const download = await baixou;
+  expect(download.suggestedFilename()).toMatch(/^atividade-\d{4}-\d{2}-\d{2}-a-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  await expect(page.getByText("Planilha gerada")).toBeVisible();
+  await expect(registro(page, "Mariana Souza exportou a Atividade").first()).toBeVisible();
 });
 
 test("E73 · o ADM abre os registros de uma pessoa atendida pelo cadastro dela; o Atendimento não tem o link", async ({ page }) => {
