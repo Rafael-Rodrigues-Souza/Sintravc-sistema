@@ -1,24 +1,13 @@
 "use client";
 
-import { FileText, FolderClosed, Lock, Megaphone, Scale, SquarePlay } from "lucide-react";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 
-type Item = { rotulo: string; descricao: string; icone: typeof FileText; href: string };
-
-const ITENS: Item[] = [
-  { rotulo: "Notícia", descricao: "Texto, fotos e vídeos. Pode citar editais e acordos.", icone: FileText, href: "/painel/conteudos/noticia/nova" },
-  { rotulo: "Comunicado", descricao: "Faixa de aviso no topo do site", icone: Megaphone, href: "/painel/comunicados?novo=1" },
-  { rotulo: "Episódio da Rádio Chofer", descricao: "Vídeo do YouTube", icone: SquarePlay, href: "/painel/radio?novo=1" },
-];
-
-const DOCUMENTOS: Item[] = [
-  { rotulo: "Edital", descricao: "Documento oficial em PDF", icone: FolderClosed, href: "/painel/conteudos/documento/nova?tipo=edital" },
-  { rotulo: "Acordo ou convenção", descricao: "Documento oficial em PDF", icone: Scale, href: "/painel/conteudos/documento/nova?tipo=acordo" },
-];
+import { DOCUMENTOS, ITENS, type ItemCriar } from "./itens-criar";
 
 /**
  * Menu "Criar conteúdo" (Figma 214:33805). Para a Comunicação, Edital e Acordo aparecem travados,
@@ -147,7 +136,7 @@ function Orientacao() {
   );
 }
 
-function Icone({ icone: Desenho, apagado }: { icone: typeof FileText; apagado?: boolean }) {
+function Icone({ icone: Desenho, apagado }: { icone: ItemCriar["icone"]; apagado?: boolean }) {
   return (
     <span
       className={cn(

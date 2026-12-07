@@ -486,6 +486,8 @@ test("fila: a alça muda a ordem pelo teclado, e a faixa do site segue a ordem n
 
 test("título vazio, texto vazio e fim antes do começo: o formulário mostra o erro no campo e não salva", async ({ page }) => {
   await entrarComo(page, pessoas.com, "/painel/comunicados");
+  // O sino do topo pede a contagem ao abrir a tela (E74): espera esse pedido antes de contar os envios.
+  await page.waitForLoadState("networkidle");
   // O título e o texto são conferidos na tela, com as mesmas regras do servidor, antes de mandar.
   let envios = 0;
   page.on("request", (pedido) => {
