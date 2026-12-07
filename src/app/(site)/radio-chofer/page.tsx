@@ -15,19 +15,11 @@ import { linkFiliacao } from "@/lib/config-site/links";
 import { enderecoDoRadio, lerFiltrosDoRadio, temFiltroNoRadio } from "@/lib/episodios/filtros";
 import { linhaAoVivo, linksDoCanal } from "@/lib/episodios/programa";
 import { episodiosDoSite, programaDoSite, temasDoSite, totalNoAr, ultimoPrograma } from "@/lib/episodios/site";
-import { IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
 const t = RADIO_PAGINA;
 
-export const metadata: Metadata = {
-  title: "Rádio Chofer",
-  description: t.texto,
-  openGraph: {
-    title: "Rádio Chofer · SINTRAVC",
-    description: t.texto,
-    images: [{ url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura }],
-  },
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Rádio Chofer", descricao: t.texto, caminho: "/radio-chofer" });
 
 /**
  * Rádio Chofer (Figma 157:8305 / 157:8607; US04, RF05, RN17, E55, E61). No topo, o programa ao vivo

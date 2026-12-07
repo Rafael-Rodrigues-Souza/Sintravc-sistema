@@ -16,19 +16,11 @@ import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { paginaDaAba } from "@/lib/documentos-do-site/consultas";
 import { lerFiltros } from "@/lib/documentos-do-site/filtros";
-import { IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
 const t = DOCUMENTOS_PAGINA;
 
-export const metadata: Metadata = {
-  title: "Acordos coletivos",
-  description: t.acordos.texto,
-  openGraph: {
-    title: "Acordos coletivos do SINTRAVC",
-    description: t.acordos.texto,
-    images: [{ url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura }],
-  },
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Acordos coletivos", descricao: t.acordos.texto, caminho: "/documentos/acordos-coletivos" });
 
 /**
  * Documentos › Acordos coletivos (Figma 75:1438 / 76:1801; US03, RF04, C2, E60). No topo, o acordo

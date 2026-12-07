@@ -17,19 +17,11 @@ import { Button } from "@/components/ui/button";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
-import { IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
 import { categoriasDoSite, listarNoticiasDoSite, maisLidas, noticiaEmDestaque, totalNoAr } from "@/lib/noticias-do-site/consultas";
 import { enderecoDaLista, lerFiltros, temFiltro } from "@/lib/noticias-do-site/filtros";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Notícias",
-  description: NOTICIAS_PAGINA.texto,
-  openGraph: {
-    title: "Notícias do SINTRAVC",
-    description: NOTICIAS_PAGINA.texto,
-    images: [{ url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura }],
-  },
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Notícias", descricao: NOTICIAS_PAGINA.texto, caminho: "/noticias" });
 
 /**
  * Notícias (Figma 80:629 / 81:995; RF02, US02, RN58, E30, E59). No topo, o Destaque (a fixada ou a

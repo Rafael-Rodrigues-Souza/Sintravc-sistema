@@ -11,11 +11,9 @@ import { Button } from "@/components/ui/button";
 import { INSTITUICAO } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Instituição",
-  description: "Quem somos, nosso propósito, nossos valores e a história do SINTRAVC.",
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Instituição", descricao: "Quem somos, nosso propósito, nossos valores e a história do SINTRAVC.", caminho: "/sindicato/instituicao" });
 
 const ICONES_DOS_VALORES: Record<string, string> = {
   democracia: "/site/icone-valor-democracia.svg",

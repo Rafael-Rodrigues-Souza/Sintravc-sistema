@@ -13,19 +13,11 @@ import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao } from "@/lib/config-site/links";
 import { paginaDaAba } from "@/lib/documentos-do-site/consultas";
 import { lerFiltros } from "@/lib/documentos-do-site/filtros";
-import { IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
 const t = DOCUMENTOS_PAGINA;
 
-export const metadata: Metadata = {
-  title: "Editais",
-  description: t.editais.texto,
-  openGraph: {
-    title: "Editais do SINTRAVC",
-    description: t.editais.texto,
-    images: [{ url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura }],
-  },
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Editais", descricao: t.editais.texto, caminho: "/documentos/editais" });
 
 /**
  * Documentos › Editais (Figma 73:629 / 74:1085; US03, RF04, C2, E60). No topo, os contadores e o
