@@ -16,7 +16,8 @@ import { copiaDeTrabalho } from "./copia-de-trabalho";
 import { ErroConteudo } from "./erros";
 import { aplicarFixacaoAoPublicar } from "./fixar";
 import { detalheDaFixacao, irAoAr } from "./publicar";
-import { editorDo, familiaDo, rotuloDoConteudo, travarConteudo } from "./tipo-do-conteudo";
+import { editorDo, familiaDo } from "./editor";
+import { rotuloDoConteudo, travarConteudo } from "./tipo-do-conteudo";
 
 export type ResultadoPublicacaoAgendada = { tipo: "publicada"; versao: number } | { tipo: "ignorada" };
 

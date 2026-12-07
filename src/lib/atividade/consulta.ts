@@ -10,7 +10,6 @@ import { ehUuid } from "@/lib/uuid";
 import { enderecoParaAbrir } from "./alvos";
 import { AREAS_DA_ATIVIDADE } from "./areas";
 
-export { enderecoParaAbrir } from "./alvos";
 
 /**
  * A leitura da tela Atividade (RF50, US31, E73). Tudo passa pelo servidor: `atividade.ver` para entrar e, para

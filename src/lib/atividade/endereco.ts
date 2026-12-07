@@ -66,3 +66,10 @@ export function periodoDoPedido(valor: unknown): Periodo | null {
   if (!ehDiaValido(de) || !ehDiaValido(ate) || de > ate || diasEntre(de, ate) > PERSONALIZADO_MAXIMO_DIAS) return null;
   return { tipo, de, ate };
 }
+
+/** Os filtros de um pedido do navegador (Ver mais, Exportar): o endereço lido de novo e o período da tela. `null` se algo não vale. */
+export function filtrosDoPedido(busca: unknown, periodo: unknown, hoje: string): FiltrosDaAtividade | null {
+  const lida = z.record(z.string(), z.string()).safeParse(busca);
+  const periodoDaTela = periodoDoPedido(periodo);
+  return lida.success && periodoDaTela ? { ...lerFiltros(lida.data, hoje), periodo: periodoDaTela } : null;
+}

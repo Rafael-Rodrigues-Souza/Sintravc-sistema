@@ -19,7 +19,6 @@ export type TipoDeConteudo = (typeof conteudo.$inferSelect)["tipo"];
 export type LinhaDoConteudo = typeof conteudo.$inferSelect;
 
 export { exigirEmAlgumTipo, exigirNoConteudo, podeNoConteudo, type AcaoDoConteudo } from "./permissao-do-conteudo";
-export { editorDo, familiaDo } from "./editor";
 
 export function rotuloDoConteudo(tipo: TipoDeConteudo, titulo: string): string {
   return tipo === "noticia" ? rotuloDaNoticia(titulo) : rotuloDoDocumento(tipo, titulo);

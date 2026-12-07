@@ -5,7 +5,7 @@ import { z } from "zod";
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import { hojeNaBahia } from "@/lib/agenda/regras";
 import { lerRegistro, listarAtividade, type DetalheDoRegistro, type RegistroDaAtividade } from "@/lib/atividade/consulta";
-import { lerFiltros, periodoDoPedido } from "@/lib/atividade/endereco";
+import { filtrosDoPedido } from "@/lib/atividade/endereco";
 import { SemPermissao } from "@/lib/permissoes";
 
 type Resposta<T> = ({ tipo: "ok" } & T) | { tipo: "erro"; mensagem: string };
@@ -24,13 +24,12 @@ const falha = (erro: unknown): { tipo: "erro"; mensagem: string } => {
  * tela mostrou (o padrão não vai para o endereço; depois da meia-noite, o “hoje” do servidor já seria outro).
  */
 export async function acaoVerMais(busca: unknown, periodo: unknown, depois: unknown): Promise<Resposta<{ registros: RegistroDaAtividade[]; depois: string | null }>> {
-  const lido = z.object({ busca: z.record(z.string(), z.string()), depois: z.uuid() }).safeParse({ busca, depois });
-  const periodoDaTela = periodoDoPedido(periodo);
-  if (!lido.success || !periodoDaTela) return { tipo: "erro", mensagem: FALHOU };
+  const lido = z.uuid().safeParse(depois);
+  const filtros = filtrosDoPedido(busca, periodo, hojeNaBahia(new Date()));
+  if (!lido.success || !filtros) return { tipo: "erro", mensagem: FALHOU };
   try {
     const { quem } = await sessaoDaEquipe();
-    const filtros = { ...lerFiltros(lido.data.busca, hojeNaBahia(new Date())), periodo: periodoDaTela };
-    return { tipo: "ok", ...(await listarAtividade(quem, filtros, { depois: lido.data.depois })) };
+    return { tipo: "ok", ...(await listarAtividade(quem, filtros, { depois: lido.data })) };
   } catch (erro) {
     return falha(erro);
   }

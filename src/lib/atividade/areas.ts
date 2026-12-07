@@ -24,7 +24,7 @@ const DAS_AREAS_DO_MENU = {
 
 /** As áreas que não são do menu: o login e a recuperação do acesso. */
 const SO_DA_ATIVIDADE = {
-  acesso: { rotulo: "Acesso ao painel", icone: "Users", compartilhada: false },
+  acesso: { rotulo: "Acesso ao painel", icone: "Lock", compartilhada: false },
 };
 
 export type DadosDaArea = { area: string; rotulo: string; icone: string; compartilhada: boolean };

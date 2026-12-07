@@ -8,7 +8,8 @@ import { apagarCriados, existente, membro, novaPessoa, novosCriados, novoServico
 import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
-import { enderecoParaAbrir, lerRegistro, listarAtividade, opcoesDosFiltros } from "./consulta";
+import { enderecoParaAbrir } from "./alvos";
+import { lerRegistro, listarAtividade, opcoesDosFiltros } from "./consulta";
 
 // Cada bloco usa um ano só dele: o banco de integração é um só para a rodada e a Atividade não se apaga (RN18).
 const criados = novosCriados();

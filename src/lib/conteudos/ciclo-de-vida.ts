@@ -7,6 +7,7 @@ import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 import type { Fila } from "@/lib/tarefas/fila";
 
 import { lerNoticia, type NoticiaAberta, type RetratoDaNoticia } from "./carregar";
+import { familiaDo } from "./editor";
 import { ErroConteudo } from "./erros";
 import { desafixarAoSairDoAr } from "./fixar";
 import { conferirMotivo } from "./motivo";
@@ -14,7 +15,6 @@ import { gravarPorCima, registrarAtividadeNoticia, travarNoticia } from "./salva
 import {
   exigirEmAlgumTipo,
   exigirNoConteudo,
-  familiaDo,
   palavrasDo,
   podeNoConteudo,
   registrarAtividadeConteudo,
