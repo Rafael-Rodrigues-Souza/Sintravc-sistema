@@ -69,7 +69,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 
 | Entidade | Campos | Regras |
 |---|---|---|
-| **Atividade** | `id`; `quando`; `ator_tipo` (pessoa, sistema, associado); `ator_id?`; `acao`; `area`; `alvo_tipo`; `alvo_id`; `alvo_rotulo`; `detalhe` (JSON); `motivo?` | **Só inserção**: UPDATE e DELETE são bloqueados no banco (RNF04). Guardada por 5 anos (E25). Visível só para o ADM. |
+| **Atividade** | `id`; `quando`; `ator_tipo` (pessoa, sistema, associado); `ator_id?`; `acao`; `area`; `alvo_tipo`; `alvo_id`; `alvo_rotulo`; `detalhe` (JSON); `motivo?` | **Só inserção**: UPDATE e DELETE são bloqueados no banco (RNF04). Guardada por 5 anos (E25). A tela Atividade é do ADM geral, que vê tudo, e do ADM Comunicação, que vê só as áreas compartilhadas que ele vê no painel (lista de permitidas, sem Equipe, Acesso e Agendamentos), com filtros, detalhe e exportação em planilha só pelo ADM geral (E73). |
 | **Parametro** | `chave` PK; `valor` (JSON); `descricao`; `regra` | Valores do `regras-de-negocio.md` §3, criados pela migração e lidos com cache de 60 s (T4, E35). Só o ADM altera, direto no banco. |
 | **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral são do #23; a limpeza de 90 dias, do #25. |
 
@@ -213,7 +213,8 @@ Tudo é conferido **no servidor**, em toda ação (RNF01); esconder o botão nã
 | Categorias | ✔ | ✔ | — | — | — | — | — |
 | Configurações › Site | ✔ | ✔ | — | — | — | — | — |
 | Equipe: convidar, reenviar e cancelar convite, editar, nova senha, redefinir duas etapas, desativar, reativar (E41) | ✔ | — | — | — | — | — | — |
-| Atividade: ver | ✔ | ✔ | — | — | — | — | — |
+| Atividade: ver (o ADM Comunicação só as áreas compartilhadas que vê no painel, E73) | ✔ | ✔ | — | — | — | — | — |
+| Atividade: ver todas as áreas (Equipe, Acesso, Agendamentos, Serviços) e os filtros de atendimento | ✔ | — | — | — | — | — | — |
 | Atividade: exportar | ✔ | — | — | — | — | — | — |
 | Visão geral e notificações do painel | ✔ | ✔ | ◐ só notificações | ✔ | ◐ só notificações | — | — |
 | Serviços: ver a lista (o ATD e o ADM Atendimento em “Somente consulta” no que não alteram, E66) | ✔ | — | ✔ | — | ✔ | — | — |
@@ -259,7 +260,7 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - Serviços e horários (ATD, ADM), editar e novo, e a versão mobile (E66);
   - Agenda do dia (ATD, todos os serviços, outro responsável, ADM) e da semana, Pessoas atendidas e Agendar no balcão com exceção ao limite (E67). Detalhe com histórico, presença pendente (244:37671), cancelar, remarcar, aba Bloqueios e aba Atendimentos da pessoa atendida (E68).
 - **Painel · administração:**
-  - Atividade;
+  - Atividade: lista por dia com filtros em seletores, detalhe só leitura e Exportar planilha (E73);
   - Equipe e perfis: convidar, editar, menu de ações, redefinir duas etapas, desativar (N5);
   - Configurações: Site, Categorias e Regras de segurança (só leitura, “Regras fixas do sistema”, RF55);
   - 403 (N1) e 500 (N2).
