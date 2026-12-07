@@ -1,7 +1,6 @@
 CREATE TABLE "redirecionamento_url" (
 	"origem" text PRIMARY KEY NOT NULL,
 	"destino" text NOT NULL,
-	"codigo" smallint DEFAULT 301 NOT NULL,
 	"criado_em" timestamp with time zone DEFAULT now() NOT NULL,
 	"atualizado_em" timestamp with time zone DEFAULT now() NOT NULL
 );

@@ -4733,13 +4733,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "codigo": {
-          "name": "codigo",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 301
-        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",

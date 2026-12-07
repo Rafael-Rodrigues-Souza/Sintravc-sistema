@@ -19,27 +19,29 @@ import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { noticiaParaLer } from "@/lib/conteudos/para-ler";
 import { lerEnvSite } from "@/lib/env";
-import { descricaoDaNoticia, IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
+import { descricaoDaNoticia } from "@/lib/noticias-do-site/compartilhar";
 import { leiaTambem, maisLidas, noticiaPeloSlug } from "@/lib/noticias-do-site/consultas";
 import { enderecoDaLista } from "@/lib/noticias-do-site/filtros";
+import { IMAGEM_DE_COMPARTILHAR, metadadosDa404, OPEN_GRAPH_DO_SITE } from "@/lib/site/metadados";
 
 /** Uma leitura por visita: generateMetadata e a página usam a mesma notícia. */
 const carregar = cache(async (slug: string) => (/^[a-z0-9-]{1,120}$/.test(slug) ? noticiaPeloSlug(slug) : null));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const noticia = await carregar((await params).slug);
-  if (!noticia) return { title: "Página não encontrada" };
+  if (!noticia) return metadadosDa404();
   const { dados } = noticia;
   const descricao = descricaoDaNoticia(dados);
   // Capa: a imagem da prévia (P4). Sem capa, a imagem padrão do SINTRAVC (comentário da #15).
   const imagem = noticia.capa
     ? { url: noticia.capa.original, alt: noticia.capa.alt, ...(noticia.capa.largura && noticia.capa.altura ? { width: noticia.capa.largura, height: noticia.capa.altura } : {}) }
-    : { url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura, alt: "SINTRAVC" };
+    : IMAGEM_DE_COMPARTILHAR;
   return {
     title: dados.titulo,
     description: descricao,
     alternates: { canonical: `/noticias/${noticia.slug}` },
     openGraph: {
+      ...OPEN_GRAPH_DO_SITE,
       type: "article",
       title: dados.titulo,
       description: descricao,

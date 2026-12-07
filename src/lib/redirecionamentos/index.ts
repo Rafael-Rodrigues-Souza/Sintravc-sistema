@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import { banco } from "@/lib/db";
 import { redirecionamentoUrl } from "@/lib/db/schema";
 
-import { normalizarOrigem } from "./origem";
+import { normalizarCaminho } from "./origem";
 
 /**
  * O destino de um endereço do site antigo, ou null (E75). Procura primeiro com a consulta
@@ -11,8 +11,8 @@ import { normalizarOrigem } from "./origem";
  * depois de importar, vale na hora. Se o banco falhar, segue sem redirecionar (o site não cai por isso).
  */
 export async function destinoDe(caminho: string, consulta: string): Promise<string | null> {
-  const comConsulta = normalizarOrigem(caminho + consulta);
-  const soCaminho = normalizarOrigem(caminho);
+  const comConsulta = normalizarCaminho(caminho + consulta);
+  const soCaminho = normalizarCaminho(caminho);
   const candidatos = [...new Set([comConsulta, soCaminho].filter((c): c is string => c !== null))];
   if (candidatos.length === 0) return null;
   try {

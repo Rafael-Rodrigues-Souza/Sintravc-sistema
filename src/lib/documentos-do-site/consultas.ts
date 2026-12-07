@@ -33,7 +33,7 @@ const dados = sql`${conteudoVersao.snapshot} -> 'dados'`;
 const versaoNoAr = and(eq(conteudoVersao.conteudoId, conteudo.id), eq(conteudoVersao.versao, conteudo.versao));
 
 /** O documento está no ar: publicado, com endereço e data. */
-const noAr = (tipo: TipoDocumento) =>
+export const noAr = (tipo: TipoDocumento) =>
   and(eq(conteudo.tipo, tipo), eq(conteudo.estado, "publicado"), isNotNull(conteudo.slug), isNotNull(conteudo.publicadoEm));
 
 /** O SELECT base: o retrato no ar (sem o texto pesquisável, que pode ter 200 mil caracteres) e o tamanho do PDF. */

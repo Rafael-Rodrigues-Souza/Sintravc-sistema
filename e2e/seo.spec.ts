@@ -92,6 +92,11 @@ test("quem abre um endereço do site antigo cai na notícia nova; sem destino, n
   await page.goto(antigaComAcento);
   await expect(page).toHaveURL(new RegExp(`/noticias/${slug}$`));
 
+  // Com a barra do fim, um salto só, direto ao destino (sem o 308 do Next antes).
+  const comBarra = await request.get(`${antigaHtml}/`, { maxRedirects: 0 });
+  expect(comBarra.status()).toBe(301);
+  expect(comBarra.headers().location).toMatch(new RegExp(`/noticias/${slug}$`));
+
   // Sem destino: a 404 do site.
   const semDestino = await page.goto(`${PREFIXO}/sem-destino-${n}.html`);
   expect(semDestino?.status()).toBe(404);
@@ -100,6 +105,20 @@ test("quem abre um endereço do site antigo cai na notícia nova; sem destino, n
   // O painel não foi redirecionado.
   await page.goto("/painel");
   await expect(page).toHaveURL(/\/painel/);
+});
+
+test("a página 404 tem título, descrição e prévia do link, e fica fora do Google", async ({ page }) => {
+  for (const endereco of ["/pagina-que-nao-existe-e2e", "/noticias/noticia-que-nao-existe-e2e", "/documentos/editais/edital-que-nao-existe-e2e"]) {
+    const resposta = await page.goto(endereco);
+    expect(resposta?.status(), endereco).toBe(404);
+    await expect(page).toHaveTitle("Página não encontrada · SINTRAVC");
+    for (const seletor of ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[property="og:image"]']) {
+      await expect(page.locator(seletor), `${seletor} em ${endereco}`).toHaveAttribute("content", /\S/);
+    }
+    // O próprio Next põe o noindex na 404: uma tag só, sem repetir.
+    await expect(page.locator('meta[name="robots"]'), endereco).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]'), endereco).toHaveAttribute("content", /noindex/);
+  }
 });
 
 test("fora da produção (sem INDEXAR_SITE), o robots.txt bloqueia tudo e as páginas saem com noindex", async ({ request }) => {

@@ -7,8 +7,9 @@ import { LINKS } from "@/components/site/navegacao";
 import { PaginaDeErro } from "@/components/site/pagina-de-erro";
 import { Button } from "@/components/ui/button";
 import { ERRO_404 } from "@/conteudo/site";
+import { metadadosDa404 } from "@/lib/site/metadados";
 
-export const metadata: Metadata = { title: ERRO_404.titulo };
+export const metadata: Metadata = metadadosDa404();
 
 const ATALHOS = [
   { ...LINKS.editais, icone: "/site/icone-documento.svg" },

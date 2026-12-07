@@ -2,25 +2,30 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { enderecoPublicoDoConteudo } from "@/lib/conteudos/enderecos";
 import { publicarNoticia } from "@/lib/conteudos/publicar";
 import { banco } from "@/lib/db";
 import { redirecionamentoUrl } from "@/lib/db/schema";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
 import { pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
+import { conteudoGravado, criadosDaVisaoGeral } from "@/testes/visao-geral";
 
 import { importarRedirecionamentos, type LinhaDoArquivo } from "./importar";
+
+const criados = criadosDaVisaoGeral();
 
 // A tabela é global: cada teste começa e termina sem redirecionamentos.
 afterEach(async () => {
   await banco().delete(redirecionamentoUrl);
+  await criados.apagar();
 });
 
 const linhas = (...pares: [string, string][]): LinhaDoArquivo[] => pares.map(([origem, destino], i) => ({ linha: i + 1, origem, destino }));
 
 async function gravados() {
   return banco()
-    .select({ origem: redirecionamentoUrl.origem, destino: redirecionamentoUrl.destino, codigo: redirecionamentoUrl.codigo })
+    .select({ origem: redirecionamentoUrl.origem, destino: redirecionamentoUrl.destino })
     .from(redirecionamentoUrl)
     .orderBy(redirecionamentoUrl.origem);
 }
@@ -39,8 +44,8 @@ describe("importarRedirecionamentos (B2, D7, E75)", () => {
 
     expect(r.gravadas).toBe(1);
     expect(await gravados()).toEqual([
-      { origem: "/?p=12", destino: "/noticias", codigo: 301 },
-      { origem: "/antiga.html", destino: "/comunicados", codigo: 301 },
+      { origem: "/?p=12", destino: "/noticias" },
+      { origem: "/antiga.html", destino: "/comunicados" },
     ]);
   });
 
@@ -85,7 +90,31 @@ describe("importarRedirecionamentos (B2, D7, E75)", () => {
       publicada,
     ]);
     expect(r.recusadas.every((x) => /página do site novo/.test(x.motivo))).toBe(true);
-    expect(await gravados()).toEqual([{ origem: "/noticias/antiga-que-nao-existe", destino: "/contato", codigo: 301 }]);
+    expect(await gravados()).toEqual([{ origem: "/noticias/antiga-que-nao-existe", destino: "/contato" }]);
+  });
+
+  it("recusa a origem que o proxy nunca vê (arquivos do site, logos e ícones)", async () => {
+    const r = await importarRedirecionamentos(
+      linhas(["/site/antiga.html", "/contato"], ["/marca/logo.png", "/contato"], ["/icon.png", "/contato"], ["/apple-icon.png", "/contato"], ["/sitezinho", "/contato"]),
+    );
+
+    expect(r.recusadas.map((x) => x.origem)).toEqual(["/site/antiga.html", "/marca/logo.png", "/icon.png", "/apple-icon.png"]);
+    expect((await gravados()).map((g) => g.origem)).toEqual(["/sitezinho"]);
+  });
+
+  it("não deixa um endereço antigo esconder um conteúdo que pode voltar ao ar (oculto, arquivado, agendado)", async () => {
+    const autor = await pessoaDaEquipe("ADM");
+    const enderecos: string[] = [];
+    for (const [tipo, estado] of [["noticia", "oculto"], ["edital", "arquivado"], ["acordo", "agendado"]] as const) {
+      const slug = `volta-${randomUUID().slice(0, 8)}`;
+      await conteudoGravado(criados, autor, { tipo, estado, slug, versao: 1, jaPublicado: true, publicadoEm: new Date() });
+      enderecos.push(enderecoPublicoDoConteudo(tipo, slug));
+    }
+
+    const r = await importarRedirecionamentos(linhas(...enderecos.map((e): [string, string] => [e, "/contato"])));
+
+    expect(r.recusadas.map((x) => x.origem)).toEqual(enderecos);
+    expect(await gravados()).toEqual([]);
   });
 
   it("recusa origem igual ao destino e cadeia, também com o que já estava gravado", async () => {

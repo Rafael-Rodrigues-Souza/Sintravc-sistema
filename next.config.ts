@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: raiz },
   // A fila de tarefas (E44) roda no Node, sem passar pelo empacotador.
   serverExternalPackages: ["pg-boss"],
+  // A barra do fim é tirada no src/proxy.ts, depois de procurar o endereço antigo: assim
+  // "/antiga/" vai ao destino com um 301 só, sem o 308 do Next antes (E75).
+  skipTrailingSlashRedirect: true,
   experimental: {
     // forbidden() e a tela 403 do painel (N1).
     authInterrupts: true,

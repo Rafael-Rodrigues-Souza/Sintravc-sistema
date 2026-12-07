@@ -3,9 +3,9 @@ import { sql } from "drizzle-orm";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
 import { redirecionamentoUrl } from "@/lib/db/schema";
-import { conteudosNoAr, PAGINAS_FIXAS } from "@/lib/site/enderecos-no-ar";
+import { conteudosNoAr, enderecosDeConteudos, PAGINAS_FIXAS } from "@/lib/site/enderecos-no-ar";
 
-import { ehAreaDoSiteNovo, ehCaminhoInterno, normalizarOrigem } from "./origem";
+import { caminhoSemConsulta, ehAreaDoSiteNovo, ehCaminhoInterno, normalizarCaminho } from "./origem";
 
 /** Uma linha do arquivo (D7): `linha` é o número no arquivo, para o relatório. */
 export type LinhaDoArquivo = { linha: number; origem: string; destino: string };
@@ -22,8 +22,6 @@ export type RelatorioDaImportacao = {
 /** Endereços do site novo que não são páginas, mas que um endereço antigo também não pode esconder. */
 const OUTROS_DO_SITE_NOVO = ["/documentos", "/sitemap.xml", "/robots.txt"];
 
-const semConsulta = (caminho: string) => caminho.split("?")[0]!;
-
 /**
  * Grava a lista de URLs do site antigo (B2, D7, E75). Pode rodar de novo: a mesma origem é
  * atualizada, sem duplicar. Linhas com problema ficam fora e voltam no relatório; o resto é
@@ -33,15 +31,18 @@ export async function importarRedirecionamentos(linhas: LinhaDoArquivo[]): Promi
   const relatorio: RelatorioDaImportacao = { gravadas: 0, semDestino: [], recusadas: [], destinoNaoEncontrado: [] };
 
   return banco().transaction(async (tx) => {
-    const noAr = new Set((await conteudosNoAr(tx)).map((c) => c.caminho));
-    const doSiteNovo = new Set([...PAGINAS_FIXAS, ...OUTROS_DO_SITE_NOVO, ...noAr]);
+    const fixas = [...PAGINAS_FIXAS, ...OUTROS_DO_SITE_NOVO];
+    // O destino precisa estar no ar; a origem não pode esconder nada que tenha endereço, mesmo fora do ar
+    // (oculto, arquivado, agendado), porque pode voltar.
+    const existe = new Set([...fixas, ...(await conteudosNoAr(tx)).map((c) => c.caminho)]);
+    const protegidos = new Set([...fixas, ...(await enderecosDeConteudos(tx))]);
     const existentes = await tx.select({ origem: redirecionamentoUrl.origem, destino: redirecionamentoUrl.destino }).from(redirecionamentoUrl);
 
     // 1ª passada: cada linha sozinha. A mesma origem repetida no arquivo: vale a última.
     const validas = new Map<string, { linha: number; origemDigitada: string; destino: string }>();
     for (const { linha, origem: origemDigitada, destino: destinoDigitado } of linhas) {
       const recusar = (motivo: string) => relatorio.recusadas.push({ linha, origem: origemDigitada, motivo });
-      const origem = normalizarOrigem(origemDigitada);
+      const origem = normalizarCaminho(origemDigitada);
       if (!origem) {
         recusar("o endereço antigo não é um endereço");
         continue;
@@ -54,10 +55,10 @@ export async function importarRedirecionamentos(linhas: LinhaDoArquivo[]): Promi
         recusar("o destino precisa ser um caminho deste site, começando com / (ex.: /noticias/greve)");
         continue;
       }
-      const destino = normalizarOrigem(destinoDigitado)!;
+      const destino = normalizarCaminho(destinoDigitado)!;
       // A Home só com "/" exato (ehAreaDoSiteNovo): "/?p=123" é post do site antigo.
-      const caminho = semConsulta(origem);
-      if (ehAreaDoSiteNovo(origem) || (caminho !== "/" && doSiteNovo.has(caminho))) {
+      const caminho = caminhoSemConsulta(origem);
+      if (ehAreaDoSiteNovo(origem) || (caminho !== "/" && protegidos.has(caminho))) {
         recusar("o endereço antigo é uma página do site novo e não pode ser redirecionado");
         continue;
       }
@@ -77,7 +78,7 @@ export async function importarRedirecionamentos(linhas: LinhaDoArquivo[]): Promi
         relatorio.recusadas.push({ linha, origem: origemDigitada, motivo: "forma uma cadeia: o destino também é um endereço antigo" });
         continue;
       }
-      if (!doSiteNovo.has(semConsulta(destino))) relatorio.destinoNaoEncontrado.push({ linha, origem, destino });
+      if (!existe.has(caminhoSemConsulta(destino))) relatorio.destinoNaoEncontrado.push({ linha, origem, destino });
       gravar.push({ origem, destino });
     }
 
@@ -89,7 +90,7 @@ export async function importarRedirecionamentos(linhas: LinhaDoArquivo[]): Promi
       .values(gravar)
       .onConflictDoUpdate({
         target: redirecionamentoUrl.origem,
-        set: { destino: sql`excluded.destino`, codigo: 301, atualizadoEm: new Date() },
+        set: { destino: sql`excluded.destino`, atualizadoEm: new Date() },
       });
     await registrarAtividade(tx, {
       ator: { tipo: "sistema" },

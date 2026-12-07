@@ -63,7 +63,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Midia** | `id`; `chave_r2`; `nome_arquivo`; `tipo` (imagem, pdf, documento); `mime`; `largura?`; `altura?`; `bytes`; `paginas?`; `variantes` (larguras das cópias WebP do site, E71); `alt?`; `legenda?` (“Legenda e crédito”); `enviado_por` FK | Aceita JPG, PNG, WebP, HEIC, PDF, DOCX, XLSX, ODT e ODS, detectados pelos bytes; HEIC vira JPG; imagens acima de 2400 px são reduzidas e perdem os metadados (RN15, E39); cada imagem ganha cópias WebP de 480 a 2400 px para o site (E71). Até 10 MB; logo de parceiro até 2 MB (R7). |
 | **MidiaUso** | `midia_id` FK; `dono_tipo`; `dono_id` | Mantida pelo servidor. Só pode excluir mídia sem uso (RN16). |
 | **ConfigSite** | registro único (`id = 'site'`, JSON validado por Zod em `src/lib/config-site/esquema.ts`): contato (endereço, cidade, CEP, telefone, WhatsApp da recepção, e-mail, horário), mensagem pronta do Filiar-se, redes (Instagram, YouTube, Facebook, canal no WhatsApp; rede sem link fica escondida em todo o site, e, sem canal, o ícone do WhatsApp da barra e do rodapé abre a recepção, E57), missão, história (marcos com âncora, ano, título, resumo e texto); programa ao vivo (`programa`: ligado, canal, dias, início e fim na Bahia, editável por ADM e COM na área Rádio Chofer, E61) e contadores manuais (`contadores`: um número opcional por rede, `instagram`, `youtube` e `canalWhatsapp`; vazio esconde a linha, E62) | Fonte única do site (RN43). Atualiza em até 1 min. Criada com dados de exemplo junto com a estrutura do site; editada em Configurações › Site por ADM e ADM Comunicação, menos o `programa` (E72). |
-| **RedirecionamentoUrl** | `origem` PK (normalizada por `normalizarOrigem`); `destino` (caminho deste site); `codigo` (301) | Preserva as URLs antigas (B2, D7). Carregada por `pnpm importar-redirecionamentos`; o proxy responde 301 em cada página aberta, sem cache. Não aceita origem que esconda o site novo nem cadeia (E75). |
+| **RedirecionamentoUrl** | `origem` PK (normalizada por `normalizarCaminho`); `destino` (caminho deste site) | Preserva as URLs antigas (B2, D7). Carregada por `pnpm importar-redirecionamentos`; o proxy responde sempre 301 em cada página aberta, sem cache. Não aceita origem que esconda o site novo (os `CAMINHOS_DO_SITE_NOVO`, as páginas fixas e todo conteúdo com slug) nem cadeia (E75). |
 
 ### 2.3 Transversais (Fase 1)
 
@@ -361,7 +361,7 @@ Valem os RNF01–RNF15 de `requisitos.md`, com os ajustes de E05, E22, E26, E28,
   - conferido pela skill `conferir-responsivo` e por e2e `@responsivo`, que rodam nos projetos do `playwright.config.ts` (um por perfil de `RESPONSIVO`);
   - painel abaixo do `lg` (celulares e tablets em pé): barra de baixo, “Mais” em folha inferior, Conteúdos e editores como nos frames mobile (E49); telas sem frame mobile seguem o padrão do E50.
 - **SEO:**
-  - título, descrição e imagem de compartilhamento por página (a capa da notícia é a imagem padrão, P4); as páginas fixas usam `metadadosDaPagina` (E75);
+  - título, descrição e imagem de compartilhamento por página (a capa da notícia é a imagem padrão, P4); as páginas fixas e a 404 usam `metadadosDaPagina`, e a 404 sai com o `noindex` que o Next já põe (E75);
   - mapa do site em `/sitemap.xml`, com as páginas fixas, as notícias e os documentos no ar (E75);
   - só a produção é indexada: `INDEXAR_SITE=true`; sem ela, `robots.txt` com `Disallow: /` e `X-Robots-Tag: noindex` (E75);
   - **redirecionamentos 301 das URLs antigas** (B2), carregados por `pnpm importar-redirecionamentos` (E75).

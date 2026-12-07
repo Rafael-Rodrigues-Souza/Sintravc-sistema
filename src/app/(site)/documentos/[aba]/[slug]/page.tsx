@@ -14,8 +14,9 @@ import { dataNaBahia } from "@/lib/datas";
 import { documentoPeloSlug } from "@/lib/documentos-do-site/consultas";
 import { ABAS, abaDoSegmento, enderecoDaAba } from "@/lib/documentos-do-site/filtros";
 import { documentoNaLista } from "@/lib/documentos-do-site/pagina";
-import { descricaoParaCompartilhar, IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
+import { descricaoParaCompartilhar } from "@/lib/noticias-do-site/compartilhar";
 import { lerParametro } from "@/lib/parametros";
+import { IMAGEM_DE_COMPARTILHAR, metadadosDa404, OPEN_GRAPH_DO_SITE } from "@/lib/site/metadados";
 import { cn } from "@/lib/utils";
 
 type Params = Promise<{ aba: string; slug: string }>;
@@ -31,17 +32,24 @@ const carregar = cache(async (segmento: string, slug: string) => {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { aba, slug } = await params;
   const achado = await carregar(aba, slug);
-  if (!achado) return { title: "Página não encontrada" };
+  if (!achado) return metadadosDa404();
   const { dados } = achado.doc;
   const endereco = `/documentos/${achado.aba}/${achado.doc.slug}`;
   const descricao = descricaoParaCompartilhar(dados.resumo || [dados.numero, dados.abrangencia].filter(Boolean).join(" · ") || dados.titulo);
-  const imagem = { url: IMAGEM_PADRAO_COMPARTILHAR.caminho, width: IMAGEM_PADRAO_COMPARTILHAR.largura, height: IMAGEM_PADRAO_COMPARTILHAR.altura, alt: "SINTRAVC" };
   return {
     title: dados.titulo,
     description: descricao,
     alternates: { canonical: endereco },
-    openGraph: { type: "article", title: dados.titulo, description: descricao, url: endereco, images: [imagem], publishedTime: achado.doc.publicadoEm.toISOString() },
-    twitter: { card: "summary_large_image", title: dados.titulo, description: descricao, images: [imagem.url] },
+    openGraph: {
+      ...OPEN_GRAPH_DO_SITE,
+      type: "article",
+      title: dados.titulo,
+      description: descricao,
+      url: endereco,
+      images: [IMAGEM_DE_COMPARTILHAR],
+      publishedTime: achado.doc.publicadoEm.toISOString(),
+    },
+    twitter: { card: "summary_large_image", title: dados.titulo, description: descricao, images: [IMAGEM_DE_COMPARTILHAR.url] },
   };
 }
 

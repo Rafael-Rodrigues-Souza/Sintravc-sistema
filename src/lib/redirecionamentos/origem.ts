@@ -1,12 +1,11 @@
 /**
- * Forma única de um endereço do site antigo (E75). A mesma função roda na importação do CSV e no
- * proxy, para "/notícias/ação" digitado no arquivo bater com "/not%C3%ADcias/a%C3%A7%C3%A3o" pedido
- * pelo navegador. Puro: sem banco.
- *
- * Fica com o caminho e a consulta (?p=123), sem domínio e sem a barra do fim. Maiúsculas ficam
- * como estão, porque alguns sites antigos diferenciam. Devolve null quando não dá para ler.
+ * Forma única de um endereço deste site ou do antigo (E75): caminho e consulta, sem domínio e sem a
+ * barra do fim, com os acentos codificados como o navegador manda. A mesma função roda na
+ * importação do CSV (origem e destino) e no proxy, para "/notícias/ação?busca=é" digitado no arquivo
+ * bater com o pedido do navegador. Puro: sem banco.
+ * Maiúsculas ficam como estão, porque alguns sites antigos diferenciam. Devolve null quando não dá para ler.
  */
-export function normalizarOrigem(entrada: string): string | null {
+export function normalizarCaminho(entrada: string): string | null {
   let texto = entrada.trim();
   if (!texto) return null;
   // "sintravc.org.br/x" sem esquema: o domínio não é parte do caminho.
@@ -17,30 +16,44 @@ export function normalizarOrigem(entrada: string): string | null {
   } catch {
     return null;
   }
-  let caminho = url.pathname;
-  try {
-    // Decodifica e codifica de novo: %c3%a7, %C3%A7 e "ç" viram a mesma coisa.
-    caminho = encodeURI(decodeURI(caminho));
-  } catch {
-    // "%E0%A4%A" incompleto: fica como o navegador mandou.
-  }
+  let caminho = codificarIgual(url.pathname);
   if (caminho.length > 1) caminho = caminho.replace(/\/+$/, "");
-  return caminho + url.search;
+  return caminho + codificarIgual(url.search);
 }
+
+/** Decodifica e codifica de novo: %c3%a7, %C3%A7 e "ç" viram a mesma coisa; "&", "=" e "%2F" ficam. */
+function codificarIgual(parte: string): string {
+  try {
+    return encodeURI(decodeURI(parte));
+  } catch {
+    return parte; // "%E0%A4%A" incompleto: fica como o navegador mandou.
+  }
+}
+
+/** O caminho sem a consulta: "/x?p=1" → "/x". */
+export const caminhoSemConsulta = (endereco: string) => endereco.split("?")[0]!;
 
 /** O destino só pode ser um caminho deste site ("/x"), nunca outro domínio ("//x", "https://"). */
 export function ehCaminhoInterno(destino: string): boolean {
   return /^\/(?![/\\])/.test(destino);
 }
 
-/** Origens que pertencem ao site novo e nunca são redirecionadas (E75). */
-const PREFIXOS_DO_SITE_NOVO = ["/painel", "/api", "/_next"];
+/**
+ * Caminhos do sistema novo que nunca são redirecionados (E75): o painel, a API, os arquivos do Next,
+ * os do `public` (site/, marca/) e os ícones. A importação recusa origem aqui dentro, e o proxy não
+ * procura redirecionamento para eles: uma lista só, para os dois nunca divergirem.
+ */
+export const PAINEL = "/painel";
+export const CAMINHOS_DO_SITE_NOVO = [PAINEL, "/api", "/_next", "/site", "/marca", "/icon.png", "/apple-icon.png"];
 
 /**
- * A origem é a Home ou começa numa área do sistema novo (painel, API, arquivos do Next).
+ * A origem é a Home ou cai num dos CAMINHOS_DO_SITE_NOVO.
  * "/?p=123" não é a Home: é o endereço típico de post do site antigo e pode ser redirecionado.
  */
 export function ehAreaDoSiteNovo(origem: string): boolean {
-  const caminho = origem.split("?")[0]!;
-  return origem === "/" || PREFIXOS_DO_SITE_NOVO.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+  const caminho = caminhoSemConsulta(origem);
+  return origem === "/" || CAMINHOS_DO_SITE_NOVO.some((p) => estaEm(caminho, p));
 }
+
+/** O caminho é a pasta ou fica dentro dela: "/painel" e "/painel/x" estão em "/painel"; "/painel-antigo", não. */
+export const estaEm = (caminho: string, pasta: string) => caminho === pasta || caminho.startsWith(`${pasta}/`);
