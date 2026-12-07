@@ -355,7 +355,11 @@ export type ParceriaVencendo = { id: string; nome: string; venceEm: Date; dias: 
  */
 export async function parceriasVencendo(deps: Deps): Promise<ParceriaVencendo[]> {
   exigir(deps.quem, "ver", RECURSO);
-  const agora = deps.agora ?? new Date();
+  return consultarParceriasVencendo(deps.agora ?? new Date());
+}
+
+/** A consulta do alerta P5, sem conferir quem pede: o T07 (sem pessoa) e quem já conferiu. */
+export async function consultarParceriasVencendo(agora: Date): Promise<ParceriaVencendo[]> {
   const limite = await lerParametro("alerta.parceria_vence_dias");
   const linhas = await banco()
     .select({ id: parceiro.id, nome: parceiro.nome, estado: parceiro.estado, comecaEm: parceiro.comecaEm, venceEm: parceiro.venceEm })

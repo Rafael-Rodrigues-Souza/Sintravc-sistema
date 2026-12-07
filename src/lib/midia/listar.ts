@@ -28,7 +28,7 @@ export type ItemMidia = {
 };
 
 /** Imagem sem texto alternativo (vazio ou só espaços): não pode ser publicada (RN15). */
-const semAlt = and(eq(midia.tipo, "imagem"), or(isNull(midia.alt), sql`btrim(${midia.alt}) = ''`));
+export const semAlt = and(eq(midia.tipo, "imagem"), or(isNull(midia.alt), sql`btrim(${midia.alt}) = ''`));
 
 const CONDICAO: Record<FiltroMidia, SQL | undefined> = {
   todos: undefined,
