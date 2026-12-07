@@ -99,4 +99,10 @@ describe("lerEnvSite", () => {
   it("sem URL_SITE, para com erro que diz o nome da variável", () => {
     expect(() => lerEnvSite({})).toThrow(/URL_SITE/);
   });
+
+  it("o site só é indexado com INDEXAR_SITE=true (E75)", () => {
+    expect(lerEnvSite({ URL_SITE: "http://localhost:3000" }).INDEXAR_SITE).toBe(false);
+    expect(lerEnvSite({ URL_SITE: "https://sintravc.org.br", INDEXAR_SITE: "true" }).INDEXAR_SITE).toBe(true);
+    expect(lerEnvSite({ URL_SITE: "https://sintravc.org.br", INDEXAR_SITE: "false" }).INDEXAR_SITE).toBe(false);
+  });
 });

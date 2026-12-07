@@ -23,6 +23,7 @@
     "teste:email": "tsx scripts/teste-email.ts",
     "teste:arquivo": "tsx scripts/teste-arquivo.ts",
     "criar-admin": "tsx scripts/criar-admin.ts",
+    "importar-redirecionamentos": "tsx scripts/importar-redirecionamentos.ts",
     "dev:pessoas-teste": "tsx scripts/dev-pessoas-teste.ts",
     "dev:noticias-exemplo": "tsx scripts/dev-noticias-exemplo.ts",
     "dev:documentos-exemplo": "tsx scripts/dev-documentos-exemplo.ts",
