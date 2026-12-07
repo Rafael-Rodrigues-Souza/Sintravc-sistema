@@ -73,7 +73,7 @@ describe("Precisa de atenção (RN44, E74)", () => {
     const parado = await conteudoGravado(criados, adm, { tipo: "noticia", atualizadoEm: new Date(AGORA.getTime() - 8 * DIA) });
     const seteExatos = await conteudoGravado(criados, adm, { tipo: "noticia", atualizadoEm: new Date(AGORA.getTime() - 7 * DIA) });
 
-    const { rascunhos } = await levantarSituacoes(AGORA);
+    const { rascunhos } = await levantarSituacoes(AGORA, null);
     const tarefa = (await tarefasDeAtencao({ quem: adm, agora: AGORA })).find((t) => t.chave === "rascunhos");
 
     expect(rascunhos.map((r) => r.id)).toContain(parado.id);

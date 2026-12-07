@@ -44,6 +44,27 @@ export function somarDias(dia: string, dias: number): string {
   return new Date(Date.UTC(ano, mes - 1, d + dias)).toISOString().slice(0, 10);
 }
 
+/** O instante `dias` dias antes (o “parado há mais de N dias”, E74): conta tempo corrido, não calendário. */
+export function voltarDias(instante: Date, dias: number): Date {
+  return new Date(instante.getTime() - dias * DIA_MS);
+}
+
+/** Quantos dias do calendário vão de `de` até `ate` ("2026-11-10" → "2026-11-12" dá 2; negativo se já passou). */
+export function diferencaEmDias(de: string, ate: string): number {
+  return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / DIA_MS);
+}
+
+/** "2026-W45": a semana ISO (começa na segunda) de um dia do calendário da Bahia (o resumo semanal, E74). */
+export function semanaIso(dia: string): string {
+  const data = new Date(`${dia}T00:00:00Z`);
+  const diaDaSemana = data.getUTCDay() || 7;
+  // A quinta-feira da mesma semana decide o ano ISO.
+  data.setUTCDate(data.getUTCDate() + 4 - diaDaSemana);
+  const inicioDoAno = Date.UTC(data.getUTCFullYear(), 0, 1);
+  const semana = Math.ceil(((data.getTime() - inicioDoAno) / DIA_MS + 1) / 7);
+  return `${data.getUTCFullYear()}-W${String(semana).padStart(2, "0")}`;
+}
+
 /** "08:12:03", no horário da Bahia (o detalhe da Atividade, E73). */
 export function horaComSegundosNaBahia(data: Date): string {
   const parte = partesNaBahia(data, { hour: "2-digit", minute: "2-digit", second: "2-digit" });

@@ -142,6 +142,20 @@ test("Notificações · o sino mostra as não lidas, abrir leva à tela e marca 
   expect(lida?.lida_em).not.toBeNull();
 });
 
+test("Notificações · com mais de 50 não lidas, a aba “Não lidas” mostra o mesmo número do sino", async ({ page }) => {
+  // A lista carrega só as 50 mais novas (E74); o número vem da contagem, como no sino.
+  await consultar(
+    (sql) => sql`insert into notificacao_equipe (pessoa_id, tipo, texto)
+      select ${pessoas.adm.id}, 'e2e.muitas', 'Aviso ' || n from generate_series(1, 51) n returning id`,
+  );
+  await entrarComo(page, pessoas.adm, "/painel");
+  const [linha] = await consultar((sql) => sql`select count(*)::int as total from notificacao_equipe where pessoa_id = ${pessoas.adm.id} and lida_em is null`);
+  const total = Number(linha?.total);
+  expect(total).toBeGreaterThan(50);
+  await page.getByRole("button", { name: `Notificações, ${total} não lidas` }).click();
+  await expect(page.getByRole("dialog", { name: "Notificações" }).getByRole("button", { name: `Não lidas (${total})` })).toBeVisible();
+});
+
 test("Busca global · Ctrl K abre, as setas escolhem, Enter abre e Esc fecha devolvendo o foco", async ({ page }) => {
   const [noticia] = await consultar(
     (sql) => sql`insert into conteudo (tipo, titulo, autor_id, atualizado_por) values ('noticia', ${NOTICIA}, ${pessoas.adm.id}, ${pessoas.adm.id}) returning id`,

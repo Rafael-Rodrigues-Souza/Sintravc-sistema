@@ -25,6 +25,7 @@ import {
   rotuloDaChamada,
   type DadosDaHomeNoNavegador,
 } from "@/lib/pagina-inicial/regras";
+import { encurtar } from "@/lib/textos";
 import { cn } from "@/lib/utils";
 
 import { StatusDoSalvamento } from "../conteudos/pecas-do-editor";
@@ -573,7 +574,7 @@ function MenuDoItem({
 }) {
   const classeDoItem =
     "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2.5 texto-pequeno text-texto-primario outline-none data-[highlighted]:bg-fundo-superficie-alt";
-  const curto = titulo.length > 40 ? `${titulo.slice(0, 39).trimEnd()}…` : titulo;
+  const curto = encurtar(titulo);
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild disabled={travado}>

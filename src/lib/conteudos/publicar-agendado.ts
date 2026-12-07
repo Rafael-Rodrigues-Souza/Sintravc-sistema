@@ -120,7 +120,7 @@ export async function registrarFalhaDaPublicacao(
       await tx.insert(notificacaoEquipe).values(
         destinatarios.map((p) => ({
           pessoaId: p.id,
-          tipo: `${familia}.agendamento_falhou`,
+          tipo: `${familia}.agendamento_falhou` as const,
           texto: `A publicação agendada de “${titulo}” falhou. ${quemVoltou} para os rascunhos.`,
           link,
         })),

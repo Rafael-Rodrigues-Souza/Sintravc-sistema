@@ -8,12 +8,14 @@ import { banco } from "@/lib/db";
 import { notificacaoEquipe } from "@/lib/db/schema";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
+import type { TipoDeNotificacao } from "./textos";
+
 const RECURSO = { tipo: "notificacao_painel" } as const;
 
-/** As mais novas que a lista mostra (as antigas saem na limpeza de 90 dias, #25). */
+/** Limite técnico (E74): as mais novas que a lista mostra; as antigas saem na limpeza de 90 dias (#25). */
 export const LIMITE_DA_LISTA = 50;
 
-export type Notificacao = { id: string; tipo: string; texto: string; link: string | null; lida: boolean; criadaEm: Date };
+export type Notificacao = { id: string; tipo: TipoDeNotificacao; texto: string; link: string | null; lida: boolean; criadaEm: Date };
 
 const daPessoa = (quem: QuemDaEquipe) => eq(notificacaoEquipe.pessoaId, quem.id);
 

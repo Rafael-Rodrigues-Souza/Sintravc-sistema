@@ -15,7 +15,7 @@ async function comAvisos(perfil: "ATD" | "COM", n: number) {
   pessoas.push(quem.id);
   const ids = await banco()
     .insert(notificacaoEquipe)
-    .values(Array.from({ length: n }, (_, i) => ({ pessoaId: quem.id, tipo: "visao_geral.vigencia", texto: `Aviso ${i + 1}`, link: "/painel/conteudos" })))
+    .values(Array.from({ length: n }, (_, i) => ({ pessoaId: quem.id, tipo: "visao_geral.vigencia" as const, texto: `Aviso ${i + 1}`, link: "/painel/conteudos" })))
     .returning({ id: notificacaoEquipe.id });
   return { quem, ids: ids.map((l) => l.id) };
 }

@@ -4,11 +4,13 @@
  */
 import { and, asc, count, desc, eq, gte, inArray, min, ne, sql } from "drizzle-orm";
 
-import { podeNoConteudo, type TipoDeConteudo } from "@/lib/conteudos/tipo-do-conteudo";
+import { tiposQueVe as tiposDeConteudoQueVe, type TipoDeConteudo } from "@/lib/conteudos/tipo-do-conteudo";
+import { voltarDias } from "@/lib/datas";
 import { banco } from "@/lib/db";
 import { conteudo } from "@/lib/db/schema";
-import { lerParametro } from "@/lib/parametros";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
+
+import { regraDoRascunhoParado } from "./rascunho-parado";
 
 type Deps = { quem: QuemDaEquipe; agora?: Date };
 
@@ -32,28 +34,25 @@ export type ConteudoResumido = {
   agendadoPara: Date | null;
 };
 
-const DIA = 24 * 60 * 60 * 1000;
-
 function tiposQueVe(quem: QuemDaEquipe): TipoDeConteudo[] {
   exigir(quem, "ver", { tipo: "visao_geral" });
-  return (["noticia", "edital", "acordo"] as const).filter((tipo) => podeNoConteudo(quem, "ver", { tipo, autorId: "", jaPublicado: true }));
+  return tiposDeConteudoQueVe(quem);
 }
 
 export async function contadoresPorEstado(deps: Deps): Promise<Contadores> {
   const tipos = tiposQueVe(deps.quem);
   const agora = deps.agora ?? new Date();
-  const diasParado = await lerParametro("alerta.rascunho_parado_dias");
+  const { dias: diasParado, parado } = await regraDoRascunhoParado(agora);
   const vazio: Contadores = { noAr: 0, publicadosEm7Dias: 0, agendados: 0, proximoAgendado: null, rascunhos: 0, rascunhosParados: 0, diasParado, ocultos: 0 };
   if (tipos.length === 0) return vazio;
 
-  const semanaPassada = new Date(agora.getTime() - 7 * DIA);
-  const paradoDesde = new Date(agora.getTime() - diasParado * DIA);
+  const semanaPassada = voltarDias(agora, 7);
   const linhas = await banco()
     .select({
       estado: conteudo.estado,
       total: count(),
       recentes: count(sql`case when ${conteudo.publicadoEm} >= ${semanaPassada.toISOString()}::timestamptz then 1 end`),
-      parados: count(sql`case when ${conteudo.atualizadoEm} < ${paradoDesde.toISOString()}::timestamptz then 1 end`),
+      parados: count(sql`case when ${parado} then 1 end`),
       proximo: min(sql<Date>`case when ${conteudo.agendadoPara} >= ${agora.toISOString()}::timestamptz then ${conteudo.agendadoPara} end`),
     })
     .from(conteudo)

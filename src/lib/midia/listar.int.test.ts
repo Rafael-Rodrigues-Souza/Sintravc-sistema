@@ -8,7 +8,7 @@ import { midia, midiaUso, pessoaEquipe } from "@/lib/db/schema";
 import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
 import { imagem, office, pdf } from "@/testes/arquivos/gerar";
 
-import type { QuemDaEquipe } from "@/lib/permissoes";
+import { SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { enviarMidia } from "./enviar";
 import { contarMidia, detalharMidia, listarMidia } from "./listar";
@@ -36,15 +36,20 @@ async function lote(marca: string) {
 }
 
 describe("listarMidia e contarMidia (Figma 116:2727)", () => {
+  it("quem não vê a Mídia (Atendimento) não lista os arquivos (RNF01)", async () => {
+    const atendimento: QuemDaEquipe = { tipo: "equipe", id: randomUUID(), perfil: "ATD" };
+    await expect(listarMidia({}, { quem: atendimento })).rejects.toBeInstanceOf(SemPermissao);
+  });
+
   it("a busca ignora acento e maiúsculas e a ordem é do mais novo para o mais antigo", async () => {
     const marca = `b${randomUUID().slice(0, 8)}`;
-    const { foto, fotoComAlt, edital, ata } = await lote(marca);
+    const { quem, foto, fotoComAlt, edital, ata } = await lote(marca);
 
-    const todos = await listarMidia({ busca: marca.toUpperCase() });
+    const todos = await listarMidia({ busca: marca.toUpperCase() }, { quem });
     expect(todos.itens.map((i) => i.id)).toEqual([ata, edital, fotoComAlt, foto]);
     expect(todos.total).toBe(4);
 
-    const semAcento = await listarMidia({ busca: `${marca}-assembleia convocacao` });
+    const semAcento = await listarMidia({ busca: `${marca}-assembleia convocacao` }, { quem });
     expect(semAcento.itens.map((i) => i.id)).toEqual([foto]);
   });
 
@@ -55,8 +60,8 @@ describe("listarMidia e contarMidia (Figma 116:2727)", () => {
     ["sem_alt", ["foto"]],
   ] as const)("filtro %s", async (filtro, esperados) => {
     const marca = `f${randomUUID().slice(0, 8)}`;
-    const ids = await lote(marca);
-    const lista = await listarMidia({ filtro, busca: marca });
+    const { quem, ...ids } = await lote(marca);
+    const lista = await listarMidia({ filtro, busca: marca }, { quem });
     expect(lista.itens.map((i) => i.id)).toEqual(esperados.map((nome) => ids[nome]));
   });
 
@@ -68,7 +73,7 @@ describe("listarMidia e contarMidia (Figma 116:2727)", () => {
       { midiaId: edital, donoTipo: "documento", donoId: randomUUID() },
     ]);
 
-    const [item] = (await listarMidia({ filtro: "pdfs", busca: marca })).itens;
+    const [item] = (await listarMidia({ filtro: "pdfs", busca: marca }, { quem })).itens;
     expect(item).toMatchObject({ id: edital, tipo: "pdf", paginas: 2, enviadoPor: quem.nome, usos: 2 });
 
     const detalhe = await detalharMidia(edital);
@@ -91,9 +96,9 @@ describe("listarMidia e contarMidia (Figma 116:2727)", () => {
 
   it("pagina os resultados", async () => {
     const marca = `p${randomUUID().slice(0, 8)}`;
-    const { foto, fotoComAlt, edital, ata } = await lote(marca);
-    const primeira = await listarMidia({ busca: marca, porPagina: 3, pagina: 1 });
-    const segunda = await listarMidia({ busca: marca, porPagina: 3, pagina: 2 });
+    const { quem, foto, fotoComAlt, edital, ata } = await lote(marca);
+    const primeira = await listarMidia({ busca: marca, porPagina: 3, pagina: 1 }, { quem });
+    const segunda = await listarMidia({ busca: marca, porPagina: 3, pagina: 2 }, { quem });
     expect(primeira.itens.map((i) => i.id)).toEqual([ata, edital, fotoComAlt]);
     expect(segunda.itens.map((i) => i.id)).toEqual([foto]);
     expect(segunda.total).toBe(4);

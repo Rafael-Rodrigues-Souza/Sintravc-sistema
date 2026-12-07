@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
+import type { TipoDeNotificacao } from "@/lib/notificacoes/textos";
+
 import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
 
@@ -16,7 +18,7 @@ export const notificacaoEquipe = pgTable(
       .notNull()
       .references(() => pessoaEquipe.id, { onDelete: "cascade" }),
     /** O que aconteceu, no formato área.evento (ex.: "noticia.agendamento_falhou"). */
-    tipo: text().notNull(),
+    tipo: text().$type<TipoDeNotificacao>().notNull(),
     texto: text().notNull(),
     /** Endereço no painel para resolver (ex.: o editor da notícia). */
     link: text(),

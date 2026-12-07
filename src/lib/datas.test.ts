@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anoNaBahia, bahiaParaUtc, camposEmTexto, dataHoraNaBahia } from "./datas";
+import { anoNaBahia, bahiaParaUtc, camposEmTexto, dataHoraNaBahia, diferencaEmDias, semanaIso, voltarDias } from "./datas";
 
 describe("dataHoraNaBahia", () => {
   it("escreve a data no horário da Bahia (RNF06)", () => {
@@ -53,5 +53,27 @@ describe("anoNaBahia (ano do rodapé, RNF06)", () => {
 
   it("à meia-noite de 1º/1 na Bahia, já é o ano novo", () => {
     expect(anoNaBahia(new Date("2027-01-01T03:00:00Z"))).toBe(2027);
+  });
+});
+
+describe("semanaIso", () => {
+  it.each([
+    ["2036-06-02", "2036-W23"],
+    ["2036-06-08", "2036-W23"],
+    ["2036-06-09", "2036-W24"],
+    ["2027-01-01", "2026-W53"],
+    ["2026-12-28", "2026-W53"],
+    ["2025-12-29", "2026-W01"],
+  ])("%s é %s", (dia, semana) => {
+    expect(semanaIso(dia)).toBe(semana);
+  });
+});
+
+describe("voltarDias e diferencaEmDias", () => {
+  it("voltarDias conta tempo corrido; diferencaEmDias conta o calendário", () => {
+    expect(voltarDias(new Date("2026-11-10T12:00:00Z"), 7).toISOString()).toBe("2026-11-03T12:00:00.000Z");
+    expect(diferencaEmDias("2026-11-10", "2026-11-12")).toBe(2);
+    expect(diferencaEmDias("2026-12-31", "2027-01-01")).toBe(1);
+    expect(diferencaEmDias("2026-11-12", "2026-11-10")).toBe(-2);
   });
 });

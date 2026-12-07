@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { GrupoDaBusca } from "@/lib/busca";
 import type { Notificacao } from "@/lib/notificacoes";
 import { linkSeguro, tituloDaNotificacao } from "@/lib/notificacoes/textos";
+import { contagem } from "@/lib/textos";
 import { telaComBarraPropria, type ItemDoMenu } from "@/lib/permissoes/menu";
 import { diaRelativo, quandoRelativo } from "@/lib/visao-geral/textos";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,7 @@ export function ProvedorDoTopo({ areas, podeVerAtividade, children }: { areas: I
     },
     abrirNotificacoes: () => {
       foco.guardar();
+      contar(); // a aba “Não lidas” usa o mesmo número do sino
       setNotificacoes(true);
     },
     naoLidas,
@@ -106,6 +108,7 @@ export function ProvedorDoTopo({ areas, podeVerAtividade, children }: { areas: I
         aoMudar={setNotificacoes}
         podeVerAtividade={podeVerAtividade}
         devolverFoco={foco.devolver}
+        totalNaoLidas={naoLidas}
         aoMarcar={contar}
       />
     </ContextoDoTopo>
@@ -160,7 +163,7 @@ export function BotaoSino({ redondo = false }: { redondo?: boolean }) {
   return (
     <button
       type="button"
-      aria-label={naoLidas ? `Notificações, ${naoLidas} não ${naoLidas === 1 ? "lida" : "lidas"}` : "Notificações"}
+      aria-label={naoLidas ? `Notificações, ${contagem(naoLidas, "não lida", "não lidas")}` : "Notificações"}
       aria-haspopup="dialog"
       onClick={abrirNotificacoes}
       className={
@@ -292,12 +295,15 @@ function PainelNotificacoes({
   aoMudar,
   podeVerAtividade,
   devolverFoco,
+  totalNaoLidas,
   aoMarcar,
 }: {
   aberto: boolean;
   aoMudar: (aberto: boolean) => void;
   podeVerAtividade: boolean;
   devolverFoco: (evento: Event) => void;
+  /** contarNaoLidas, sem o limite da lista: o mesmo número do sino. */
+  totalNaoLidas: number;
   aoMarcar: () => void;
 }) {
   const router = useRouter();
@@ -377,7 +383,7 @@ function PainelNotificacoes({
               <div role="group" aria-label="Mostrar" className="flex gap-5">
                 {(
                   [
-                    ["nao_lidas", `Não lidas (${naoLidas.length})`],
+                    ["nao_lidas", `Não lidas (${totalNaoLidas})`],
                     ["todas", "Todas"],
                   ] as const
                 ).map(([valor, rotulo]) => (
@@ -395,7 +401,7 @@ function PainelNotificacoes({
                   </button>
                 ))}
               </div>
-              {naoLidas.length > 0 ? (
+              {totalNaoLidas > 0 ? (
                 <button
                   type="button"
                   onClick={marcarTodas}

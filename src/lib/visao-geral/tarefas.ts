@@ -6,14 +6,17 @@ import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
 
 import { editorDo } from "@/lib/conteudos/editor";
 import { podeNoConteudo, rotuloDoConteudo, type TipoDeConteudo } from "@/lib/conteudos/tipo-do-conteudo";
-import { bahiaEmCampos, bahiaParaUtc, diaEmNumeros, horaNaBahia, somarDias } from "@/lib/datas";
+import { bahiaEmCampos, bahiaParaUtc, diaEmNumeros, diferencaEmDias, horaNaBahia, somarDias } from "@/lib/datas";
 import { banco } from "@/lib/db";
 import { conteudo, conteudoVersao, midia } from "@/lib/db/schema";
 import { semAlt } from "@/lib/midia/listar";
 import { lerParametro } from "@/lib/parametros";
-import { consultarParceriasVencendo, type ParceriaVencendo } from "@/lib/parceiros/parceiros";
+import { parceriasVencendo, type ParceriaVencendo } from "@/lib/parceiros/parceiros";
 import { textoDoPrazo, validoAteEmTexto } from "@/lib/parceiros/regras";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
+import { contagem } from "@/lib/textos";
+
+import { regraDoRascunhoParado } from "./rascunho-parado";
 
 export type DocumentoVencendo = { id: string; tipo: TipoDeConteudo; titulo: string; vigenciaFim: string; dias: number };
 export type Agendado = { id: string; tipo: TipoDeConteudo; titulo: string; agendadoPara: Date };
@@ -46,16 +49,16 @@ const parceiroNoPainel = (id: string) => `/painel/beneficios?parceiro=${id}`;
 /** A vigência da versão no ar (o que o site mostra), não a da cópia de trabalho (E42, E46). */
 const dados = sql`${conteudoVersao.snapshot} -> 'dados'`;
 
-export async function levantarSituacoes(agora: Date): Promise<Situacoes> {
-  const [diasVigencia, diasParado] = await Promise.all([
-    lerParametro("alerta.vigencia_documento_dias"),
-    lerParametro("alerta.rascunho_parado_dias"),
-  ]);
+/**
+ * As parcerias são lidas em nome de quem pode cuidar delas (`leitor`, pelo pode()); sem essa pessoa, a
+ * lista vem vazia.
+ */
+export async function levantarSituacoes(agora: Date, leitor: QuemDaEquipe | null): Promise<Situacoes> {
+  const [diasVigencia, { dias: diasParado, parado }] = await Promise.all([lerParametro("alerta.vigencia_documento_dias"), regraDoRascunhoParado(agora)]);
   const hoje = bahiaEmCampos(agora).data;
   const limiteVigencia = somarDias(hoje, diasVigencia);
   const inicioDeHoje = bahiaParaUtc(hoje, "00:00")!;
   const inicioDeAmanha = bahiaParaUtc(somarDias(hoje, 1), "00:00")!;
-  const paradoDesde = new Date(agora.getTime() - diasParado * 24 * 60 * 60 * 1000);
 
   const vigenciaFim = sql<string>`${dados} ->> 'vigenciaFim'`;
   const [documentos, agendadosHoje, rascunhos, [imagens], parceiros] = await Promise.all([
@@ -82,14 +85,14 @@ export async function levantarSituacoes(agora: Date): Promise<Situacoes> {
     banco()
       .select({ id: conteudo.id, tipo: conteudo.tipo, titulo: conteudo.titulo, autorId: conteudo.autorId, atualizadoEm: conteudo.atualizadoEm })
       .from(conteudo)
-      .where(and(eq(conteudo.estado, "rascunho"), lt(conteudo.atualizadoEm, paradoDesde)))
+      .where(parado)
       .orderBy(asc(conteudo.atualizadoEm), asc(conteudo.id)),
     banco().select({ total: count() }).from(midia).where(semAlt),
-    consultarParceriasVencendo(agora),
+    leitor && podeCuidarDasParcerias(leitor) ? parceriasVencendo({ quem: leitor, agora }) : [],
   ]);
 
   return {
-    documentos: documentos.map((d) => ({ ...d, dias: diasEntre(hoje, d.vigenciaFim) })),
+    documentos: documentos.map((d) => ({ ...d, dias: diferencaEmDias(hoje, d.vigenciaFim) })),
     agendadosHoje: agendadosHoje.map((a) => ({ ...a, agendadoPara: a.agendadoPara! })),
     rascunhos,
     imagensSemAlt: imagens?.total ?? 0,
@@ -101,15 +104,34 @@ export async function levantarSituacoes(agora: Date): Promise<Situacoes> {
 /** A lista da Visão geral: só as tarefas que o perfil da pessoa pode corrigir (lista de permitidas). */
 export async function tarefasDeAtencao(deps: { quem: QuemDaEquipe; agora?: Date }): Promise<Tarefa[]> {
   exigir(deps.quem, "ver", { tipo: "visao_geral" });
-  return tarefasPara(deps.quem, await levantarSituacoes(deps.agora ?? new Date()));
+  return tarefasPara(deps.quem, await levantarSituacoes(deps.agora ?? new Date(), deps.quem));
+}
+
+/** Gerenciar parceiros é o que corrige a parceria vencendo (e o que permite lê-las aqui). */
+export const podeCuidarDasParcerias = (quem: QuemDaEquipe) => pode(quem, "gerenciar", { tipo: "beneficio" });
+
+/**
+ * Puro: só o que a pessoa pode corrigir (lista de permitidas). A mesma regra da tela e do aviso das
+ * 07h (E74); o aviso ainda restringe o rascunho ao autor.
+ */
+export function situacoesQuePodeCorrigir(quem: QuemDaEquipe, s: Situacoes): Situacoes {
+  const podeEditar = (c: { tipo: TipoDeConteudo }) => podeNoConteudo(quem, "editar", { tipo: c.tipo, autorId: "", jaPublicado: true });
+  return {
+    ...s,
+    documentos: s.documentos.filter(podeEditar),
+    agendadosHoje: s.agendadosHoje.filter(podeEditar),
+    rascunhos: s.rascunhos.filter((r) => podeNoConteudo(quem, "editar", { tipo: r.tipo, autorId: r.autorId, jaPublicado: false })),
+    imagensSemAlt: pode(quem, "editar_alt", { tipo: "midia" }) ? s.imagensSemAlt : 0,
+    parceiros: podeCuidarDasParcerias(quem) ? s.parceiros : [],
+  };
 }
 
 /** Puro: as situações que a pessoa pode corrigir, como tarefas da tela. */
-export function tarefasPara(quem: QuemDaEquipe, s: Situacoes): Tarefa[] {
+export function tarefasPara(quem: QuemDaEquipe, todas: Situacoes): Tarefa[] {
   const tarefas: Tarefa[] = [];
-  const podeEditar = (c: { tipo: TipoDeConteudo }) => podeNoConteudo(quem, "editar", { tipo: c.tipo, autorId: "", jaPublicado: true });
+  const s = situacoesQuePodeCorrigir(quem, todas);
 
-  for (const d of s.documentos.filter(podeEditar)) {
+  for (const d of s.documentos) {
     tarefas.push({
       chave: `vigencia:${d.id}`,
       tipo: "vigencia",
@@ -119,7 +141,7 @@ export function tarefasPara(quem: QuemDaEquipe, s: Situacoes): Tarefa[] {
       link: editorDo(d.tipo, d.id),
     });
   }
-  for (const a of s.agendadosHoje.filter(podeEditar)) {
+  for (const a of s.agendadosHoje) {
     tarefas.push({
       chave: `agendado:${a.id}`,
       tipo: "agendado_hoje",
@@ -129,41 +151,37 @@ export function tarefasPara(quem: QuemDaEquipe, s: Situacoes): Tarefa[] {
       link: editorDo(a.tipo, a.id),
     });
   }
-  const rascunhos = s.rascunhos.filter(podeEditar);
+  const { rascunhos } = s;
   if (rascunhos.length > 0) {
     const um = rascunhos.length === 1;
     tarefas.push({
       chave: "rascunhos",
       tipo: "rascunhos_parados",
-      titulo: um
-        ? `1 rascunho parado há mais de ${s.diasParado} dias`
-        : `${rascunhos.length} rascunhos parados há mais de ${s.diasParado} dias`,
+      titulo: `${contagem(rascunhos.length, "rascunho parado", "rascunhos parados")} há mais de ${s.diasParado} dias`,
       texto: listaDeTitulos(rascunhos.map((r) => rotuloDoConteudo(r.tipo, r.titulo))),
       acao: "Abrir",
       link: um ? editorDo(rascunhos[0]!.tipo, rascunhos[0]!.id) : "/painel/conteudos?estado=rascunho",
     });
   }
-  if (s.imagensSemAlt > 0 && pode(quem, "editar_alt", { tipo: "midia" })) {
+  if (s.imagensSemAlt > 0) {
     tarefas.push({
       chave: "imagens",
       tipo: "imagens_sem_alt",
-      titulo: s.imagensSemAlt === 1 ? "1 imagem sem texto alternativo" : `${s.imagensSemAlt} imagens sem texto alternativo`,
+      titulo: `${contagem(s.imagensSemAlt, "imagem", "imagens")} sem texto alternativo`,
       texto: "Imagens sem descrição prejudicam a acessibilidade do site.",
       acao: "Corrigir",
       link: MIDIA_SEM_ALT,
     });
   }
-  if (pode(quem, "gerenciar", { tipo: "beneficio" })) {
-    for (const p of s.parceiros) {
-      tarefas.push({
-        chave: `parceiro:${p.id}`,
-        tipo: "parceiro_vencendo",
-        titulo: `Parceria “${p.nome}” ${textoDoPrazo(p.dias)}`,
-        texto: `Válida até ${validoAteEmTexto(p.venceEm)}. Renove o período ou deixe sair do site.`,
-        acao: "Revisar",
-        link: parceiroNoPainel(p.id),
-      });
-    }
+  for (const p of s.parceiros) {
+    tarefas.push({
+      chave: `parceiro:${p.id}`,
+      tipo: "parceiro_vencendo",
+      titulo: `Parceria “${p.nome}” ${textoDoPrazo(p.dias)}`,
+      texto: `Válida até ${validoAteEmTexto(p.venceEm)}. Renove o período ou deixe sair do site.`,
+      acao: "Revisar",
+      link: parceiroNoPainel(p.id),
+    });
   }
   return tarefas;
 }
@@ -180,10 +198,6 @@ function listaDeTitulos(titulos: string[]): string {
   const entre = titulos.slice(0, 2).map((t) => `“${t}”`);
   if (titulos.length <= 2) return entre.join(" e ");
   return `${entre.join(", ")} e mais ${titulos.length - 2}`;
-}
-
-function diasEntre(de: string, ate: string): number {
-  return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
 }
 
 export { MIDIA_SEM_ALT, parceiroNoPainel };

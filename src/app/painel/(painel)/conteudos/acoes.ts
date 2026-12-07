@@ -135,7 +135,7 @@ export async function acaoBuscarMidia(
   if (!validado.success) return { erro: "Busca inválida. Atualize a página e tente de novo." };
   const { so, busca, pagina } = validado.data;
   const env = lerEnvArmazenamento();
-  const { itens, total } = await listarMidia({ filtro: so, busca, pagina, porPagina: ARQUIVOS_POR_VEZ_NO_SELETOR });
+  const { itens, total } = await listarMidia({ filtro: so, busca, pagina, porPagina: ARQUIVOS_POR_VEZ_NO_SELETOR }, { quem: pessoa.quem });
   return {
     total,
     itens: itens.map((item) => ({

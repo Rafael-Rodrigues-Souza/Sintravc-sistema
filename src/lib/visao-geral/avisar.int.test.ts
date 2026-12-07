@@ -8,7 +8,9 @@ import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 import { conteudoGravado, criadosDaVisaoGeral, documentoNoAr, imagemGravada, parceiroNoSite } from "@/testes/visao-geral";
 
-import { avisarTarefasDoDia, semanaIso } from "./avisar";
+import type { TipoDeNotificacao } from "@/lib/notificacoes/textos";
+
+import { avisarTarefasDoDia } from "./avisar";
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -19,7 +21,7 @@ afterAll(async () => {
   await criados.apagar();
 });
 
-const avisosDe = (pessoaId: string, tipo: string) =>
+const avisosDe = (pessoaId: string, tipo: TipoDeNotificacao) =>
   banco()
     .select()
     .from(notificacaoEquipe)
@@ -108,18 +110,5 @@ describe("T07 · avisos da Visão geral no sino (E74)", () => {
       expect(await banco().select().from(notificacaoEquipe).where(eq(notificacaoEquipe.pessoaId, quem.id))).toEqual([]);
     }
     expect((await avisosDe(adm.id, "visao_geral.vigencia")).length).toBeGreaterThan(0);
-  });
-});
-
-describe("semanaIso", () => {
-  it.each([
-    ["2036-06-02", "2036-W23"],
-    ["2036-06-08", "2036-W23"],
-    ["2036-06-09", "2036-W24"],
-    ["2027-01-01", "2026-W53"],
-    ["2026-12-28", "2026-W53"],
-    ["2025-12-29", "2026-W01"],
-  ])("%s é %s", (dia, semana) => {
-    expect(semanaIso(dia)).toBe(semana);
   });
 });

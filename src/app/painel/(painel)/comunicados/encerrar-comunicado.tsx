@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { encurtar } from "@/lib/textos";
 
 import { acaoEncerrarComunicado } from "./acoes";
 
@@ -29,7 +30,6 @@ export function EncerrarComunicado({ id, titulo, className }: { id: string; titu
     router.refresh();
   };
 
-  const curto = titulo.length > 40 ? `${titulo.slice(0, 39).trimEnd()}…` : titulo;
   return (
     <AlertDialog open={aberta} onOpenChange={(a) => !ocupado && setAberta(a)}>
       <AlertDialogTrigger asChild>
@@ -37,23 +37,30 @@ export function EncerrarComunicado({ id, titulo, className }: { id: string; titu
           Encerrar agora
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent
-        icone="/painel/icone-alerta.svg"
-        tom="perigo"
-        titulo="Encerrar comunicado?"
-        descricao={`A faixa “${curto}” sai do site agora, antes do fim do período. O registro continua em Atividade.`}
-      >
-        <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button variant="secundario" size="pequeno" disabled={ocupado}>
-              Manter no ar
-            </Button>
-          </AlertDialogCancel>
-          <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
-            {ocupado ? "Aguarde…" : "Encerrar agora"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmacaoDeEncerrar titulo={titulo} ocupado={ocupado} aoConfirmar={confirmar} />
     </AlertDialog>
+  );
+}
+
+/** A confirmação de “Encerrar agora” (RN14), a mesma na área Comunicados e na Visão geral (E74). */
+export function ConfirmacaoDeEncerrar({ titulo, ocupado, aoConfirmar }: { titulo: string; ocupado: boolean; aoConfirmar: () => void }) {
+  return (
+    <AlertDialogContent
+      icone="/painel/icone-alerta.svg"
+      tom="perigo"
+      titulo="Encerrar comunicado?"
+      descricao={`A faixa “${encurtar(titulo)}” sai do site agora, antes do fim do período. O registro continua em Atividade.`}
+    >
+      <AlertDialogFooter>
+        <AlertDialogCancel asChild>
+          <Button variant="secundario" size="pequeno" disabled={ocupado}>
+            Manter no ar
+          </Button>
+        </AlertDialogCancel>
+        <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={aoConfirmar}>
+          {ocupado ? "Aguarde…" : "Encerrar agora"}
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
   );
 }

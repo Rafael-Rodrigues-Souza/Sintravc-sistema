@@ -7,13 +7,15 @@ import { asc, sql } from "drizzle-orm";
 
 import { editorDo } from "@/lib/conteudos/editor";
 import { listarConteudos } from "@/lib/conteudos/listar";
-import { podeNoConteudo, rotuloDoConteudo } from "@/lib/conteudos/tipo-do-conteudo";
+import { rotuloDoConteudo, tiposQueVe } from "@/lib/conteudos/tipo-do-conteudo";
 import { banco } from "@/lib/db";
 import { categoria } from "@/lib/db/schema";
 import { listarMidia } from "@/lib/midia/listar";
 import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 
 export const MINIMO_DE_LETRAS = 2;
+/** Limite técnico (E74): o termo é para achar um item, não um texto colado. */
+const TAMANHO_MAXIMO_DO_TERMO = 100;
 /** Por grupo: a busca é para pular direto ao item, não para listar tudo. */
 const POR_GRUPO = 5;
 
@@ -26,14 +28,14 @@ const NOME_DA_MIDIA = { imagem: "Imagem", pdf: "PDF", documento: "Documento" } a
 
 export async function buscarNoPainel(termoBruto: string, { quem }: { quem: QuemDaEquipe }): Promise<GrupoDaBusca[]> {
   exigir(quem, "ver", { tipo: "notificacao_painel" }); // a busca é de toda a equipe, como o sino
-  const termo = termoBruto.trim().slice(0, 100);
+  const termo = termoBruto.trim().slice(0, TAMANHO_MAXIMO_DO_TERMO);
   if (termo.length < MINIMO_DE_LETRAS) return [];
 
-  const veConteudo = (["noticia", "edital", "acordo"] as const).some((tipo) => podeNoConteudo(quem, "ver", { tipo, autorId: "", jaPublicado: true }));
+  const veConteudo = tiposQueVe(quem).length > 0;
   const [conteudos, arquivos, categorias] = await Promise.all([
     veConteudo ? listarConteudos({ busca: termo }, { quem }).then((r) => r.itens.slice(0, POR_GRUPO)) : [],
-    // listarMidia não confere quem pede (a página confere a área): a busca confere aqui.
-    pode(quem, "ver", { tipo: "midia" }) ? listarMidia({ busca: termo, porPagina: POR_GRUPO }).then((r) => r.itens) : [],
+    // Quem não vê a Mídia fica sem o grupo (listarMidia também confere e daria erro).
+    pode(quem, "ver", { tipo: "midia" }) ? listarMidia({ busca: termo, porPagina: POR_GRUPO }, { quem }).then((r) => r.itens) : [],
     pode(quem, "ver", { tipo: "categoria" }) ? buscarCategorias(termo) : [],
   ]);
 

@@ -27,6 +27,7 @@ import type { Contadores, ConteudoResumido } from "@/lib/visao-geral/resumo";
 import type { Tarefa } from "@/lib/visao-geral/tarefas";
 import { diaEMes, diaRelativo, quandoCurto, quandoRelativo } from "@/lib/visao-geral/textos";
 import { cn } from "@/lib/utils";
+import { contagem } from "@/lib/textos";
 
 const CARTAO = "rounded-[20px] border border-borda-padrao bg-fundo-superficie";
 
@@ -42,7 +43,7 @@ export function ComunicadoNoAr({ comunicados, agora, podeGerenciar }: { comunica
   const [primeiro] = comunicados;
   if (!primeiro) return null;
   const sai = `${diaRelativo(primeiro.fim, agora) === "Hoje" ? "hoje" : dataNaBahia(primeiro.fim).slice(0, 5)} às ${horaNaBahia(primeiro.fim)}`;
-  const ativos = comunicados.length === 1 ? "1 comunicado no ar" : `${comunicados.length} comunicados no ar`;
+  const ativos = `${contagem(comunicados.length, "comunicado", "comunicados")} no ar`;
   return (
     <section aria-labelledby="comunicado-no-ar" className="flex flex-col gap-3 rounded-[20px] bg-status-aviso-fundo p-4 text-status-aviso-texto sm:flex-row sm:items-center sm:gap-4 sm:px-5">
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -77,9 +78,9 @@ export function ComunicadoNoAr({ comunicados, agora, podeGerenciar }: { comunica
 export function ContadoresDosEstados({ c, agora }: { c: Contadores; agora: Date }) {
   const proximo = c.proximoAgendado ? `Próximo ${quandoCurto(c.proximoAgendado, agora).replace(" · ", " às ").replace(/^\w/, (l) => l.toLowerCase())}` : "Nenhum agendado";
   const itens = [
-    { estado: "publicado", icone: Eye, numero: c.noAr, rotulo: "No ar", apoio: c.publicadosEm7Dias === 1 ? "1 publicado nos últimos 7 dias" : `${c.publicadosEm7Dias} publicados nos últimos 7 dias`, href: "/painel/conteudos?estado=publicado" },
+    { estado: "publicado", icone: Eye, numero: c.noAr, rotulo: "No ar", apoio: `${contagem(c.publicadosEm7Dias, "publicado", "publicados")} nos últimos 7 dias`, href: "/painel/conteudos?estado=publicado" },
     { estado: "agendado", icone: CalendarDays, numero: c.agendados, rotulo: "Agendados", apoio: proximo, href: "/painel/conteudos?estado=agendado" },
-    { estado: "rascunho", icone: PenLine, numero: c.rascunhos, rotulo: "Rascunhos", apoio: `${c.rascunhosParados} ${c.rascunhosParados === 1 ? "parado" : "parados"} há mais de ${c.diasParado} dias`, href: "/painel/conteudos?estado=rascunho" },
+    { estado: "rascunho", icone: PenLine, numero: c.rascunhos, rotulo: "Rascunhos", apoio: `${contagem(c.rascunhosParados, "parado", "parados")} há mais de ${c.diasParado} dias`, href: "/painel/conteudos?estado=rascunho" },
     { estado: "oculto", icone: EyeOff, numero: c.ocultos, rotulo: "Ocultos", apoio: "Fora do site, guardados no painel", href: "/painel/conteudos?estado=oculto" },
   ] as const;
   return (

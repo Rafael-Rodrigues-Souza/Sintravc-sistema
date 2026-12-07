@@ -296,13 +296,13 @@ describe("excluirRascunho (CA-US22.3 a CA-US22.5, RN54, E07)", () => {
     const nome = `capa-${Date.now()}.png`;
     const capa = await enviarImagem(quem, nome);
     const { id } = await rascunhoSalvo(quem, await noticiaCompleta({ capaMidiaId: capa, capaAlt: "Motoristas na garagem" }));
-    expect((await listarMidia({ busca: nome })).itens[0]).toMatchObject({ id: capa, usos: 1 });
+    expect((await listarMidia({ busca: nome }, { quem })).itens[0]).toMatchObject({ id: capa, usos: 1 });
 
     await excluirRascunho({ id }, { quem });
 
     expect(await carregarNoticia(id, { quem })).toBeNull();
     expect((await atividadesDe(id)).at(-1)).toMatchObject({ acao: "noticia.excluir", atorId: quem.id });
-    expect((await listarMidia({ busca: nome })).itens[0]).toMatchObject({ id: capa, usos: 0 });
+    expect((await listarMidia({ busca: nome }, { quem })).itens[0]).toMatchObject({ id: capa, usos: 0 });
   });
 
   it("o que já foi publicado alguma vez não se exclui, nem depois de restaurado como rascunho", async () => {
