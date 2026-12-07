@@ -158,12 +158,15 @@ test("E73 · a Comunicação não tem o menu e o servidor nega (403)", async ({ 
   expect(resposta?.status()).toBe(403);
 });
 
+const DIA_DOS_REGISTROS = "2026-01-15";
+
 test.describe("Atividade no celular e no tablet", { tag: "@responsivo" }, () => {
   // Mais de uma página: o “Ver mais” aparece (dados próprios, porque os jobs de perfil só rodam @responsivo).
+  // Num dia passado só deles: os outros specs do job gravam registros novos, que empurrariam estes para fora da 1ª página.
   test.beforeAll(async () => {
     await consultar(
       (sql) => sql`insert into atividade (quando, ator_tipo, ator_id, acao, area, alvo_tipo, alvo_id, alvo_rotulo)
-        select now() - n * interval '1 minute', 'pessoa', ${pessoas.adm.id}, 'midia.enviar', 'midia', 'midia', gen_random_uuid()::text, 'foto-atividade-' || n || '.jpg'
+        select (${DIA_DOS_REGISTROS} || ' 15:00+00')::timestamptz - n * interval '1 minute', 'pessoa', ${pessoas.adm.id}, 'midia.enviar', 'midia', 'midia', gen_random_uuid()::text, 'foto-atividade-' || n || '.jpg'
         from generate_series(1, 60) as n
         -- Uma vez por banco: vários perfis rodam no mesmo banco numa rodada local.
         where not exists (select 1 from atividade where alvo_rotulo like 'foto-atividade-%')
@@ -172,7 +175,7 @@ test.describe("Atividade no celular e no tablet", { tag: "@responsivo" }, () => 
   });
 
   test("lista sem rolagem lateral, toques de 44 px, Ver mais e o detalhe na folha de baixo", async ({ page, hasTouch }) => {
-    await entrarComo(page, pessoas.adm, "/painel/atividade", { toque: hasTouch });
+    await entrarComo(page, pessoas.adm, `/painel/atividade?periodo=dia&ref=${DIA_DOS_REGISTROS}`, { toque: hasTouch });
     await expect(registro(page, /enviou o arquivo “foto-atividade-1\.jpg”/)).toBeVisible();
     await semRolagemLateral(page);
     if (hasTouch) {
