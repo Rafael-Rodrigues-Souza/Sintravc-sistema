@@ -156,6 +156,16 @@ describe("publicarNoticia: endereço da notícia (P2, E40)", () => {
     expect(await publicarNoticia({ id: a.id, revisaoBase: a.revisao }, { quem, fila: filaEmMemoria().fila })).toMatchObject({ slug: esperado });
     expect(await publicarNoticia({ id: b.id, revisaoBase: b.revisao }, { quem, fila: filaEmMemoria().fila })).toMatchObject({ slug: `${esperado}-2` });
   });
+
+  it("depois de criado, o endereço não muda nem por SQL direto (E75)", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const { id, revisao } = await rascunho(quem, await completa({ titulo: `Endereço fixo ${Date.now()}` }));
+    await publicarNoticia({ id, revisaoBase: revisao }, { quem, fila: filaEmMemoria().fila });
+
+    const recusa = expect.objectContaining({ cause: expect.objectContaining({ message: expect.stringMatching(/endereço/) }) });
+    await expect(banco().update(conteudo).set({ slug: "outro-endereco" }).where(eq(conteudo.id, id))).rejects.toEqual(recusa);
+    await expect(banco().update(conteudo).set({ slug: null }).where(eq(conteudo.id, id))).rejects.toEqual(recusa);
+  });
 });
 
 describe("notícia publicada: cópia de trabalho (E42, E31)", () => {
