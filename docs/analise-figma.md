@@ -312,7 +312,7 @@ Os campos vêm dos rótulos e dados de exemplo das telas. Onde a tela não diz s
 
 **Notificação da equipe**: tipo, texto, lida e criada em. **[FATO]** (113:2228)
 
-**Tarefa “Precisa de atenção”**: é calculada na hora (consulta), não fica guardada. **[INFERÊNCIA]** (RN44)
+**Tarefa “Precisa de atenção”**: é calculada na hora (consulta), não fica guardada; o sino recebe as tarefas às 07h00 (T07). **[FATO]** (RN44, E74)
 
 ---
 
