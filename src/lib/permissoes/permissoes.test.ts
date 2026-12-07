@@ -66,6 +66,7 @@ const matriz: Linha[] = [
     (acao): Linha => [`Equipe: ${acao}`, (q) => pode(q, acao, { tipo: "equipe" }), SO_ADM],
   ),
   ["Atividade: ver", (q) => pode(q, "ver", { tipo: "atividade" }), ADMS_DA_COMUNICACAO],
+  ["Atividade: ver todas as áreas", (q) => pode(q, "ver_todas_as_areas", { tipo: "atividade" }), SO_ADM],
   ["Atividade: exportar", (q) => pode(q, "exportar", { tipo: "atividade" }), SO_ADM],
   ["Visão geral", (q) => pode(q, "ver", { tipo: "visao_geral" }), COMUNICACAO],
   ["Notificações do painel", (q) => pode(q, "ver", { tipo: "notificacao_painel" }), c(S, S, S, S, S, N, N)],
