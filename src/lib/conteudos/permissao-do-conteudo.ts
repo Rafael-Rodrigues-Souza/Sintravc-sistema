@@ -35,3 +35,7 @@ export function exigirEmAlgumTipo(quem: QuemDaEquipe, acao: Exclude<AcaoDoConteu
   if (!pode(quem, acao, { tipo: "noticia" }) && !pode(quem, acao, { tipo: "documento" })) throw new SemPermissao(acao, "noticia");
 }
 
+/** Os tipos de conteúdo que a pessoa pode ver (lista de permitidas): a Visão geral e a busca do Ctrl K. */
+export function tiposQueVe(quem: QuemDaEquipe): DadosDaPermissao["tipo"][] {
+  return (["noticia", "edital", "acordo"] as const).filter((tipo) => podeNoConteudo(quem, "ver", { tipo, autorId: "", jaPublicado: true }));
+}

@@ -28,6 +28,7 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter }
 import { Button } from "@/components/ui/button";
 import { ABAS, type Aba } from "@/lib/comunicados/regras";
 import type { Situacao } from "@/lib/comunicados/regras";
+import { encurtar } from "@/lib/textos";
 import { cn } from "@/lib/utils";
 
 import {
@@ -40,6 +41,7 @@ import {
   type ComunicadoNoFormulario,
   type Resposta,
 } from "./acoes";
+import { ConfirmacaoDeEncerrar } from "./encerrar-comunicado";
 import { FormularioComunicado } from "./formulario-comunicado";
 
 export type ItemNaTela = {
@@ -532,25 +534,23 @@ export function AreaComunicados({
       ) : null}
 
       <AlertDialog open={!!confirmacao} onOpenChange={(aberta) => !aberta && !ocupado && setConfirmacao(null)}>
-        {confirmacao ? (
+        {confirmacao?.tipo === "encerrar" ? (
+          <ConfirmacaoDeEncerrar titulo={confirmacao.item.titulo} ocupado={ocupado} aoConfirmar={confirmar} />
+        ) : confirmacao ? (
           <AlertDialogContent
-            icone={confirmacao.tipo === "encerrar" ? "/painel/icone-alerta.svg" : "/painel/icone-lixeira.svg"}
+            icone="/painel/icone-lixeira.svg"
             tom="perigo"
-            titulo={confirmacao.tipo === "encerrar" ? "Encerrar comunicado?" : "Excluir rascunho?"}
-            descricao={
-              confirmacao.tipo === "encerrar"
-                ? `A faixa “${resumo(confirmacao.item.titulo)}” sai do site agora, antes do fim do período. O registro continua em Atividade.`
-                : `O rascunho “${resumo(confirmacao.item.titulo)}” será apagado de vez. Esta ação não pode ser desfeita.`
-            }
+            titulo="Excluir rascunho?"
+            descricao={`O rascunho “${encurtar(confirmacao.item.titulo)}” será apagado de vez. Esta ação não pode ser desfeita.`}
           >
             <AlertDialogFooter>
               <AlertDialogCancel asChild>
                 <Button variant="secundario" size="pequeno" disabled={ocupado}>
-                  {confirmacao.tipo === "encerrar" ? "Manter no ar" : "Cancelar"}
+                  Cancelar
                 </Button>
               </AlertDialogCancel>
               <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
-                {ocupado ? "Aguarde…" : confirmacao.tipo === "encerrar" ? "Encerrar agora" : "Excluir rascunho"}
+                {ocupado ? "Aguarde…" : "Excluir rascunho"}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -558,10 +558,6 @@ export function AreaComunicados({
       </AlertDialog>
     </div>
   );
-}
-
-function resumo(titulo: string) {
-  return titulo.length > 40 ? `${titulo.slice(0, 39).trimEnd()}…` : titulo;
 }
 
 function Selo({ situacao }: { situacao: Situacao }) {
@@ -630,7 +626,7 @@ function Menu({
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          aria-label={`Ações do comunicado “${resumo(item.titulo)}”`}
+          aria-label={`Ações do comunicado “${encurtar(item.titulo)}”`}
           className="alvo-toque inline-flex size-9 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <MoreHorizontal aria-hidden className="size-4" />

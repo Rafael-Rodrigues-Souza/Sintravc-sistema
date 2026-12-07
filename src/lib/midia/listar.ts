@@ -2,6 +2,7 @@ import { and, count, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { banco } from "@/lib/db";
 import { midia, midiaUso, pessoaEquipe } from "@/lib/db/schema";
+import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
 import type { UsoDaMidia } from "./erros";
 import type { TipoMidia } from "./preparar";
@@ -28,7 +29,7 @@ export type ItemMidia = {
 };
 
 /** Imagem sem texto alternativo (vazio ou só espaços): não pode ser publicada (RN15). */
-const semAlt = and(eq(midia.tipo, "imagem"), or(isNull(midia.alt), sql`btrim(${midia.alt}) = ''`));
+export const semAlt = and(eq(midia.tipo, "imagem"), or(isNull(midia.alt), sql`btrim(${midia.alt}) = ''`));
 
 const CONDICAO: Record<FiltroMidia, SQL | undefined> = {
   todos: undefined,
@@ -68,8 +69,10 @@ export const POR_PAGINA = 48;
 
 /** A grade da Mídia: do mais novo para o mais antigo, com filtro, busca e páginas. */
 export async function listarMidia(
-  opcoes: { filtro?: FiltroMidia; busca?: string; pagina?: number; porPagina?: number } = {},
+  opcoes: { filtro?: FiltroMidia; busca?: string; pagina?: number; porPagina?: number },
+  { quem }: { quem: QuemDaEquipe },
 ): Promise<{ itens: ItemMidia[]; total: number }> {
+  exigir(quem, "ver", { tipo: "midia" });
   const porPagina = opcoes.porPagina ?? POR_PAGINA;
   const pagina = Math.max(1, opcoes.pagina ?? 1);
   const onde = and(CONDICAO[opcoes.filtro ?? "todos"], condicaoDaBusca(opcoes.busca));

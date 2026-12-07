@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { FaixaSemInternet } from "@/components/painel/faixa-sem-internet";
 import { NavegacaoLateral } from "@/components/painel/navegacao-lateral";
 import { BarraDeBaixo, ProvedorDoMais, TopoMobile } from "@/components/painel/navegacao-mobile";
+import { BarraDoTopo, ProvedorDoTopo } from "@/components/painel/topo";
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import { pode } from "@/lib/permissoes";
 import { itensDoMenu } from "@/lib/permissoes/menu";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 /**
  * Moldura do painel: só abre com sessão válida da equipe (E05). O menu sai de pode() (RN06): o mesmo
  * para o menu lateral (a partir de lg) e para o topo e a barra de baixo do celular (E49), que toda
- * rota do painel recebe daqui.
+ * rota do painel recebe daqui. O topo (busca Ctrl K e sino, E74) também.
  */
 export default async function LayoutPainel({ children }: { children: React.ReactNode }) {
   const pessoa = await sessaoDaEquipe();
@@ -33,15 +34,18 @@ export default async function LayoutPainel({ children }: { children: React.React
 
   return (
     <ProvedorDoMais {...menu}>
-      <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">
-        <NavegacaoLateral {...menu} {...criar} />
-        <TopoMobile pessoa={menu.pessoa} />
-        <main className="flex min-w-0 flex-1 flex-col">
-          <FaixaSemInternet />
-          {children}
-        </main>
-        <BarraDeBaixo grupos={menu.grupos} {...criar} />
-      </div>
+      <ProvedorDoTopo areas={menu.grupos.flatMap((g) => g.itens)} podeVerAtividade={pode(pessoa.quem, "ver", { tipo: "atividade" })}>
+        <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">
+          <NavegacaoLateral {...menu} {...criar} />
+          <TopoMobile pessoa={menu.pessoa} />
+          <main className="flex min-w-0 flex-1 flex-col">
+            <BarraDoTopo />
+            <FaixaSemInternet />
+            {children}
+          </main>
+          <BarraDeBaixo grupos={menu.grupos} {...criar} />
+        </div>
+      </ProvedorDoTopo>
     </ProvedorDoMais>
   );
 }

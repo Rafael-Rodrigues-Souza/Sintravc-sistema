@@ -13,6 +13,7 @@ import { FUSO } from "@/lib/datas";
 import type { Transacao } from "@/lib/db";
 import type { Enviar } from "@/lib/email";
 import { lerParametro } from "@/lib/parametros";
+import { avisarTarefasDoDia } from "@/lib/visao-geral/avisar";
 
 import {
   FILA_COMUNICADO,
@@ -24,6 +25,7 @@ import {
   FILA_PENDENTES_DIARIO,
   FILA_PUBLICAR_AGENDADO,
   FILA_PUBLICAR_AGENDADO_FALHOU,
+  FILA_VISAO_GERAL_DIARIO,
   type Fila,
   type PedidoComunicado,
   type PedidoDesafixar,
@@ -154,6 +156,7 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
       await boss.offWork(FILA_PARCEIRO, { wait: true });
       await boss.offWork(FILA_PARCEIROS_DIARIO, { wait: true });
       await boss.offWork(FILA_PENDENTES_DIARIO, { wait: true });
+      await boss.offWork(FILA_VISAO_GERAL_DIARIO, { wait: true });
     },
     async parar() {
       await boss.stop({ graceful: true, timeout: ESPERA_AO_DESLIGAR_MS });
@@ -225,6 +228,13 @@ async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fi
   await boss.schedule(FILA_PENDENTES_DIARIO, "59 23 * * *", null, { tz: FUSO, missed: "once" });
   await boss.work(FILA_PENDENTES_DIARIO, busca, async ([job]) => {
     if (job) await marcarPendentes();
+  });
+  // T07, diária às 07h00 da Bahia (E74): as tarefas da Visão geral vão para o sino. A chave pela situação
+  // evita aviso repetido, então rodar de novo (tentativa, `missed: "once"`) não duplica nada.
+  await garantirFila(boss, FILA_VISAO_GERAL_DIARIO, { retryLimit: tentativas, retryDelay: intervalo });
+  await boss.schedule(FILA_VISAO_GERAL_DIARIO, "0 7 * * *", null, { tz: FUSO, missed: "once" });
+  await boss.work(FILA_VISAO_GERAL_DIARIO, busca, async ([job]) => {
+    if (job) await avisarTarefasDoDia();
   });
   // Rede de segurança: a tarefa que nem chegou a terminar (servidor caiu no meio, tempo esgotado).
   await boss.work<PedidoPublicacao>(FILA_PUBLICAR_AGENDADO_FALHOU, busca, async ([job]) => {

@@ -90,6 +90,7 @@ export async function acaoEncerrarComunicado(pedido: unknown): Promise<Resposta>
   try {
     await encerrarComunicado(lido.data, { quem: (await sessaoDaEquipe()).quem });
     revalidatePath(CAMINHO);
+    revalidatePath("/painel"); // o bloco “Comunicado no ar” da Visão geral (E74)
     return { tipo: "ok" };
   } catch (erro) {
     return erroParaResposta(erro, "encerrar o comunicado");

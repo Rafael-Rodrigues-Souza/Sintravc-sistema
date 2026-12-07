@@ -28,7 +28,7 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
       // Tablet deitado, notebook e computador: menu lateral, sem barra de baixo nem topo mobile.
       await expect(menuLateral(page)).toBeVisible();
       await expect(barra(page)).toBeHidden();
-      await expect(page.getByRole("button", { name: "Buscar" })).toBeHidden();
+      await expect(page.getByRole("button", { name: "Buscar", exact: true })).toBeHidden();
       return;
     }
 
@@ -37,21 +37,15 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
     await expect(barra(page).getByRole("link", { name: "Início" })).toHaveAttribute("aria-current", "page");
     await semRolagemLateral(page);
 
-    // Busca e sino: como no Figma, mas travados até a #23 (E49); o toque mostra o aviso.
-    const buscar = page.getByRole("button", { name: "Buscar" });
-    await expect(buscar).toHaveAttribute("aria-disabled", "true");
-    await expect(buscar).toHaveAccessibleDescription("Disponível em breve");
-    // aria-disabled: o Playwright não toca sozinho num botão travado, mas a pessoa toca.
-    await (hasTouch ? buscar.tap({ force: true }) : buscar.click({ force: true }));
-    await expect(page.getByText("A busca do painel está disponível em breve.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Notificações" })).toHaveAttribute("aria-disabled", "true");
-    // Com cara de travado, como os botões “Disponível em breve” do E40: borda tracejada, apagado e cadeado.
-    for (const nome of ["Buscar", "Notificações"]) {
-      const botao = page.getByRole("button", { name: nome });
-      await expect(botao).toHaveCSS("border-top-style", "dashed");
-      await expect(botao.getByTestId("cadeado")).toBeVisible();
-      expect(Number(await botao.evaluate((el) => getComputedStyle(el).opacity)), `${nome} apagado`).toBeLessThan(1);
-    }
+    // Busca e sino do topo (E49, E74): abrem a busca global e o painel de notificações.
+    await apertar(page.getByRole("button", { name: "Buscar", exact: true }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Buscar no painel" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Buscar no painel" })).toBeHidden();
+    await apertar(page.getByRole("button", { name: /^Notificações/ }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Notificações" })).toBeVisible();
+    await apertar(page.getByRole("dialog", { name: "Notificações" }).getByRole("button", { name: "Fechar" }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Notificações" })).toBeHidden();
 
     await apertar(barra(page).getByRole("link", { name: "Conteúdos" }), hasTouch);
     await expect(page).toHaveURL(/\/painel\/conteudos$/);
@@ -124,7 +118,7 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
     await expect(page).toHaveURL(/\/painel\/conteudos\/noticia\/nova$/);
     // O editor tem barra própria: sem a barra de navegação nem o topo mobile (E49).
     await expect(barra(page)).toBeHidden();
-    await expect(page.getByRole("button", { name: "Buscar" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Buscar", exact: true })).toBeHidden();
 
     await page.goto("/painel");
     await apertar(barra(page).getByRole("button", { name: "Mais" }), hasTouch);

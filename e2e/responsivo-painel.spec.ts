@@ -3,6 +3,7 @@ import sharp from "sharp";
 
 import { RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { consultar } from "./banco";
 import { apertar } from "./entrar";
 import {
   ALTURA_BAIXA,
@@ -54,8 +55,15 @@ test("o corte do celular no CSS (avisos acima da barra) e no “Mais” é RESPO
   await assentar(page);
 
   // Logo abaixo do corte, o aviso sobe acima da barra de baixo; no corte, volta ao lugar de sempre.
-  await page.getByRole("button", { name: "Buscar" }).click({ force: true });
-  await expect(page.getByText("A busca do painel está disponível em breve.")).toBeVisible();
+  // O aviso vem de “Marcar todas como lidas” no sino (E74), com uma notificação só deste teste.
+  await consultar(
+    (sql) => sql`insert into notificacao_equipe (pessoa_id, tipo, texto) values (${pessoas.adm.id}, 'teste.aviso', 'Aviso para o teste do corte') returning id`,
+  );
+  await page.reload();
+  await page.getByRole("button", { name: /^Notificações, \d+ não lidas?$/ }).click();
+  await page.getByRole("dialog", { name: "Notificações" }).getByRole("button", { name: "Marcar todas como lidas" }).click();
+  await expect(page.getByText("Todas as notificações foram marcadas como lidas")).toBeVisible();
+  await page.keyboard.press("Escape");
   // A lista dos avisos tem altura zero (cada aviso fica por cima dela): mede-se a base dela.
   const avisos = page.locator('[data-sonner-toaster][data-y-position="bottom"]');
   const baseDosAvisos = () => avisos.evaluate((el) => parseFloat(getComputedStyle(el).bottom));

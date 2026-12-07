@@ -101,7 +101,7 @@ export async function marcarPendentes(deps: { agora?: Date } = {}): Promise<{ ma
         const total = seus.reduce((soma, a) => soma + a.total, 0);
         return {
           pessoaId,
-          tipo: "agenda.presenca_pendente",
+          tipo: "agenda.presenca_pendente" as const,
           texto: `${plural(total)} com presença pendente: ${listaDeServicos(seus)}. Registre Atendido ou Faltou.`,
           link: LINK,
           chave: `agenda.pendente:${dia}:${pessoaId}`,
@@ -109,7 +109,7 @@ export async function marcarPendentes(deps: { agora?: Date } = {}): Promise<{ ma
       }),
       ...adms.map((a) => ({
         pessoaId: a.id,
-        tipo: "agenda.presenca_pendente_resumo",
+        tipo: "agenda.presenca_pendente_resumo" as const,
         texto: `Resumo do dia: ${plural(totalGeral)} com presença pendente na agenda: ${listaDeServicos(abertos)}.`,
         link: LINK,
         chave: `agenda.pendente:${dia}:resumo:${a.id}`,

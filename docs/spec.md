@@ -71,7 +71,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 |---|---|---|
 | **Atividade** | `id`; `quando`; `ator_tipo` (pessoa, sistema, associado); `ator_id?`; `acao`; `area`; `alvo_tipo`; `alvo_id`; `alvo_rotulo`; `detalhe` (JSON); `motivo?` | **Só inserção**: UPDATE e DELETE são bloqueados no banco (RNF04). Guardada por 5 anos (E25). A tela Atividade é do ADM geral, que vê tudo, e do ADM Comunicação, que vê só as áreas compartilhadas que ele vê no painel (lista de permitidas, sem Equipe, Acesso e Agendamentos), com filtros, detalhe e exportação em planilha só pelo ADM geral (E73). |
 | **Parametro** | `chave` PK; `valor` (JSON); `descricao`; `regra` | Valores do `regras-de-negocio.md` §3, criados pela migração e lidos com cache de 60 s (T4, E35). Só o ADM altera, direto no banco. |
-| **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral são do #23; a limpeza de 90 dias, do #25. |
+| **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral seguem o E74 (cada pessoa lê e marca só as próprias; o link só é seguido dentro de `/painel/`); a `chave` única evita aviso repetido. A limpeza de 90 dias é do #25. |
 
 ### 2.4 Associado e agendamentos (Fase 2; Servico e ServicoHorario na Fase 1, E66; PessoaAtendida e Agendamento na Fase 1, E67)
 
@@ -133,7 +133,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 - **Exclusão definitiva:** só de rascunho nunca publicado, pelo autor ou pelo ADM (RN54).
 - **Versões:** são guardadas a cada publicação e podem ser restauradas como rascunho, sem tirar a atual do ar (E31, E45).
 - **Editar o que está no ar:** o editor salva uma cópia de trabalho; o site só muda em “Publicar alterações”, e “Descartar alterações” volta a cópia para a versão publicada (E42). O aviso de alterações não publicadas compara o conteúdo com a versão no ar, não o número de gravações: mudar e desfazer não deixa aviso, e salvar sem mudar nada não grava nem vai para a Atividade (E47).
-- **Documentos oficiais:** só o ADM, só em PDF e com confirmação de versão oficial a cada ida ao ar (RN12, E46). O selo de vigência é calculado (C2, E46). Aviso 2 dias antes do fim da vigência (RN44, #23). O PDF é aberto ou baixado no painel por `/painel/documentos/[id]/pdf`, que confere a permissão (E46). **No site** (E60): abas Editais (agrupados pelo mês da publicação, filtro de tipo e ano da publicação) e Acordos coletivos (pelo início da vigência, com o quadro do ano e filtro desse ano); busca no título, número, resumo, abrangência, partes e texto pesquisável; destaque e “Faltam N dias” pela mesma regra do selo Prazo; documento aberto em `/documentos/{editais|acordos-coletivos}/[slug]` (N18); PDF público em `/documentos/{aba}/[slug]/pdf?modo=abrir|baixar`, só do que está no ar (versão publicada), com `private, no-cache`. O que não está no ar responde 404.
+- **Documentos oficiais:** só o ADM, só em PDF e com confirmação de versão oficial a cada ida ao ar (RN12, E46). O selo de vigência é calculado (C2, E46). Aviso 2 dias antes do fim da vigência (RN44, E74). O PDF é aberto ou baixado no painel por `/painel/documentos/[id]/pdf`, que confere a permissão (E46). **No site** (E60): abas Editais (agrupados pelo mês da publicação, filtro de tipo e ano da publicação) e Acordos coletivos (pelo início da vigência, com o quadro do ano e filtro desse ano); busca no título, número, resumo, abrangência, partes e texto pesquisável; destaque e “Faltam N dias” pela mesma regra do selo Prazo; documento aberto em `/documentos/{editais|acordos-coletivos}/[slug]` (N18); PDF público em `/documentos/{aba}/[slug]/pdf?modo=abrir|baixar`, só do que está no ar (versão publicada), com `private, no-cache`. O que não está no ar responde 404.
 - **Comunicado:**
   - é faixa em todas as páginas com o título (até 140 caracteres), com período; o texto (até 1.000) aparece ao abrir o comunicado, na janela e na página Comunicados (E58);
   - entra e sai do ar sozinho e alterna na fila;
@@ -252,7 +252,7 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
   - sessão expirada (N3);
   - e-mails da equipe (N6).
 - **Painel · conteúdo:**
-  - Visão geral e notificações;
+  - Visão geral, notificações e busca global Ctrl K (E74);
   - Conteúdos: lista, Comunicação, menu Criar, edição rápida, calendário;
   - Editor: notícia, documento, confirmar, pré-visualizar, histórico de versões (N14), conflito de versões (N4);
   - Comunicados (e mobile), Rádio Chofer, Página inicial, Benefícios, Mídia.
@@ -310,7 +310,7 @@ Todas as tarefas são idempotentes, com nova tentativa e registro de falha (RNF1
 | T04 | Destaques da Home | Em `entra_em` e `sai_em` | Grava `destaque.entrar_no_ar` e `destaque.sair_do_ar` com o ator sistema e o atraso, e revalida a Home. Um pedido por (item, virada, hora), posto na transação de “Publicar alterações”; pedido velho não faz nada. O site já segue o relógio (E62). | 1 |
 | T05 | Notícia fixada | Em `fixada_ate` | Desafixa (limpa o campo e registra na Atividade). Um pedido por (notícia, data); pedido velho não faz nada. O site já segue o relógio (E59). | 1 |
 | T06 | Parceiros | Diário 00h05 (Bahia) + no horário | Agendado → publicado; vencido → arquivado. O site já segue o relógio: a tarefa só acerta o estado e grava a Atividade (E64). | 1 |
-| T07 | Tarefas da Visão geral | Diário 07h00 | Notificações: vigência em 2 dias, rascunhos parados há mais de 7 dias, imagens sem texto alternativo, parceiro vencendo (P5). | 1 |
+| T07 | Tarefas da Visão geral | Diário 07h00 | Notificações: vigência em 2 dias, rascunhos parados há mais de 7 dias, imagens sem texto alternativo, parceiro vencendo (P5). Só pessoas ativas que podem corrigir; o rascunho, só ao autor. A chave é pela situação, não pelo dia: vigência e parceiro pela data do fim, rascunho pelo `atualizado_em`, imagens um resumo por semana ISO. A lista “Precisa de atenção” da tela é calculada na hora (E74). | 1 |
 | T08 | Conversão de mídia | No envio, sem fila (E39) | HEIC → JPG; redução de tamanho e remoção dos metadados; cópias WebP para o `srcset` do site (E71). A extração do texto do PDF (P3) é feita no envio do documento oficial, com tempo máximo e teto de páginas do `Parametro`; se falhar, o envio segue sem texto (E46). | 1 |
 | T09 | Backup | Diário 03h00 | Dump criptografado → servidor do sindicato; rotação 7/4/12 (E27). | 1 |
 | T10 | Limpeza | Diário 04h00 | Logs com mais de 6 meses, notificações com mais de 90 dias, tokens vencidos (E25). | 1 |
