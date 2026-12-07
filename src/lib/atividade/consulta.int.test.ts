@@ -96,7 +96,7 @@ describe("filtros de atendimento (E73)", async () => {
   const agB = await existente(servicoB.id, outra.id, naBahia(`${ANO}-05-04`, "09:00"));
 
   const doServicoA = await gravar({ quando: naBahia(`${ANO}-05-01`, "08:00"), area: "agenda", acao: "agendamento.criar", alvoTipo: "agendamento", alvoId: agA });
-  const doServicoB = await gravar({ quando: naBahia(`${ANO}-05-01`, "08:01"), area: "agenda", acao: "agendamento.criar", alvoTipo: "agendamento", alvoId: agB });
+  await gravar({ quando: naBahia(`${ANO}-05-01`, "08:01"), area: "agenda", acao: "agendamento.criar", alvoTipo: "agendamento", alvoId: agB });
   const cadastroA = await gravar({ quando: naBahia(`${ANO}-05-01`, "08:02"), area: "servicos", acao: "servico.editar", alvoTipo: "servico", alvoId: servicoA.id });
   const bloqueioA = await gravar({
     quando: naBahia(`${ANO}-05-01`, "08:03"),

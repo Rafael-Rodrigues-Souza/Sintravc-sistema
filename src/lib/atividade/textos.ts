@@ -147,6 +147,20 @@ export function fraseDoRegistro({ acao, alvoTipo, alvoRotulo }: RegistroParaFras
   return `${juntar(verbo, objeto ?? "")} ${rotulo}`;
 }
 
+/** O objeto pelo começo da ação, para o seletor (“documento.publicar” vale para edital e acordo). */
+const OBJETO_DA_ACAO: Record<string, string> = { documento: "o documento", radio: "o programa ao vivo" };
+
+/** O nome da ação no seletor: “Publicou a notícia”, “Marcou o atendimento”, “Entrou no painel”. */
+export function nomeDaAcao(acao: string): string {
+  const prefixo = acao.slice(0, acao.indexOf("."));
+  const propria = FRASE[acao]?.texto;
+  const verbo = VERBO[ultimaParte(acao)];
+  const texto = propria ?? (verbo ? juntar(verbo, OBJETO_DA_ACAO[prefixo] ?? OBJETO[prefixo] ?? OBJETO_SEM_ROTULO[prefixo] ?? "") : null);
+  if (!texto) return acao;
+  const limpo = texto.replace(/ (de|para)$/, "");
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
+
 /** O nome do objeto sem rótulo, para o verbo genérico (“publicou o programa ao vivo”). */
 const OBJETO_SEM_ROTULO: Record<string, string> = {
   programa: "o programa ao vivo",

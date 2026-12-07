@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { fraseDoRegistro, linhaDoRegistro, paresDoDetalhe, temFrase } from "./textos";
+import { fraseDoRegistro, linhaDoRegistro, nomeDaAcao, paresDoDetalhe, temFrase } from "./textos";
 
 /** Toda ação escrita por extenso no código (`acao: "x.y"`), fora dos testes. */
 function acoesGravadasNoCodigo(): string[] {
@@ -36,6 +36,14 @@ describe("frases da Atividade (E73)", () => {
     expect(fraseDoRegistro({ acao: "convite.enviar", alvoTipo: "pessoa_equipe", alvoRotulo: "Paulo Mendes" })).toBe("convidou “Paulo Mendes”");
     expect(fraseDoRegistro({ acao: "acesso.entrar", alvoTipo: "pessoa_equipe", alvoRotulo: "Paulo Mendes" })).toBe("entrou no painel");
     expect(fraseDoRegistro({ acao: "pagina_inicial.publicar", alvoTipo: "pagina_inicial", alvoRotulo: "Página inicial" })).toBe("publicou a página inicial");
+  });
+
+  it("o nome da ação no seletor", () => {
+    expect(nomeDaAcao("noticia.publicar")).toBe("Publicou a notícia");
+    expect(nomeDaAcao("documento.desfazer_arquivamento")).toBe("Desfez o arquivamento do documento");
+    expect(nomeDaAcao("agendamento.criar")).toBe("Marcou o atendimento");
+    expect(nomeDaAcao("acesso.entrar")).toBe("Entrou no painel");
+    expect(nomeDaAcao("coisa.nova")).toBe("coisa.nova");
   });
 
   it("ação desconhecida não quebra", () => {
