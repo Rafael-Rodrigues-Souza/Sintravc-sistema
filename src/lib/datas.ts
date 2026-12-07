@@ -44,6 +44,12 @@ export function somarDias(dia: string, dias: number): string {
   return new Date(Date.UTC(ano, mes - 1, d + dias)).toISOString().slice(0, 10);
 }
 
+/** "08:12:03", no horário da Bahia (o detalhe da Atividade, E73). */
+export function horaComSegundosNaBahia(data: Date): string {
+  const parte = partesNaBahia(data, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return `${parte("hour")}:${parte("minute")}:${parte("second")}`;
+}
+
 /** "14h30", no horário da Bahia. */
 export function horaNaBahia(data: Date): string {
   const parte = partesNaBahia(data, { hour: "2-digit", minute: "2-digit" });

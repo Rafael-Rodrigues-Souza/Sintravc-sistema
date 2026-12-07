@@ -4,7 +4,6 @@ import { exigirArea } from "@/lib/acesso/sessao-da-equipe";
 import { hojeNaBahia } from "@/lib/agenda/regras";
 import { listarAtividade, opcoesDosFiltros } from "@/lib/atividade/consulta";
 import { lerFiltros } from "@/lib/atividade/endereco";
-import { pode } from "@/lib/permissoes";
 
 import { AreaAtividade } from "./area-atividade";
 
@@ -21,5 +20,5 @@ export default async function PaginaAtividade({ searchParams }: { searchParams: 
   const filtros = lerFiltros(await searchParams, hoje);
   const [pagina, opcoes] = await Promise.all([listarAtividade(pessoa.quem, filtros), opcoesDosFiltros(pessoa.quem, filtros)]);
 
-  return <AreaAtividade filtros={filtros} hoje={hoje} opcoes={opcoes} inicial={pagina} podeExportar={pode(pessoa.quem, "exportar", { tipo: "atividade" })} />;
+  return <AreaAtividade filtros={filtros} hoje={hoje} opcoes={opcoes} inicial={pagina} />;
 }

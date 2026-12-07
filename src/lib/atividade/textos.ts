@@ -1,52 +1,16 @@
 import { textoDoHistorico } from "@/lib/agenda/textos-do-historico";
 
+import { objetoDoAlvo } from "./alvos";
+import { dadosDaArea } from "./areas";
+
 /**
- * Os textos da tela Atividade (E73): o nome de cada área e a frase de cada registro, como
+ * Os textos da tela Atividade (E73): a frase de cada registro, como
  * “publicou a notícia “Assembleia geral””. O nome de quem fez vem à parte, em negrito.
  * Ação ou alvo desconhecidos ganham um texto genérico, para a tela nunca quebrar.
  */
 
-/** As áreas, na ordem do seletor. */
-export const NOME_DA_AREA: Record<string, string> = {
-  conteudos: "Conteúdos",
-  comunicados: "Comunicados",
-  radio: "Rádio Chofer",
-  pagina_inicial: "Página inicial",
-  beneficios: "Benefícios",
-  midia: "Mídia",
-  servicos: "Serviços",
-  agenda: "Agendamentos",
-  equipe: "Equipe",
-  acesso: "Acesso ao painel",
-  configuracoes: "Configurações",
-  atividade: "Atividade",
-  visao_geral: "Visão geral",
-};
-
-export const nomeDaArea = (area: string) => NOME_DA_AREA[area] ?? area;
-
-/** O objeto da frase pelo tipo do alvo. `null`: a frase não leva o rótulo (ele só repetiria o objeto). */
-const OBJETO: Record<string, string | null> = {
-  noticia: "a notícia",
-  edital: "o edital",
-  acordo: "o acordo",
-  comunicado: "o comunicado",
-  episodio: "o episódio",
-  programa: null,
-  pagina_inicial: null,
-  destaque: "o destaque",
-  parceiro: "o parceiro",
-  midia: "o arquivo",
-  categoria: "a categoria",
-  config_site: null,
-  servico: "o serviço",
-  agendamento: "o atendimento de",
-  bloqueio: "o bloqueio",
-  pessoa_atendida: "o cadastro de",
-  pessoa_equipe: "",
-  relatorio: "",
-  atividade: null,
-};
+/** O nome da área, o mesmo do menu (“Equipe e perfis”, “Agendamentos”). */
+export const nomeDaArea = (area: string) => dadosDaArea(area).rotulo;
 
 /** O verbo pela última parte da ação (“noticia.publicar” → “publicar”). */
 const VERBO: Record<string, string> = {
@@ -119,17 +83,17 @@ const FRASE: Record<string, { texto: string; semRotulo?: boolean }> = {
   "atividade.exportar": { texto: "exportou a Atividade", semRotulo: true },
 };
 
+const ultimaParte = (acao: string) => acao.slice(acao.lastIndexOf(".") + 1);
+
 /** As ações com frase própria ou com verbo conhecido (o teste confere todas as gravadas no código). */
 export const temFrase = (acao: string) => acao in FRASE || ultimaParte(acao) in VERBO;
 
-const ultimaParte = (acao: string) => acao.slice(acao.lastIndexOf(".") + 1);
-
 /** “de” + “o atendimento” vira “do atendimento”. */
-function juntar(verbo: string, objeto: string) {
+function juntar(verbo: string, objeto: string | undefined) {
   if (!objeto) return verbo;
-  const m = /^(.*) de$/.exec(verbo);
+  const verboTerminaEmDe = /^(.*) de$/.exec(verbo);
   const artigo = /^(o|a|os|as) /.exec(objeto)?.[1];
-  return m && artigo ? `${m[1]} d${objeto}` : `${verbo} ${objeto}`;
+  return verboTerminaEmDe && artigo ? `${verboTerminaEmDe[1]} d${objeto}` : `${verbo} ${objeto}`;
 }
 
 export type RegistroParaFrase = { acao: string; alvoTipo: string; alvoRotulo: string };
@@ -138,36 +102,24 @@ export type RegistroParaFrase = { acao: string; alvoTipo: string; alvoRotulo: st
 export function fraseDoRegistro({ acao, alvoTipo, alvoRotulo }: RegistroParaFrase): string {
   const propria = FRASE[acao];
   if (propria?.semRotulo) return propria.texto;
-  const objeto = OBJETO[alvoTipo];
   const rotulo = `“${alvoRotulo}”`;
   if (propria) return `${propria.texto} ${rotulo}`;
   const verbo = VERBO[ultimaParte(acao)];
   if (!verbo) return `fez “${acao}” em ${rotulo}`;
-  if (objeto === null) return juntar(verbo, OBJETO_SEM_ROTULO[alvoTipo] ?? "");
-  return `${juntar(verbo, objeto ?? "")} ${rotulo}`;
+  const objeto = objetoDoAlvo(alvoTipo);
+  if (objeto && "semRotulo" in objeto) return juntar(verbo, objeto.semRotulo);
+  return `${juntar(verbo, objeto?.comRotulo)} ${rotulo}`;
 }
-
-/** O objeto pelo começo da ação, para o seletor (“documento.publicar” vale para edital e acordo). */
-const OBJETO_DA_ACAO: Record<string, string> = { documento: "o documento", radio: "o programa ao vivo" };
 
 /** O nome da ação no seletor: “Publicou a notícia”, “Marcou o atendimento”, “Entrou no painel”. */
 export function nomeDaAcao(acao: string): string {
-  const prefixo = acao.slice(0, acao.indexOf("."));
-  const propria = FRASE[acao]?.texto;
+  const objeto = objetoDoAlvo(acao.slice(0, acao.indexOf(".")));
   const verbo = VERBO[ultimaParte(acao)];
-  const texto = propria ?? (verbo ? juntar(verbo, OBJETO_DA_ACAO[prefixo] ?? OBJETO[prefixo] ?? OBJETO_SEM_ROTULO[prefixo] ?? "") : null);
+  const texto = FRASE[acao]?.texto ?? (verbo ? juntar(verbo, objeto && ("semRotulo" in objeto ? objeto.semRotulo : objeto.comRotulo)) : null);
   if (!texto) return acao;
-  const limpo = texto.replace(/ (de|para)$/, "");
-  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+  const semPreposicaoNoFim = texto.replace(/ (de|para)$/, "");
+  return semPreposicaoNoFim.charAt(0).toUpperCase() + semPreposicaoNoFim.slice(1);
 }
-
-/** O nome do objeto sem rótulo, para o verbo genérico (“publicou o programa ao vivo”). */
-const OBJETO_SEM_ROTULO: Record<string, string> = {
-  programa: "o programa ao vivo",
-  pagina_inicial: "a página inicial",
-  config_site: "os dados do site",
-  atividade: "a Atividade",
-};
 
 /** A linha de baixo do registro: a área e o resumo do atendimento (do histórico, E68). O motivo vem à parte. */
 export function linhaDoRegistro({ acao, area, detalhe }: { acao: string; area: string; detalhe: Record<string, unknown> }): string {

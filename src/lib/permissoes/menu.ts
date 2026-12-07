@@ -14,7 +14,8 @@ export type ItemDoMenu = {
 
 export type GrupoDoMenu = { titulo: string | null; itens: ItemDoMenu[] };
 
-const AREAS: Record<AreaDoPainel, Omit<ItemDoMenu, "area">> = {
+/** Nome, endereço e ícone de cada área do painel. A Atividade também usa o nome e o ícone (E73). */
+export const ITEM_DA_AREA: Record<AreaDoPainel, Omit<ItemDoMenu, "area">> = {
   visao_geral: { rotulo: "Visão geral", href: "/painel", icone: "LayoutGrid" },
   conteudos: { rotulo: "Conteúdos", href: "/painel/conteudos", icone: "FileText" },
   comunicados: { rotulo: "Comunicados", href: "/painel/comunicados", icone: "Megaphone" },
@@ -43,7 +44,7 @@ export function itensDoMenu(quem: Quem, { fase = FASE_ATUAL }: { fase?: number }
   const permitidas = new Set(areasDoPainel(quem, { fase }));
   return GRUPOS.map((grupo) => ({
     titulo: grupo.titulo,
-    itens: grupo.areas.filter((a) => permitidas.has(a)).map((area) => ({ area, ...AREAS[area] })),
+    itens: grupo.areas.filter((a) => permitidas.has(a)).map((area) => ({ area, ...ITEM_DA_AREA[area] })),
   })).filter((grupo) => grupo.itens.length > 0);
 }
 
@@ -51,7 +52,7 @@ export function itensDoMenu(quem: Quem, { fase = FASE_ATUAL }: { fase?: number }
 export function areaDoCaminho(caminho: string): ItemDoMenu | undefined {
   const caminhoLimpo = caminho.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
   let melhor: ItemDoMenu | undefined;
-  for (const [area, item] of Object.entries(AREAS) as [AreaDoPainel, (typeof AREAS)[AreaDoPainel]][]) {
+  for (const [area, item] of Object.entries(ITEM_DA_AREA) as [AreaDoPainel, (typeof ITEM_DA_AREA)[AreaDoPainel]][]) {
     const casa = caminhoLimpo === item.href || caminhoLimpo.startsWith(`${item.href}/`);
     if (casa && (!melhor || item.href.length > melhor.href.length)) melhor = { area, ...item };
   }

@@ -13,7 +13,7 @@ import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DetalheDoRegistro, FiltrosDaAtividade } from "@/lib/atividade/consulta";
 import { fraseDoRegistro, nomeDaArea, paresDoDetalhe } from "@/lib/atividade/textos";
-import { dataNaBahia } from "@/lib/datas";
+import { dataNaBahia, horaComSegundosNaBahia } from "@/lib/datas";
 import { NOME_DO_PERFIL } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +21,10 @@ import { acaoRegistro } from "./acoes";
 
 type Carregado = { registro: DetalheDoRegistro | null; erro: string | null };
 
-const horaComSegundos = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Bahia", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
 /** A pessoa atendida do registro, para o “Ver registros desta pessoa” (só a quem vê atendimento). */
-function pessoaAtendidaDo(r: DetalheDoRegistro): string | null {
-  if (r.alvoTipo === "pessoa_atendida") return r.alvoId;
-  return typeof r.detalhe.pessoa_atendida_id === "string" ? r.detalhe.pessoa_atendida_id : null;
+function pessoaAtendidaDo(registro: DetalheDoRegistro): string | null {
+  if (registro.alvoTipo === "pessoa_atendida") return registro.alvoId;
+  return typeof registro.detalhe.pessoa_atendida_id === "string" ? registro.detalhe.pessoa_atendida_id : null;
 }
 
 /**
@@ -55,8 +53,8 @@ export function DetalheRegistro({
     let valido = true;
     void acaoRegistro(id)
       .catch(() => SEM_CONEXAO)
-      .then((r) => {
-        if (valido) setCarregado(r.tipo === "erro" ? { registro: null, erro: r.mensagem } : { registro: r.registro, erro: null });
+      .then((resposta) => {
+        if (valido) setCarregado(resposta.tipo === "erro" ? { registro: null, erro: resposta.mensagem } : { registro: resposta.registro, erro: null });
       });
     return () => {
       valido = false;
@@ -137,23 +135,23 @@ function Conteudo({ carregado }: { carregado: Carregado | null }) {
     );
   }
   if (carregado.erro) return <Alerta tipo="erro" titulo={carregado.erro} />;
-  const r = carregado.registro;
-  if (!r) return <Alerta tipo="aviso" titulo="Este registro não existe ou não está disponível para você." />;
+  const registro = carregado.registro;
+  if (!registro) return <Alerta tipo="aviso" titulo="Este registro não existe ou não está disponível para você." />;
 
   const linhas: { rotulo: string; valor: string }[] = [
-    { rotulo: "Feito por", valor: r.ator.perfil ? `${r.ator.nome} · ${NOME_DO_PERFIL[r.ator.perfil]}` : r.ator.nome },
-    { rotulo: "Quando", valor: `${dataNaBahia(new Date(r.quando))} às ${horaComSegundos(r.quando)}` },
-    { rotulo: "Área", valor: nomeDaArea(r.area) },
-    { rotulo: "Item", valor: r.alvoRotulo },
-    ...(r.motivo ? [{ rotulo: "Motivo", valor: r.motivo }] : []),
-    ...paresDoDetalhe(r.detalhe),
+    { rotulo: "Feito por", valor: registro.ator.perfil ? `${registro.ator.nome} · ${NOME_DO_PERFIL[registro.ator.perfil]}` : registro.ator.nome },
+    { rotulo: "Quando", valor: `${dataNaBahia(new Date(registro.quando))} às ${horaComSegundosNaBahia(new Date(registro.quando))}` },
+    { rotulo: "Área", valor: nomeDaArea(registro.area) },
+    { rotulo: "Item", valor: registro.alvoRotulo },
+    ...(registro.motivo ? [{ rotulo: "Motivo", valor: registro.motivo }] : []),
+    ...paresDoDetalhe(registro.detalhe),
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-start gap-2 rounded-[14px] bg-fundo-superficie-alt p-3 texto-corpo font-semibold break-words text-texto-primario">
         <span>
-          {r.ator.nome} {fraseDoRegistro(r)}
+          {registro.ator.nome} {fraseDoRegistro(registro)}
         </span>
       </p>
       <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-etiqueta font-semibold text-texto-secundario uppercase">
@@ -161,10 +159,10 @@ function Conteudo({ carregado }: { carregado: Carregado | null }) {
         Não editável
       </span>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[120px_1fr]">
-        {linhas.map((l, i) => (
-          <React.Fragment key={`${l.rotulo}-${i}`}>
-            <dt className="texto-pequeno text-texto-secundario">{l.rotulo}</dt>
-            <dd className="-mt-2 texto-corpo break-words text-texto-primario sm:mt-0">{l.valor}</dd>
+        {linhas.map((linha, i) => (
+          <React.Fragment key={`${linha.rotulo}-${i}`}>
+            <dt className="texto-pequeno text-texto-secundario">{linha.rotulo}</dt>
+            <dd className="-mt-2 texto-corpo break-words text-texto-primario sm:mt-0">{linha.valor}</dd>
           </React.Fragment>
         ))}
       </dl>

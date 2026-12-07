@@ -13,7 +13,7 @@ import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 // filtra a Atividade por área, ação, pessoa e período, e abre o detalhe. O ADM Comunicação vê só as áreas
 // dele; a Comunicação não entra. A Atividade é só inserção: o banco do e2e é recriado a cada rodada.
 
-const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "admCom", PessoaDeTeste>;
+const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com" | "admCom" | "atd", PessoaDeTeste>;
 
 const CATEGORIA = "Saúde e segurança atividade e2e";
 const limparCategoria = () => consultar((sql) => sql`delete from categoria where nome = ${CATEGORIA} returning id`);
@@ -109,6 +109,29 @@ test("E73 · o ADM Comunicação vê a Atividade sem os registros de equipe, ace
   // A área digitada no endereço não abre nada.
   await page.goto("/painel/atividade?area=acesso");
   await expect(page.getByText("Nenhum registro com estes filtros no período.")).toBeVisible();
+});
+
+test("E73 · o ADM abre os registros de uma pessoa atendida pelo cadastro dela; o Atendimento não tem o link", async ({ page }) => {
+  const [pessoa] = await consultar(
+    (sql) => sql<{ id: string }[]>`insert into pessoa_atendida (nome, nome_busca, celular, empresa, criado_por, atualizado_por)
+      values ('Gilson Araújo Atividade', 'gilson araujo atividade', '77988881234', 'Viação', ${pessoas.adm.id}, ${pessoas.adm.id})
+      returning id`,
+  );
+  try {
+    await entrarComo(page, pessoas.adm, `/painel/agenda/pessoas/${pessoa!.id}`);
+    await page.getByRole("link", { name: "Ver na Atividade os registros de Gilson Araújo Atividade" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/painel/atividade" && url.searchParams.get("atendida") === pessoa!.id);
+    await expect(page.getByText("Pessoa atendida:")).toContainText("Gilson Araújo Atividade");
+    await page.getByRole("link", { name: "Tirar o filtro da pessoa atendida Gilson Araújo Atividade" }).click();
+    await expect(page.getByText("Pessoa atendida:")).toHaveCount(0);
+
+    await page.context().clearCookies();
+    await entrarComo(page, pessoas.atd, `/painel/agenda/pessoas/${pessoa!.id}`);
+    await expect(page.getByRole("heading", { name: "Gilson Araújo Atividade" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Ver na Atividade/ })).toHaveCount(0);
+  } finally {
+    await consultar((sql) => sql`delete from pessoa_atendida where id = ${pessoa!.id} returning id`);
+  }
 });
 
 test("E73 · a Comunicação não tem o menu e o servidor nega (403)", async ({ page }) => {

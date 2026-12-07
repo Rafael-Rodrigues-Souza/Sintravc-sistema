@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { ArrowLeft, CalendarPlus, History } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
@@ -8,6 +8,7 @@ import { exigirArea } from "@/lib/acesso/sessao-da-equipe";
 import { atendimentosDaPessoa } from "@/lib/agenda/historico";
 import { marcaEmAlgumServico } from "@/lib/agenda/leitura";
 import { diaCurto, horaFalada } from "@/lib/agenda/regras";
+import { veAtendimentoNaAtividade } from "@/lib/atividade/consulta";
 import { bahiaEmCampos } from "@/lib/datas";
 import { pessoaPorId } from "@/lib/pessoas-atendidas/pessoas";
 import { celularEmTexto } from "@/lib/pessoas-atendidas/regras";
@@ -67,14 +68,25 @@ export default async function PaginaPessoaAtendida({ params, searchParams }: { p
           <h2 className="texto-titulo-card break-words text-texto-primario">{nome}</h2>
           <p className="texto-pequeno text-texto-secundario">{dependente ? `${dependente.parentesco} de ${titular.nome}` : "Titular"}</p>
         </div>
-        {podeAgendar ? (
-          <Button asChild variant="secundario" size="pequeno" className="shrink-0 self-start">
-            <Link href={`/painel/agenda?novo=1&pessoa=${id}`}>
-              <CalendarPlus aria-hidden />
-              Agendar<span className="sr-only"> para {nome}</span>
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex shrink-0 flex-wrap gap-2 self-start">
+          {/* Só a quem vê o atendimento na Atividade (o ADM geral, E73): os registros desta pessoa. */}
+          {veAtendimentoNaAtividade(deps.quem) ? (
+            <Button asChild variant="secundario" size="pequeno">
+              <Link href={`/painel/atividade?atendida=${id}`}>
+                <History aria-hidden />
+                Ver na Atividade<span className="sr-only"> os registros de {nome}</span>
+              </Link>
+            </Button>
+          ) : null}
+          {podeAgendar ? (
+            <Button asChild variant="secundario" size="pequeno">
+              <Link href={`/painel/agenda?novo=1&pessoa=${id}`}>
+                <CalendarPlus aria-hidden />
+                Agendar<span className="sr-only"> para {nome}</span>
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <nav aria-label={`Cadastro de ${nome}`}>

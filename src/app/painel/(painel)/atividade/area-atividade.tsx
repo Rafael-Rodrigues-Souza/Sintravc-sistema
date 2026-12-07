@@ -1,44 +1,28 @@
 "use client";
 
-import { Briefcase, Calendar, ChevronRight, FileText, History, IdCard, Image as Imagem, KeyRound, LayoutGrid, Megaphone, SlidersVertical, SquarePlay, Star, Users, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, History, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
-import { EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
+import { AbasDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
+import { ICONES } from "@/components/painel/navegacao-lateral";
+import { IconeFigma } from "@/components/icone-figma";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
-import { periodoDoTipo } from "@/lib/agenda/relatorio/periodo";
 import type { FiltrosDaAtividade, OpcoesDosFiltros, RegistroDaAtividade } from "@/lib/atividade/consulta";
+import { dadosDaArea } from "@/lib/atividade/areas";
 import { enderecoDaAtividade } from "@/lib/atividade/endereco";
 import { fraseDoRegistro, linhaDoRegistro, nomeDaAcao } from "@/lib/atividade/textos";
 import { bahiaEmCampos, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
-import { TIPOS_DE_PERIODO, type TipoDePeriodo } from "@/lib/periodo";
+import type { Periodo } from "@/lib/periodo";
 import { cn } from "@/lib/utils";
 
 import { acaoVerMais } from "./acoes";
 import { DetalheRegistro } from "./detalhe-registro";
 
-const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
 const CLASSE_DO_SELETOR = cn(CLASSE_DO_CAMPO_DE_DATA, "w-full");
-
-/** O ícone de cada área, o mesmo do menu. */
-const ICONE_DA_AREA: Record<string, LucideIcon> = {
-  conteudos: FileText,
-  comunicados: Megaphone,
-  radio: SquarePlay,
-  pagina_inicial: Star,
-  beneficios: IdCard,
-  midia: Imagem,
-  servicos: Briefcase,
-  agenda: Calendar,
-  equipe: Users,
-  acesso: KeyRound,
-  configuracoes: SlidersVertical,
-  atividade: History,
-  visao_geral: LayoutGrid,
-};
 
 type Pagina = { registros: RegistroDaAtividade[]; depois: string | null };
 
@@ -52,39 +36,32 @@ export function AreaAtividade({
   hoje,
   opcoes,
   inicial,
-  podeExportar,
-  exportar,
 }: {
   filtros: FiltrosDaAtividade;
   hoje: string;
   opcoes: OpcoesDosFiltros;
   inicial: Pagina;
-  podeExportar: boolean;
-  exportar?: React.ReactNode;
 }) {
   const endereco = (mudanca: Partial<FiltrosDaAtividade>) => enderecoDaAtividade({ ...filtros, ...mudanca }, hoje);
 
   return (
     <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-12 lg:gap-6 lg:px-10 lg:pt-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="texto-titulo-card-grande text-texto-primario">Atividade</h1>
-          <p className="max-w-[720px] texto-corpo text-texto-secundario">
-            Registro automático de tudo o que é feito no painel. Os registros não podem ser editados nem apagados.
-          </p>
-        </div>
-        {podeExportar ? exportar : null}
+      <header className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="texto-titulo-card-grande text-texto-primario">Atividade</h1>
+        <p className="max-w-[720px] texto-corpo text-texto-secundario">
+          Registro automático de tudo o que é feito no painel. Os registros não podem ser editados nem apagados.
+        </p>
       </header>
 
       <Filtros filtros={filtros} hoje={hoje} opcoes={opcoes} endereco={endereco} />
 
       {/* Filtros novos: a lista volta ao começo, sem o “Ver mais” acumulado. */}
-      <Lista key={endereco({})} inicial={inicial} hoje={hoje} limpar={endereco({ area: undefined, acao: undefined, pessoa: undefined, servico: undefined, atendida: undefined })} filtrado={temFiltro(filtros)} podeVerPessoa={opcoes.servicos !== null} endereco={endereco} />
+      <Lista key={endereco({})} inicial={inicial} periodo={filtros.periodo} hoje={hoje} limpar={endereco({ area: undefined, acao: undefined, pessoa: undefined, servico: undefined, atendida: undefined })} filtrado={temFiltro(filtros)} podeVerPessoa={opcoes.servicos !== null} endereco={endereco} />
     </div>
   );
 }
 
-const temFiltro = (f: FiltrosDaAtividade) => Boolean(f.area || f.acao || f.pessoa || f.servico || f.atendida);
+const temFiltro = (filtros: FiltrosDaAtividade) => Boolean(filtros.area || filtros.acao || filtros.pessoa || filtros.servico || filtros.atendida);
 
 function Filtros({
   filtros,
@@ -111,7 +88,7 @@ function Filtros({
         <Seletor id="atividade-area" rotulo="Área" valor={filtros.area ?? ""} aoMudar={(v) => ir({ area: v || undefined, acao: undefined })}>
           <option value="">Todas as áreas</option>
           {opcoes.areas.map((a) => (
-            <option key={a.valor} value={a.valor}>
+            <option key={a.id} value={a.id}>
               {a.nome}
             </option>
           ))}
@@ -146,22 +123,7 @@ function Filtros({
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <nav aria-label="Tipo de período" className="flex shrink-0 rounded-full border border-borda-padrao bg-fundo-superficie p-1">
-          {TIPOS_DE_PERIODO.map((tipo) => (
-            <Link
-              key={tipo}
-              href={endereco({ periodo: periodoDoTipo(tipo, referencia, periodo) })}
-              scroll={false}
-              aria-current={periodo.tipo === tipo ? "page" : undefined}
-              className={cn(
-                "alvo-toque flex h-9 flex-1 items-center justify-center rounded-full px-3 texto-pequeno font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:px-5 lg:flex-none",
-                periodo.tipo === tipo ? "bg-destaque-marinho-fixo text-texto-invertido" : "text-texto-secundario hover:text-texto-primario",
-              )}
-            >
-              {NOME_DO_TIPO[tipo]}
-            </Link>
-          ))}
-        </nav>
+        <AbasDoPeriodo periodo={periodo} referencia={referencia} endereco={(p) => endereco({ periodo: p })} />
         <EscolhaDoPeriodo idBase="atividade-periodo" periodo={periodo} hoje={hoje} aoEscolher={(p) => ir({ periodo: p })} />
       </div>
 
@@ -238,6 +200,7 @@ function tituloDoDia(dia: string, hoje: string, ontem: string) {
 
 function Lista({
   inicial,
+  periodo,
   hoje,
   limpar,
   filtrado,
@@ -245,6 +208,8 @@ function Lista({
   endereco,
 }: {
   inicial: Pagina;
+  /** O período que a tela mostra: vai junto com o “Ver mais” (o padrão não está no endereço). */
+  periodo: Periodo;
   hoje: string;
   limpar: string;
   filtrado: boolean;
@@ -261,14 +226,14 @@ function Lista({
   const verMais = async () => {
     if (!pagina.depois) return;
     setCarregando(true);
-    const r = await acaoVerMais(Object.fromEntries(busca.entries()), pagina.depois).catch(() => SEM_CONEXAO);
+    const resposta = await acaoVerMais(Object.fromEntries(busca.entries()), periodo, pagina.depois).catch(() => SEM_CONEXAO);
     setCarregando(false);
-    if (r.tipo === "erro") {
-      setAviso(r.mensagem);
+    if (resposta.tipo === "erro") {
+      setAviso(resposta.mensagem);
       return;
     }
-    setPagina({ registros: [...pagina.registros, ...r.registros], depois: r.depois });
-    setAviso(`Mais ${r.registros.length} registros carregados.`);
+    setPagina({ registros: [...pagina.registros, ...resposta.registros], depois: resposta.depois });
+    setAviso(`Mais ${resposta.registros.length} registros carregados.`);
   };
 
   if (pagina.registros.length === 0) {
@@ -291,10 +256,10 @@ function Lista({
 
   const ontem = somarDias(hoje, -1);
   const dias: { dia: string; registros: RegistroDaAtividade[] }[] = [];
-  for (const r of pagina.registros) {
-    const dia = bahiaEmCampos(new Date(r.quando)).data;
-    if (dias.at(-1)?.dia === dia) dias.at(-1)!.registros.push(r);
-    else dias.push({ dia, registros: [r] });
+  for (const registro of pagina.registros) {
+    const dia = bahiaEmCampos(new Date(registro.quando)).data;
+    if (dias.at(-1)?.dia === dia) dias.at(-1)!.registros.push(registro);
+    else dias.push({ dia, registros: [registro] });
   }
 
   return (
@@ -305,14 +270,14 @@ function Lista({
             {tituloDoDia(dia, hoje, ontem)}
           </h2>
           <ol aria-labelledby={`dia-${dia}`} className="flex flex-col">
-            {registros.map((r) => (
-              <li key={r.id}>
+            {registros.map((registro) => (
+              <li key={registro.id}>
                 <ItemDoRegistro
-                  registro={r}
-                  selecionado={aberto === r.id}
+                  registro={registro}
+                  selecionado={aberto === registro.id}
                   aoAbrir={(botao) => {
                     origem.current = botao;
-                    setAberto(r.id);
+                    setAberto(registro.id);
                   }}
                 />
               </li>
@@ -337,9 +302,9 @@ function Lista({
   );
 }
 
-function ItemDoRegistro({ registro: r, selecionado, aoAbrir }: { registro: RegistroDaAtividade; selecionado: boolean; aoAbrir: (botao: HTMLButtonElement) => void }) {
-  const Icone = ICONE_DA_AREA[r.area] ?? History;
-  const hora = bahiaEmCampos(new Date(r.quando)).hora;
+function ItemDoRegistro({ registro, selecionado, aoAbrir }: { registro: RegistroDaAtividade; selecionado: boolean; aoAbrir: (botao: HTMLButtonElement) => void }) {
+  const icone = ICONES[dadosDaArea(registro.area).icone] ?? ICONES.History!;
+  const hora = bahiaEmCampos(new Date(registro.quando)).hora;
   return (
     <button
       type="button"
@@ -350,18 +315,18 @@ function ItemDoRegistro({ registro: r, selecionado, aoAbrir }: { registro: Regis
         selecionado && "bg-destaque-azul-suave",
       )}
     >
-      <time dateTime={r.quando} className="w-11 shrink-0 pt-0.5 texto-pequeno text-texto-secundario tabular-nums">
+      <time dateTime={registro.quando} className="w-11 shrink-0 pt-0.5 texto-pequeno text-texto-secundario tabular-nums">
         {hora}
       </time>
       <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-status-neutro-fundo text-texto-secundario">
-        <Icone className="size-[18px]" />
+        <IconeFigma src={icone} tamanho={18} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="texto-corpo break-words text-texto-primario">
-          <strong className="font-semibold">{r.ator.nome}</strong> {fraseDoRegistro(r)}
+          <strong className="font-semibold">{registro.ator.nome}</strong> {fraseDoRegistro(registro)}
         </span>
-        <span className="texto-pequeno break-words text-texto-secundario">{linhaDoRegistro(r)}</span>
-        {r.motivo ? <span className="texto-pequeno break-words text-texto-secundario">Motivo: “{r.motivo}”</span> : null}
+        <span className="texto-pequeno break-words text-texto-secundario">{linhaDoRegistro(registro)}</span>
+        {registro.motivo ? <span className="texto-pequeno break-words text-texto-secundario">Motivo: “{registro.motivo}”</span> : null}
       </span>
       <ChevronRight aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-terciario" />
     </button>

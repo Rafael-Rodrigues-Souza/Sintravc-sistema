@@ -8,7 +8,7 @@ import { apagarCriados, existente, membro, novaPessoa, novosCriados, novoServico
 import { naBahia } from "@/testes/datas";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
-import { enderecoParaAbrir, lerRegistro, listarAtividade } from "./consulta";
+import { enderecoParaAbrir, lerRegistro, listarAtividade, opcoesDosFiltros } from "./consulta";
 
 // Cada bloco usa um ano só dele: o banco de integração é um só para a rodada e a Atividade não se apaga (RN18).
 const criados = novosCriados();
@@ -82,6 +82,38 @@ describe("escopo por perfil (E73)", async () => {
       await expect(listarAtividade(quem, doAno(ANO))).rejects.toBeInstanceOf(SemPermissao);
       await expect(lerRegistro(quem, ids.get("midia")!)).rejects.toBeInstanceOf(SemPermissao);
     }
+  });
+});
+
+describe("seletor Pessoa pelo escopo de quem consulta (E73)", async () => {
+  const ANO = 2039;
+  const atd = await pessoaDaEquipe("ATD");
+  const admAtd = await pessoaDaEquipe("ADM_ATD");
+  const com = await pessoaDaEquipe("COM");
+  // Um registro do Atendimento numa área que o ADM Comunicação vê: ele continua fora do seletor e do filtro.
+  const doAtd = await gravar({ quando: naBahia(`${ANO}-01-10`, "09:00"), area: "midia", atorId: atd.id });
+
+  it("o ADM Comunicação vê no seletor só quem pode ver alguma das áreas dele: sem ATD nem ADM Atendimento", async () => {
+    const admCom = await pessoaDaEquipe("ADM_COM");
+    const ids = (await opcoesDosFiltros(admCom, {})).pessoas.map((p) => p.id);
+    expect(ids).toContain(com.id);
+    expect(ids).toContain(admCom.id);
+    expect(ids).not.toContain(atd.id);
+    expect(ids).not.toContain(admAtd.id);
+  });
+
+  it("o ADM geral vê todos no seletor", async () => {
+    const adm = await pessoaDaEquipe("ADM");
+    const ids = (await opcoesDosFiltros(adm, {})).pessoas.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([atd.id, admAtd.id, com.id]));
+  });
+
+  it("?pessoa= de alguém fora do seletor devolve lista vazia, sem erro", async () => {
+    const admCom = await pessoaDaEquipe("ADM_COM");
+    const adm = await pessoaDaEquipe("ADM");
+    expect((await listarAtividade(admCom, { ...doAno(ANO), pessoa: atd.id })).registros).toEqual([]);
+    expect((await listarAtividade(admCom, { ...doAno(ANO), pessoa: "nao-e-uuid" })).registros).toEqual([]);
+    expect((await listarAtividade(adm, { ...doAno(ANO), pessoa: atd.id })).registros.map((r) => r.id)).toEqual([doAtd]);
   });
 });
 

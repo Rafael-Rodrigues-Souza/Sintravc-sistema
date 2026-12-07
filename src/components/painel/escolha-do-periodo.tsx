@@ -1,13 +1,42 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { periodoDoTipo } from "@/lib/agenda/relatorio/periodo";
 import { ANO_MINIMO, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
-import { doAno, doDia, doMes, PERSONALIZADO_MAXIMO_DIAS, type Periodo } from "@/lib/periodo";
+import { doAno, doDia, doMes, PERSONALIZADO_MAXIMO_DIAS, TIPOS_DE_PERIODO, type Periodo, type TipoDePeriodo } from "@/lib/periodo";
 import { cn } from "@/lib/utils";
 
 import { CLASSE_DO_CAMPO_DE_DATA, EscolhaDoDia } from "./escolha-do-dia";
+
+const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
+
+/**
+ * As abas do tipo de período (Dia, Mês, Ano, Personalizado), como links: a troca vai para o endereço. Ao trocar,
+ * parte de `referencia` (hoje, se estiver no período; senão, o começo dele). Relatórios (E69) e Atividade (E73).
+ */
+export function AbasDoPeriodo({ periodo, referencia, endereco }: { periodo: Periodo; referencia: string; endereco: (periodo: Periodo) => string }) {
+  return (
+    <nav aria-label="Tipo de período" className="flex shrink-0 rounded-full border border-borda-padrao bg-fundo-superficie p-1">
+      {TIPOS_DE_PERIODO.map((tipo) => (
+        <Link
+          key={tipo}
+          href={endereco(periodoDoTipo(tipo, referencia, periodo))}
+          scroll={false}
+          aria-current={periodo.tipo === tipo ? "page" : undefined}
+          className={cn(
+            "alvo-toque flex h-9 flex-1 items-center justify-center rounded-full px-3 texto-pequeno font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:px-5 lg:flex-none",
+            periodo.tipo === tipo ? "bg-destaque-marinho-fixo text-texto-invertido" : "text-texto-secundario hover:text-texto-primario",
+          )}
+        >
+          {NOME_DO_TIPO[tipo]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 /** O id do primeiro campo da escolha, para quem quiser pôr o foco nele (o “Alterar” do Exportar). */
 export const campoDoPeriodo = (idBase: string) => `${idBase}-campo`;

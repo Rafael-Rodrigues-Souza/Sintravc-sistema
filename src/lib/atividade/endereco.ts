@@ -1,9 +1,16 @@
-import { lerPeriodo, parametrosDoPeriodo } from "@/lib/agenda/relatorio/periodo";
+import { z } from "zod";
+
+import { diasEntre, lerPeriodo, parametrosDoPeriodo } from "@/lib/agenda/relatorio/periodo";
 import { somarDias } from "@/lib/datas";
+import { ehDiaValido, PERSONALIZADO_MAXIMO_DIAS, TIPOS_DE_PERIODO, type Periodo } from "@/lib/periodo";
 
 import type { FiltrosDaAtividade } from "./consulta";
 
-/** Os filtros da Atividade no endereço (E73): `?area=&acao=&pessoa=&servico=&atendida=` e o período dos Relatórios. */
+/**
+ * Os filtros da Atividade no endereço (E73): `?area=&acao=&pessoa=&servico=&atendida=` e o período dos Relatórios.
+ * Sem período no endereço, os últimos 7 dias.
+ */
+
 export const CAMINHO_DA_ATIVIDADE = "/painel/atividade";
 
 type Busca = Record<string, string | string[] | undefined>;
@@ -43,4 +50,19 @@ export function enderecoDaAtividade(f: FiltrosDaAtividade, hoje: string): string
   });
   const consulta = busca.toString();
   return consulta ? `${CAMINHO_DA_ATIVIDADE}?${consulta}` : CAMINHO_DA_ATIVIDADE;
+}
+
+const pedidoDoPeriodo = z.object({ tipo: z.enum(TIPOS_DE_PERIODO), de: z.string(), ate: z.string() });
+
+/**
+ * O período que a tela mostrou, mandado junto com o “Ver mais” (E73): o padrão (7 dias) não vai para o endereço,
+ * e o servidor não pode recalcular “hoje” se a pessoa clica depois da meia-noite. Recusa (`null`) dia inválido,
+ * período invertido e mais de PERSONALIZADO_MAXIMO_DIAS (366, o ano bissexto inteiro cabe).
+ */
+export function periodoDoPedido(valor: unknown): Periodo | null {
+  const lido = pedidoDoPeriodo.safeParse(valor);
+  if (!lido.success) return null;
+  const { tipo, de, ate } = lido.data;
+  if (!ehDiaValido(de) || !ehDiaValido(ate) || de > ate || diasEntre(de, ate) > PERSONALIZADO_MAXIMO_DIAS) return null;
+  return { tipo, de, ate };
 }

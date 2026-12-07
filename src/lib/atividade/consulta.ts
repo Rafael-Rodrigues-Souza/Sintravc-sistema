@@ -1,37 +1,51 @@
 import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 
 import { banco, type Transacao } from "@/lib/db";
-import { atividade, pessoaAtendida, pessoaEquipe, servico } from "@/lib/db/schema";
+import { agendamento, atividade, pessoaAtendida, pessoaEquipe, servico } from "@/lib/db/schema";
 import { bahiaParaUtc, somarDias } from "@/lib/datas";
-import { editorDo } from "@/lib/conteudos/tipo-do-conteudo";
 import type { Periodo } from "@/lib/periodo";
-import { areasDoPainel, exigir, pode, type Perfil, type QuemDaEquipe } from "@/lib/permissoes";
+import { areasDoPainel, exigir, PERFIS, pode, type Perfil, type QuemDaEquipe } from "@/lib/permissoes";
+import { ehUuid } from "@/lib/uuid";
 
-import { NOME_DA_AREA } from "./textos";
+import { enderecoParaAbrir } from "./alvos";
+import { AREAS_DA_ATIVIDADE } from "./areas";
+
+export { enderecoParaAbrir } from "./alvos";
 
 /**
  * A leitura da tela Atividade (RF50, US31, E73). Tudo passa pelo servidor: `atividade.ver` para entrar e, para
- * quem não é o Administrador geral, só as áreas de AREAS_COMPARTILHADAS que ele vê no painel (lista de
- * permitidas: uma área nova nunca aparece por esquecimento). Do mais novo ao mais antigo, por (quando, id),
- * com cursor pelo id e sem contar o total, para funcionar com anos de registros.
+ * quem não é o Administrador geral, só as áreas compartilhadas (`areas.ts`) que ele vê no painel e só as
+ * pessoas cujo perfil vê alguma dessas áreas (lista de permitidas: uma área ou um perfil novo nunca aparece
+ * por esquecimento). Do mais novo ao mais antigo, por (quando, id), com cursor pelo id e sem contar o total,
+ * para funcionar com anos de registros.
  */
 
 /** Quantos registros por vez na tela (limite técnico, E73). */
 export const POR_VEZ = 50;
 
-/** As áreas cujo registro quem vê a área no painel também vê na Atividade (E73). As outras, só o ADM geral. */
-const AREAS_COMPARTILHADAS = ["conteudos", "comunicados", "radio", "pagina_inicial", "beneficios", "midia", "configuracoes"] as const;
+/** `"todas"` (só o ADM geral) ou a lista de áreas permitidas. */
+export type AreasVisiveis = "todas" | readonly string[];
 
-/** As áreas da Atividade que `quem` vê: `"todas"` (ADM geral) ou a lista de permitidas. */
-export function areasVisiveis(quem: QuemDaEquipe): "todas" | string[] {
-  if (pode(quem, "ver_todas_as_areas", { tipo: "atividade" })) return "todas";
+/** Uma opção de seletor: o valor e o nome que aparece. */
+export type Opcao = { id: string; nome: string };
+
+type Escopo = { areas: AreasVisiveis; perfis: readonly Perfil[] };
+
+/** O que `quem` vê na Atividade: as áreas e os perfis das pessoas do seletor (os que veem pelo menos uma dessas áreas). */
+function escopoDe(quem: QuemDaEquipe): Escopo {
+  if (pode(quem, "ver_todas_as_areas", { tipo: "atividade" })) return { areas: "todas", perfis: PERFIS };
   const doPainel: readonly string[] = areasDoPainel(quem);
-  return AREAS_COMPARTILHADAS.filter((area) => doPainel.includes(area));
+  const areas = AREAS_DA_ATIVIDADE.filter((a) => a.compartilhada && doPainel.includes(a.area)).map((a) => a.area);
+  const perfis = PERFIS.filter((perfil) => areasDoPainel({ tipo: "equipe", id: "", perfil }).some((a) => areas.includes(a)));
+  return { areas, perfis };
 }
 
-const podeVerArea = (visiveis: "todas" | string[], area: string) => visiveis === "todas" || visiveis.includes(area);
+const podeVerArea = (areas: AreasVisiveis, area: string) => areas === "todas" || areas.includes(area);
 /** Quem vê os registros de atendimento ganha os filtros Serviço e Pessoa atendida. */
-const veAtendimento = (visiveis: "todas" | string[]) => podeVerArea(visiveis, "agenda");
+const veAtendimento = (areas: AreasVisiveis) => podeVerArea(areas, "agenda");
+
+/** A Atividade com atendimento (o ADM geral): o link “Ver na Atividade” da pessoa atendida (E73). */
+export const veAtendimentoNaAtividade = (quem: QuemDaEquipe) => pode(quem, "ver", { tipo: "atividade" }) && veAtendimento(escopoDe(quem).areas);
 
 export type FiltrosDaAtividade = {
   periodo: Periodo;
@@ -56,47 +70,56 @@ export type RegistroDaAtividade = {
   motivo: string | null;
 };
 
-const ehUuid = (texto: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(texto);
+/** Os registros de atendimento cujo agendamento tem `coluna` = `id` (o serviço ou a pessoa atendida). */
+const doAgendamentoCom = (coluna: typeof agendamento.servicoId | typeof agendamento.pessoaAtendidaId, id: string) =>
+  sql`(${atividade.alvoTipo} = 'agendamento' and ${atividade.alvoId} in (select ${agendamento.id}::text from ${agendamento} where ${coluna} = ${id}))`;
 
-/** As condições dos filtros, já com o escopo da pessoa. `null`: o filtro não pode trazer nada (lista vazia). */
-export function condicoes(quem: QuemDaEquipe, f: FiltrosDaAtividade): SQL[] | null {
-  const visiveis = areasVisiveis(quem);
-  const de = bahiaParaUtc(f.periodo.de, "00:00");
-  const ate = bahiaParaUtc(somarDias(f.periodo.ate, 1), "00:00");
+/** As cláusulas do `where` para os filtros, já com o escopo da pessoa. `null`: nada pode aparecer (lista vazia). */
+function clausulasDosFiltros(quem: QuemDaEquipe, filtros: FiltrosDaAtividade): SQL[] | null {
+  const { areas, perfis } = escopoDe(quem);
+  const de = bahiaParaUtc(filtros.periodo.de, "00:00");
+  const ate = bahiaParaUtc(somarDias(filtros.periodo.ate, 1), "00:00");
   if (!de || !ate) return null;
-  const lista: SQL[] = [gte(atividade.quando, de), lt(atividade.quando, ate)];
+  const clausulas: SQL[] = [gte(atividade.quando, de), lt(atividade.quando, ate)];
 
-  if (visiveis !== "todas") {
-    if (visiveis.length === 0) return null;
-    lista.push(inArray(atividade.area, visiveis));
+  if (areas !== "todas") {
+    if (areas.length === 0) return null;
+    clausulas.push(inArray(atividade.area, [...areas]));
   }
-  if (f.area) {
-    if (!podeVerArea(visiveis, f.area)) return null;
-    lista.push(eq(atividade.area, f.area));
+  if (filtros.area) {
+    if (!podeVerArea(areas, filtros.area)) return null;
+    clausulas.push(eq(atividade.area, filtros.area));
   }
-  if (f.acao) lista.push(eq(atividade.acao, f.acao));
-  if (f.pessoa === "sistema") lista.push(eq(atividade.atorTipo, "sistema"));
-  else if (f.pessoa) lista.push(eq(atividade.atorId, f.pessoa));
+  if (filtros.acao) clausulas.push(eq(atividade.acao, filtros.acao));
+  if (filtros.pessoa === "sistema") clausulas.push(eq(atividade.atorTipo, "sistema"));
+  else if (filtros.pessoa) {
+    if (!ehUuid(filtros.pessoa)) return null;
+    clausulas.push(eq(atividade.atorId, filtros.pessoa));
+    // Alguém fora do seletor Pessoa (um perfil que não vê nenhuma das áreas de quem consulta): lista vazia.
+    if (areas !== "todas") {
+      clausulas.push(sql`${filtros.pessoa} in (select ${pessoaEquipe.id}::text from ${pessoaEquipe} where ${inArray(pessoaEquipe.perfil, [...perfis])})`);
+    }
+  }
 
   // Sem ver atendimento, os dois filtros são ignorados (E73).
-  if (veAtendimento(visiveis) && f.servico) {
-    if (!ehUuid(f.servico)) return null;
-    lista.push(sql`(
-      (${atividade.alvoTipo} = 'servico' and ${atividade.alvoId} = ${f.servico})
-      or (${atividade.alvoTipo} = 'agendamento' and ${atividade.alvoId} in (select id::text from agendamento where servico_id = ${f.servico}::uuid))
-      or ${atividade.detalhe}->>'servico_id' = ${f.servico}
-      or ${atividade.detalhe}->'servicos' @> jsonb_build_array(jsonb_build_object('id', ${f.servico}::text))
+  if (veAtendimento(areas) && filtros.servico) {
+    if (!ehUuid(filtros.servico)) return null;
+    clausulas.push(sql`(
+      (${atividade.alvoTipo} = 'servico' and ${atividade.alvoId} = ${filtros.servico})
+      or ${doAgendamentoCom(agendamento.servicoId, filtros.servico)}
+      or ${atividade.detalhe}->>'servico_id' = ${filtros.servico}
+      or ${atividade.detalhe}->'servicos' @> jsonb_build_array(jsonb_build_object('id', ${filtros.servico}::text))
     )`);
   }
-  if (veAtendimento(visiveis) && f.atendida) {
-    if (!ehUuid(f.atendida)) return null;
-    lista.push(sql`(
-      (${atividade.alvoTipo} = 'pessoa_atendida' and ${atividade.alvoId} = ${f.atendida})
-      or (${atividade.alvoTipo} = 'agendamento' and ${atividade.alvoId} in (select id::text from agendamento where pessoa_atendida_id = ${f.atendida}::uuid))
-      or ${atividade.detalhe}->>'pessoa_atendida_id' = ${f.atendida}
+  if (veAtendimento(areas) && filtros.atendida) {
+    if (!ehUuid(filtros.atendida)) return null;
+    clausulas.push(sql`(
+      (${atividade.alvoTipo} = 'pessoa_atendida' and ${atividade.alvoId} = ${filtros.atendida})
+      or ${doAgendamentoCom(agendamento.pessoaAtendidaId, filtros.atendida)}
+      or ${atividade.detalhe}->>'pessoa_atendida_id' = ${filtros.atendida}
     )`);
   }
-  return lista;
+  return clausulas;
 }
 
 const colunas = {
@@ -114,35 +137,37 @@ const colunas = {
   motivo: atividade.motivo,
 };
 
-
-const NOME_DO_ATOR = { sistema: "Sistema", associado: "Associado" } as const;
-
-export function emRegistro(l: Awaited<ReturnType<typeof consultaDaLista>>[number]): RegistroDaAtividade {
-  return {
-    id: l.id,
-    quando: l.quando.toISOString(),
-    ator: { tipo: l.atorTipo, nome: l.atorTipo === "pessoa" ? (l.nome ?? "Pessoa removida") : NOME_DO_ATOR[l.atorTipo], perfil: l.perfil },
-    acao: l.acao,
-    area: l.area,
-    alvoTipo: l.alvoTipo,
-    alvoId: l.alvoId,
-    alvoRotulo: l.alvoRotulo,
-    detalhe: l.detalhe,
-    motivo: l.motivo,
-  };
-}
-
-/** A consulta da lista, do mais novo ao mais antigo. Serve à tela (com limite) e à exportação (sem). */
-export function consultaDaLista(executor: Transacao | ReturnType<typeof banco>, onde: SQL[]) {
+/** A consulta da lista, do mais novo ao mais antigo. Serve à tela (com limite) e à exportação (na transação dela, sem limite). */
+export function consultaDaLista(executor: Transacao | ReturnType<typeof banco>, clausulas: SQL[]) {
   return executor
     .select(colunas)
     .from(atividade)
     .leftJoin(pessoaEquipe, sql`${pessoaEquipe.id}::text = ${atividade.atorId}`)
-    .where(and(...onde))
+    .where(and(...clausulas))
     .orderBy(desc(atividade.quando), desc(atividade.id))
     .$dynamic();
 }
 
+const NOME_DO_ATOR = { sistema: "Sistema", associado: "Associado" } as const;
+
+function emRegistro(linha: Awaited<ReturnType<typeof consultaDaLista>>[number]): RegistroDaAtividade {
+  return {
+    id: linha.id,
+    quando: linha.quando.toISOString(),
+    ator: {
+      tipo: linha.atorTipo,
+      nome: linha.atorTipo === "pessoa" ? (linha.nome ?? "Pessoa removida") : NOME_DO_ATOR[linha.atorTipo],
+      perfil: linha.perfil,
+    },
+    acao: linha.acao,
+    area: linha.area,
+    alvoTipo: linha.alvoTipo,
+    alvoId: linha.alvoId,
+    alvoRotulo: linha.alvoRotulo,
+    detalhe: linha.detalhe,
+    motivo: linha.motivo,
+  };
+}
 
 /**
  * Uma página da lista. `depois` é o id do último registro da página anterior; a resposta traz o `depois` da
@@ -154,13 +179,13 @@ export async function listarAtividade(
   { depois, limite = POR_VEZ }: { depois?: string; limite?: number } = {},
 ): Promise<{ registros: RegistroDaAtividade[]; depois: string | null }> {
   exigir(quem, "ver", { tipo: "atividade" });
-  const onde = condicoes(quem, filtros);
-  if (!onde) return { registros: [], depois: null };
+  const clausulas = clausulasDosFiltros(quem, filtros);
+  if (!clausulas) return { registros: [], depois: null };
   if (depois) {
     if (!ehUuid(depois)) return { registros: [], depois: null };
-    onde.push(sql`(${atividade.quando}, ${atividade.id}) < (select quando, id from atividade where id = ${depois}::uuid)`);
+    clausulas.push(sql`(${atividade.quando}, ${atividade.id}) < (select quando, id from atividade where id = ${depois}::uuid)`);
   }
-  const linhas = await consultaDaLista(banco(), onde).limit(limite + 1);
+  const linhas = await consultaDaLista(banco(), clausulas).limit(limite + 1);
   const registros = linhas.slice(0, limite).map(emRegistro);
   return { registros, depois: linhas.length > limite ? registros.at(-1)!.id : null };
 }
@@ -171,67 +196,45 @@ export type DetalheDoRegistro = RegistroDaAtividade & { abrir: string | null };
 export async function lerRegistro(quem: QuemDaEquipe, id: string): Promise<DetalheDoRegistro | null> {
   exigir(quem, "ver", { tipo: "atividade" });
   if (!ehUuid(id)) return null;
-  const visiveis = areasVisiveis(quem);
   const [linha] = await consultaDaLista(banco(), [eq(atividade.id, id)]);
-  if (!linha || !podeVerArea(visiveis, linha.area)) return null;
+  if (!linha || !podeVerArea(escopoDe(quem).areas, linha.area)) return null;
   const registro = emRegistro(linha);
   return { ...registro, abrir: enderecoParaAbrir(quem, registro) };
 }
 
-/** Onde o “Abrir” leva, por tipo do alvo, e a permissão de ver que ele exige. */
-const ABRIR: Record<string, { ver: (quem: QuemDaEquipe) => boolean; endereco: (id: string) => string }> = {
-  noticia: { ver: (q) => pode(q, "ver", { tipo: "noticia" }), endereco: (id) => editorDo("noticia", id) },
-  edital: { ver: (q) => pode(q, "ver", { tipo: "documento" }), endereco: (id) => editorDo("edital", id) },
-  acordo: { ver: (q) => pode(q, "ver", { tipo: "documento" }), endereco: (id) => editorDo("acordo", id) },
-  comunicado: { ver: (q) => pode(q, "ver", { tipo: "comunicado" }), endereco: () => "/painel/comunicados" },
-  episodio: { ver: (q) => pode(q, "ver", { tipo: "radio" }), endereco: () => "/painel/radio" },
-  destaque: { ver: (q) => pode(q, "ver", { tipo: "pagina_inicial" }), endereco: () => "/painel/pagina-inicial" },
-  pagina_inicial: { ver: (q) => pode(q, "ver", { tipo: "pagina_inicial" }), endereco: () => "/painel/pagina-inicial" },
-  parceiro: { ver: (q) => pode(q, "ver", { tipo: "beneficio" }), endereco: () => "/painel/beneficios" },
-  midia: { ver: (q) => pode(q, "ver", { tipo: "midia" }), endereco: () => "/painel/midia" },
-  categoria: { ver: (q) => pode(q, "ver", { tipo: "categoria" }), endereco: () => "/painel/configuracoes" },
-  config_site: { ver: (q) => pode(q, "ver", { tipo: "config_site" }), endereco: () => "/painel/configuracoes" },
-  servico: { ver: (q) => pode(q, "ver", { tipo: "servico", responsaveisIds: [] }), endereco: () => "/painel/servicos" },
-  pessoa_equipe: { ver: (q) => pode(q, "ver", { tipo: "equipe" }), endereco: () => "/painel/equipe" },
-  pessoa_atendida: { ver: (q) => pode(q, "ver", { tipo: "pessoa_atendida" }), endereco: (id) => `/painel/agenda/pessoas/${id}` },
-  bloqueio: { ver: (q) => pode(q, "ver", { tipo: "agenda" }), endereco: () => "/painel/agenda/bloqueios" },
-};
-
-/** O endereço do “Abrir” do detalhe, só se a pessoa pode ver o tipo do alvo (E73). O excluído não abre. */
-export function enderecoParaAbrir(quem: QuemDaEquipe, r: { acao: string; alvoTipo: string; alvoId: string }): string | null {
-  const destino = Object.hasOwn(ABRIR, r.alvoTipo) ? ABRIR[r.alvoTipo]! : null;
-  if (!destino || r.acao.endsWith(".excluir")) return null;
-  return destino.ver(quem) ? destino.endereco(r.alvoId) : null;
-}
-
 export type OpcoesDosFiltros = {
-  areas: { valor: string; nome: string }[];
+  areas: Opcao[];
   acoes: string[];
-  pessoas: { id: string; nome: string }[];
-  servicos: { id: string; nome: string }[] | null;
-  atendida: { id: string; nome: string } | null;
+  pessoas: Opcao[];
+  servicos: Opcao[] | null;
+  atendida: Opcao | null;
 };
 
-/** O que os seletores oferecem: só as áreas visíveis; as ações já gravadas na área escolhida; e, a quem vê atendimento, os serviços. */
+/**
+ * O que os seletores oferecem: só as áreas visíveis; as ações já gravadas na área escolhida; as pessoas cujo
+ * perfil vê alguma dessas áreas; e, a quem vê atendimento, os serviços e o nome da pessoa atendida do filtro.
+ */
 export async function opcoesDosFiltros(quem: QuemDaEquipe, filtros: Pick<FiltrosDaAtividade, "area" | "atendida">): Promise<OpcoesDosFiltros> {
   exigir(quem, "ver", { tipo: "atividade" });
-  const visiveis = areasVisiveis(quem);
-  const comAtendimento = veAtendimento(visiveis);
-  const areaValida = filtros.area && podeVerArea(visiveis, filtros.area) ? filtros.area : null;
+  const { areas, perfis } = escopoDe(quem);
+  const comAtendimento = veAtendimento(areas);
+  const areaValida = filtros.area && podeVerArea(areas, filtros.area) ? filtros.area : null;
   const [acoes, pessoas, servicos, atendida] = await Promise.all([
     areaValida
       ? banco().selectDistinct({ acao: atividade.acao }).from(atividade).where(eq(atividade.area, areaValida)).orderBy(asc(atividade.acao))
       : Promise.resolve([]),
-    banco().select({ id: pessoaEquipe.id, nome: pessoaEquipe.nome }).from(pessoaEquipe).orderBy(asc(pessoaEquipe.nome)),
+    banco()
+      .select({ id: pessoaEquipe.id, nome: pessoaEquipe.nome })
+      .from(pessoaEquipe)
+      .where(inArray(pessoaEquipe.perfil, [...perfis]))
+      .orderBy(asc(pessoaEquipe.nome)),
     comAtendimento ? banco().select({ id: servico.id, nome: servico.nome }).from(servico).orderBy(asc(servico.nome)) : Promise.resolve(null),
-    comAtendimento && filtros.atendida && ehUuid(filtros.atendida)
+    comAtendimento && ehUuid(filtros.atendida)
       ? banco().select({ id: pessoaAtendida.id, nome: pessoaAtendida.nome }).from(pessoaAtendida).where(eq(pessoaAtendida.id, filtros.atendida))
       : Promise.resolve([]),
   ]);
   return {
-    areas: Object.keys(NOME_DA_AREA)
-      .filter((area) => podeVerArea(visiveis, area))
-      .map((valor) => ({ valor, nome: NOME_DA_AREA[valor]! })),
+    areas: AREAS_DA_ATIVIDADE.filter((a) => podeVerArea(areas, a.area)).map((a) => ({ id: a.area, nome: a.rotulo })),
     acoes: acoes.map((a) => a.acao),
     pessoas,
     servicos,
