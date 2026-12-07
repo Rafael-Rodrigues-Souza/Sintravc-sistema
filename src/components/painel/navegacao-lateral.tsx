@@ -27,6 +27,7 @@ export const ICONES: Record<string, string> = {
   Calendar: "/painel/menu-calendario.svg",
   Briefcase: "/painel/menu-maleta.svg",
   ChartColumn: "/painel/menu-documento.svg",
+  Lock: "/painel/icone-cadeado-campo.svg",
 };
 
 export function iniciais(nome: string) {

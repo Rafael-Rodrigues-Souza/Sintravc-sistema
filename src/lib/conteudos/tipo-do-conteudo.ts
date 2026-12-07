@@ -12,6 +12,7 @@ import { rotuloDoDocumento } from "@/lib/documentos/dados";
 import type { QuemDaEquipe } from "@/lib/permissoes";
 
 import { rotuloDaNoticia } from "./dados";
+import { familiaDo } from "./editor";
 import { ErroConteudo } from "./erros";
 
 export type TipoDeConteudo = (typeof conteudo.$inferSelect)["tipo"];
@@ -19,18 +20,8 @@ export type LinhaDoConteudo = typeof conteudo.$inferSelect;
 
 export { exigirEmAlgumTipo, exigirNoConteudo, podeNoConteudo, type AcaoDoConteudo } from "./permissao-do-conteudo";
 
-/** Prefixo da ação na Atividade e dono na `midia_uso`: "noticia" ou "documento". */
-export function familiaDo(tipo: TipoDeConteudo): "noticia" | "documento" {
-  return tipo === "noticia" ? "noticia" : "documento";
-}
-
 export function rotuloDoConteudo(tipo: TipoDeConteudo, titulo: string): string {
   return tipo === "noticia" ? rotuloDaNoticia(titulo) : rotuloDoDocumento(tipo, titulo);
-}
-
-/** Endereço do editor no painel. */
-export function editorDo(tipo: TipoDeConteudo, id: string): string {
-  return `/painel/conteudos/${familiaDo(tipo)}/${id}`;
 }
 
 /** Palavras das mensagens: "Esta notícia está arquivada", "Este edital está arquivado". */

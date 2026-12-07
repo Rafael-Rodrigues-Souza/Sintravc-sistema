@@ -21,5 +21,11 @@ export const atividade = pgTable("atividade", {
   detalhe: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   motivo: text(),
 },
-// O histórico de um item (ex.: o atendimento, E68) lê pela dupla (alvo_tipo, alvo_id).
-(t) => [index().on(t.alvoTipo, t.alvoId)]);
+// O histórico de um item (ex.: o atendimento, E68) lê pela dupla (alvo_tipo, alvo_id). A tela Atividade (E73)
+// lê do mais novo ao mais antigo, por período, e filtra por pessoa ou área.
+(t) => [
+  index().on(t.alvoTipo, t.alvoId),
+  index("atividade_quando_id_idx").on(t.quando.desc(), t.id.desc()),
+  index("atividade_ator_quando_idx").on(t.atorId, t.quando.desc()),
+  index("atividade_area_quando_idx").on(t.area, t.quando.desc()),
+]);

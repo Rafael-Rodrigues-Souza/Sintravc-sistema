@@ -7,11 +7,11 @@ import * as React from "react";
 
 import { IconeDoServico } from "@/components/icone-do-servico";
 import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
-import { campoDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
+import { AbasDoPeriodo, campoDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
 import { Button } from "@/components/ui/button";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
 import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
-import { periodoDoTipo, periodoEmNumeros } from "@/lib/agenda/relatorio/periodo";
+import { periodoEmNumeros } from "@/lib/agenda/relatorio/periodo";
 import {
   comparecimento,
   contagemDasListas,
@@ -25,7 +25,6 @@ import {
   type NumerosDoServico,
 } from "@/lib/agenda/relatorio/tipos";
 import { bahiaEmCampos, diaEmNumeros } from "@/lib/datas";
-import { TIPOS_DE_PERIODO, type TipoDePeriodo } from "@/lib/periodo";
 import { cn } from "@/lib/utils";
 
 import { FaixaDePendentes } from "../pendentes-da-agenda";
@@ -36,8 +35,6 @@ import { GraficoRealizados } from "./grafico-realizados";
 
 /** Os ids dos campos do período (o “Alterar” do Exportar põe o foco no primeiro). */
 const ID_BASE_DO_PERIODO = "periodo";
-
-const NOME_DO_TIPO: Record<TipoDePeriodo, string> = { dia: "Dia", mes: "Mês", ano: "Ano", personalizado: "Personalizado" };
 
 const CLASSE_DO_SELETOR = cn(CLASSE_DO_CAMPO_DE_DATA, "w-full sm:w-64");
 const CLASSE_DO_CARTAO = "rounded-[20px] border border-borda-padrao bg-fundo-superficie";
@@ -108,21 +105,7 @@ function BarraDoPeriodo({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <nav aria-label="Tipo de período" className="flex shrink-0 rounded-full border border-borda-padrao bg-fundo-superficie p-1">
-          {TIPOS_DE_PERIODO.map((tipo) => (
-            <Link
-              key={tipo}
-              href={endereco({ periodo: periodoDoTipo(tipo, referencia, periodo), pagina: 1 })}
-              aria-current={periodo.tipo === tipo ? "page" : undefined}
-              className={cn(
-                "alvo-toque flex h-9 flex-1 items-center justify-center rounded-full px-3 texto-pequeno font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:px-5 lg:flex-none",
-                periodo.tipo === tipo ? "bg-destaque-marinho-fixo text-texto-invertido" : "text-texto-secundario hover:text-texto-primario",
-              )}
-            >
-              {NOME_DO_TIPO[tipo]}
-            </Link>
-          ))}
-        </nav>
+        <AbasDoPeriodo periodo={periodo} referencia={referencia} endereco={(p) => endereco({ periodo: p, pagina: 1 })} />
 
         {/* O título fica para o leitor de tela (anuncia o período novo); quem vê lê os próprios campos (E69). */}
         <h2 id="periodo-titulo" className="sr-only" aria-live="polite">

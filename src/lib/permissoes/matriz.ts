@@ -166,8 +166,8 @@ export const matriz = {
     reativar: SO_ADM,
   },
 
-  // O ADM Comunicação só vê (E65).
-  atividade: { ver: ADMS_DA_COMUNICACAO, exportar: SO_ADM },
+  // O ADM Comunicação só vê (E65), e só as áreas que ele vê no painel; todas as áreas, só o ADM geral (E73).
+  atividade: { ver: ADMS_DA_COMUNICACAO, ver_todas_as_areas: SO_ADM, exportar: SO_ADM },
 
   visao_geral: { ver: COMUNICACAO },
   // ATD e ADM Atendimento: ◐ só notificações.
