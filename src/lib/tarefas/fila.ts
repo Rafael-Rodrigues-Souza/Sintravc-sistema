@@ -17,6 +17,8 @@ export const FILA_PARCEIRO = "parceiro-virada";
 export const FILA_PARCEIROS_DIARIO = "parceiros-diario";
 /** T12 (spec §6, E68): às 23h59 da Bahia, o confirmado que já terminou vira Pendente de registro. */
 export const FILA_PENDENTES_DIARIO = "agenda-pendentes-diario";
+/** T07 (spec §6, E74): às 07h00 da Bahia, as tarefas da Visão geral vão para o sino. */
+export const FILA_VISAO_GERAL_DIARIO = "visao-geral-diario";
 
 /**
  * O pedido guardado na fila: a notícia e a hora marcada, em texto ISO (UTC). A hora vai junto
