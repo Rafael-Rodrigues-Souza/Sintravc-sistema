@@ -39,6 +39,7 @@ O núcleo do sistema são as regras de negócio e as permissões, não o visual.
 | Exportação | **pdf-lib** (PDF, com a fonte padrão) e planilha `.xlsx` montada com **fflate** (`src/lib/arquivos/`) | Prestação de contas. As duas bibliotecas já estavam no projeto, então a exportação não trouxe dependência nova (E69). |
 | Qualidade | **Vitest** , **Playwright** e **Sentry** | Testes das regras, testes dos fluxos e monitoramento de erros. |
 | Entrega | **Docker** + GitHub Actions | Roda igual em qualquer nuvem. |
+| Backup | Container próprio com **pg_dump**, **age** (criptografia com chave pública) e **rclone** (envio e cópia dos arquivos) | Programas do container, não dependências do app. O servidor da aplicação não consegue abrir o backup, e o destino muda só por variáveis (E76, `docs/backup.md`). |
 
 ## 4. Tarefas agendadas
 
@@ -48,7 +49,10 @@ O pg-boss cuida de tudo o que acontece sozinho, em horário marcado:
 - lembretes 1 dia antes e 2 horas antes do atendimento;
 - a marcação de “Pendente de registro” às 23h59;
 - a consulta diária à API do sindicato, que cancela agendamentos de quem ficou inativo;
-- o fim das suspensões de 15 dias por faltas.
+- o fim das suspensões de 15 dias por faltas;
+- a limpeza diária às 04h00 do que passou do prazo de guarda (E76).
+
+O backup diário às 03h00 não passa pelo pg-boss: roda num container próprio, com o cron (E76).
 
 ## 5. Pontos de atenção
 
