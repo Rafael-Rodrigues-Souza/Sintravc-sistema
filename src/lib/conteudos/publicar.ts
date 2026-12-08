@@ -1,10 +1,11 @@
 import { and, desc, eq, like, or } from "drizzle-orm";
 
 import { banco, type Transacao } from "@/lib/db";
-import { conteudo, conteudoVersao, pessoaEquipe } from "@/lib/db/schema";
+import { conteudo, conteudoVersao, pessoaEquipe, redirecionamentoUrl } from "@/lib/db/schema";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 import type { Fila } from "@/lib/tarefas/fila";
 
+import { enderecoPublicoDoConteudo } from "./enderecos";
 import { lerNoticia, retratoNoAr, type NoticiaAberta, type RetratoDaNoticia } from "./carregar";
 import type { DadosNoticia } from "./dados";
 import { ErroConteudo } from "./erros";
@@ -198,17 +199,22 @@ export function slugificar(titulo: string, seVazio = "noticia"): string {
   return base || seVazio;
 }
 
-/** Slug ainda não usado por outro conteúdo do mesmo tipo: "x", "x-2", "x-3"... */
+/**
+ * Slug ainda não usado por outro conteúdo do mesmo tipo nem por um endereço antigo redirecionado
+ * (E75: o redirecionamento esconderia a página nova): "x", "x-2", "x-3"...
+ */
 async function slugLivre(tx: Transacao, tipo: TipoDeConteudo, titulo: string) {
   const base = slugificar(titulo, tipo === "noticia" ? "noticia" : tipo);
-  const usados = new Set(
-    (
-      await tx
-        .select({ slug: conteudo.slug })
-        .from(conteudo)
-        .where(and(eq(conteudo.tipo, tipo), or(eq(conteudo.slug, base), like(conteudo.slug, `${base}-%`))))
-    ).map((l) => l.slug),
-  );
+  const prefixo = enderecoPublicoDoConteudo(tipo, "");
+  const conteudos = await tx
+    .select({ slug: conteudo.slug })
+    .from(conteudo)
+    .where(and(eq(conteudo.tipo, tipo), or(eq(conteudo.slug, base), like(conteudo.slug, `${base}-%`))));
+  const antigos = await tx
+    .select({ origem: redirecionamentoUrl.origem })
+    .from(redirecionamentoUrl)
+    .where(or(eq(redirecionamentoUrl.origem, prefixo + base), like(redirecionamentoUrl.origem, `${prefixo}${base}-%`)));
+  const usados = new Set([...conteudos.map((l) => l.slug), ...antigos.map((l) => l.origem.slice(prefixo.length))]);
   if (!usados.has(base)) return base;
   for (let n = 2; ; n++) if (!usados.has(`${base}-${n}`)) return `${base}-${n}`;
 }

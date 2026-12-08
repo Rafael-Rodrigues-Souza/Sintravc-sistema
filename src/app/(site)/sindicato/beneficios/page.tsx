@@ -18,11 +18,9 @@ import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { parceirosDoSite } from "@/lib/parceiros/site";
 import { servicosDoSite } from "@/lib/servicos/site";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Benefícios",
-  description: "Os serviços do sindicato e os descontos em empresas parceiras para quem é associado do SINTRAVC.",
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Benefícios", descricao: "Os serviços do sindicato e os descontos em empresas parceiras para quem é associado do SINTRAVC.", caminho: "/sindicato/beneficios" });
 
 const dois = (n: number) => String(n).padStart(2, "0");
 

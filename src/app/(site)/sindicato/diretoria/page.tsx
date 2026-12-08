@@ -11,11 +11,9 @@ import { DIRETORIA, FALAR_COM_A_DIRETORIA, iniciais, type MembroDaDiretoria } fr
 import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { cn } from "@/lib/utils";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Diretoria",
-  description: "Conheça quem representa e defende a categoria dos rodoviários de Vitória da Conquista.",
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Diretoria", descricao: "Conheça quem representa e defende a categoria dos rodoviários de Vitória da Conquista.", caminho: "/sindicato/diretoria" });
 
 /**
  * Destaque do presidente (grande) e do vice (médio): foto (iniciais por enquanto) e nome. A

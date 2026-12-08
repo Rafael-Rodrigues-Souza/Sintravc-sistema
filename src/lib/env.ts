@@ -40,6 +40,11 @@ const esquemaArmazenamento = z.object({
 const esquemaSite = z.object({
   /** Endereço público do site, sem barra no fim. Base dos links enviados por e-mail (convite). */
   URL_SITE: z.url({ protocol: /^https?$/ }),
+  /**
+   * "true" só em produção (E75). Sem ela (desenvolvimento, CI, homologação), o robots.txt bloqueia
+   * tudo e as páginas saem com X-Robots-Tag: noindex. Lida a cada pedido, não no build.
+   */
+  INDEXAR_SITE: booleano.default(false),
 });
 
 const esquemaAcesso = z.object({

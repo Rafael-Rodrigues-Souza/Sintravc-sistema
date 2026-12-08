@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed } from "next/font/google";
 
 import { ProvedorTema } from "@/components/provedor-tema";
 import { Toaster } from "@/components/ui/sonner";
+import { OPEN_GRAPH_DO_SITE } from "@/lib/site/metadados";
 
 import "./globals.css";
 
@@ -39,7 +40,7 @@ export function generateMetadata(): Metadata {
       template: "%s · SINTRAVC",
     },
     description: "Sindicato dos Rodoviários de Vitória da Conquista.",
-    openGraph: { siteName: "SINTRAVC", locale: "pt_BR", type: "website" },
+    openGraph: { ...OPEN_GRAPH_DO_SITE, type: "website" },
   };
 }
 

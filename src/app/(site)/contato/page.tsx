@@ -11,11 +11,9 @@ import { CONTATO_PAGINA } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
 import { formatarTelefone, formatarWhatsApp, linkEmail, linkFiliacao, linkMapaEmbutido, linkRota, linkTelefone, linkWhatsApp } from "@/lib/config-site/links";
 import { cn } from "@/lib/utils";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Contato",
-  description: "Telefone, WhatsApp, e-mail, endereço e horário de atendimento do SINTRAVC.",
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Contato", descricao: "Telefone, WhatsApp, e-mail, endereço e horário de atendimento do SINTRAVC.", caminho: "/contato" });
 
 const linkComSeta =
   "texto-botao alvo-toque inline-flex items-center gap-1.5 self-start rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring";

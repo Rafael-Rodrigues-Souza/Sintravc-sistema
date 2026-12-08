@@ -11,11 +11,9 @@ import { COMUNICADOS_PAGINA } from "@/conteudo/site";
 import { comunicadosNoAr } from "@/lib/comunicados/faixa";
 import { noticiasRecentes, type NoticiaRecente } from "@/lib/conteudos/recentes";
 import { dataHoraNaBahia, dataNaBahia } from "@/lib/datas";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  title: "Comunicados",
-  description: "Os avisos do SINTRAVC que estão no ar agora: horários, assembleias e outros recados do sindicato.",
-};
+export const metadata: Metadata = metadadosDaPagina({ titulo: "Comunicados", descricao: "Os avisos do SINTRAVC que estão no ar agora: horários, assembleias e outros recados do sindicato.", caminho: "/comunicados" });
 
 /** Quantas notícias a coluna “Notícias recentes” mostra. */
 const NOTICIAS_NA_COLUNA = 4;

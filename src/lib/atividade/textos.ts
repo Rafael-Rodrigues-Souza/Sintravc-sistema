@@ -81,6 +81,7 @@ const FRASE: Record<string, { texto: string; semRotulo?: boolean }> = {
   "radio.programa_editar": { texto: "alterou o programa ao vivo", semRotulo: true },
   "pagina_inicial.publicar": { texto: "publicou a página inicial", semRotulo: true },
   "atividade.exportar": { texto: "exportou a Atividade", semRotulo: true },
+  "redirecionamento.importar": { texto: "importou os redirecionamentos das URLs antigas", semRotulo: true },
 };
 
 const ultimaParte = (acao: string) => acao.slice(acao.lastIndexOf(".") + 1);

@@ -142,6 +142,9 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
                 src={noticia.capa.url}
                 srcSet={noticia.capa.srcSet}
                 sizes={TAMANHO_DA_IMAGEM.materia}
+                // A capa é o maior elemento da notícia (LCP, RNF07): baixa antes do resto.
+                fetchPriority="high"
+                loading="eager"
                 alt={noticia.capa.alt}
                 className="aspect-video w-full rounded-[20px] object-cover"
               />

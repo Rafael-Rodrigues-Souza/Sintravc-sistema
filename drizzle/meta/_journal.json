@@ -239,6 +239,13 @@
       "when": 1796609483173,
       "tag": "0033_atividade_indices",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796679528159,
+      "tag": "0034_seo_redirecionamentos",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
 import { Home } from "@/components/site/home/home";
+import { metadadosDaPagina } from "@/lib/site/metadados";
 
-export const metadata: Metadata = {
-  description: "Notícias, documentos, benefícios e o Rádio Chofer do Sindicato dos Rodoviários de Vitória da Conquista.",
-};
+export const metadata: Metadata = metadadosDaPagina({ descricao: "Notícias, documentos, benefícios e o Rádio Chofer do Sindicato dos Rodoviários de Vitória da Conquista.", caminho: "/" });
 
 /**
  * Página inicial do site (RF01, US01, E62). Renderizada a cada visita: o carrossel segue o relógio
