@@ -41,6 +41,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | **Códigos de recuperação** | ficam em **DuasEtapas** (E36), não numa tabela própria | 8 por ativação (`equipe.codigos_recuperacao`), gerados pelo sistema no formato `XXXXX-XXXXX`, só maiúsculas e algarismos sem 0/O, 1/I/L; uso único, conferidos pelo plugin; redefinir as duas etapas invalida todos (RN49, E37). |
 | **Convite** | `id`; `pessoa_id` FK; `token_hash` UQ; `expira_em` (+48 h); `usado_em?`; `criado_por?` FK | Reenviar invalida o anterior (`expira_em` = agora) (RN46). O convite só é gasto (`usado_em`) quando a pessoa conclui o aceite; até lá, reabrir o link recomeça do zero (E37). `criado_por` fica vazio quando o convite nasce pelo `pnpm criar-admin` (E33, E35). |
 | **TokenSenha** | `id`; `sujeito` (equipe ou associado); `sujeito_id`; `token_hash` UQ; `expira_em` (+1 h); `usado_em?` | Uso único (RN48, RN52). Só o link mais novo vale, com um pedido por minuto (`equipe.link_senha_intervalo_segundos`). Não usa o reset do Better Auth (E38). |
+| **RegistroAcesso** | `id`; `pessoa_id` FK; `ip?`; `navegador?`; `quando` | Login da equipe que deu certo (Marco Civil, art. 15). Sem tela. Apagado depois de `guarda.logs_acesso_meses` pela T10 (E76). |
 | **Sessao** | gerida pelo Better Auth; `pessoa_id`; `token`; `expira_em`; `ultimo_uso`; `criado_em` | Equipe: 2 h sem uso ou 12 h após o login (E05), conferidos a cada requisição com os valores do `Parametro` (E36). Associado: RN51. |
 | **ResponsavelServico** (Fase 1, E66) | `pessoa_id` FK; `servico_id` FK; PK composta | Só para o perfil ATD (RN19). |
 
@@ -71,7 +72,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 |---|---|---|
 | **Atividade** | `id`; `quando`; `ator_tipo` (pessoa, sistema, associado); `ator_id?`; `acao`; `area`; `alvo_tipo`; `alvo_id`; `alvo_rotulo`; `detalhe` (JSON); `motivo?` | **Só inserção**: UPDATE e DELETE são bloqueados no banco (RNF04). Guardada por 5 anos (E25). A tela Atividade é do ADM geral, que vê tudo, e do ADM Comunicação, que vê só as áreas compartilhadas que ele vê no painel (lista de permitidas, sem Equipe, Acesso e Agendamentos), com filtros, detalhe e exportação em planilha só pelo ADM geral (E73). |
 | **Parametro** | `chave` PK; `valor` (JSON); `descricao`; `regra` | Valores do `regras-de-negocio.md` §3, criados pela migração e lidos com cache de 60 s (T4, E35). Só o ADM altera, direto no banco. |
-| **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral seguem o E74 (cada pessoa lê e marca só as próprias; o link só é seguido dentro de `/painel/`); a `chave` única evita aviso repetido. A limpeza de 90 dias é do #25. |
+| **NotificacaoEquipe** | `id`; `pessoa_id` FK; `tipo`; `texto`; `link?`; `lida_em?` | Avisos do painel (RN59). A primeira é a publicação agendada que falhou, para quem agendou e os ADMs ativos (E44). O sino e o painel lateral seguem o E74 (cada pessoa lê e marca só as próprias; o link só é seguido dentro de `/painel/`); a `chave` única evita aviso repetido. A limpeza de 90 dias é da T10 (E76). |
 
 ### 2.4 Associado e agendamentos (Fase 2; Servico e ServicoHorario na Fase 1, E66; PessoaAtendida e Agendamento na Fase 1, E67)
 
@@ -185,7 +186,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 - Prazos provisórios (E25):
   - atendimentos: 5 anos;
   - Atividade: 5 anos;
-  - logs de acesso: 6 meses;
+  - logs de acesso (`registro_acesso`, E76): 6 meses;
   - notificações: 90 dias;
   - conta inativa: aviso após 2 anos sem login e exclusão do acesso 30 dias depois.
 - Excluir o acesso: E24.
@@ -312,8 +313,8 @@ Todas as tarefas são idempotentes, com nova tentativa e registro de falha (RNF1
 | T06 | Parceiros | Diário 00h05 (Bahia) + no horário | Agendado → publicado; vencido → arquivado. O site já segue o relógio: a tarefa só acerta o estado e grava a Atividade (E64). | 1 |
 | T07 | Tarefas da Visão geral | Diário 07h00 | Notificações: vigência em 2 dias, rascunhos parados há mais de 7 dias, imagens sem texto alternativo, parceiro vencendo (P5). Só pessoas ativas que podem corrigir; o rascunho, só ao autor. A chave é pela situação, não pelo dia: vigência e parceiro pela data do fim, rascunho pelo `atualizado_em`, imagens um resumo por semana ISO. A lista “Precisa de atenção” da tela é calculada na hora (E74). | 1 |
 | T08 | Conversão de mídia | No envio, sem fila (E39) | HEIC → JPG; redução de tamanho e remoção dos metadados; cópias WebP para o `srcset` do site (E71). A extração do texto do PDF (P3) é feita no envio do documento oficial, com tempo máximo e teto de páginas do `Parametro`; se falhar, o envio segue sem texto (E46). | 1 |
-| T09 | Backup | Diário 03h00 | Dump criptografado → servidor do sindicato; rotação 7/4/12 (E27). | 1 |
-| T10 | Limpeza | Diário 04h00 | Logs com mais de 6 meses, notificações com mais de 90 dias, tokens vencidos (E25). | 1 |
+| T09 | Backup | Diário 03h00 (Bahia) | Container próprio (`infra/backup/`), fora do Next: dump conferido com `pg_restore --list`, criptografado com a chave pública do age e enviado a um bucket privado no Backblaze B2, no nome do sindicato (o servidor do sindicato, por SFTP, fica como segunda cópia opcional); rotação 7/4/12 pelos nomes; arquivos do R2 aos domingos; falha → e-mail ao responsável técnico. `backup agora` para o teste de restauração e o deploy (E27, E76; `docs/backup.md`). | 1 |
+| T10 | Limpeza | Diário 04h00 (Bahia) | Registros de acesso com mais de `guarda.logs_acesso_meses`, notificações com mais de `guarda.notificacoes_dias`, tokens vencidos (link de nova senha, convite, verificação, sessão). Registra as contagens na Atividade, como sistema (E25, E76). | 1 |
 | T11 | Lembretes | 1 dia antes e 2 h antes | E-mail e notificação (RN29). | 2 |
 | T12 | Pendente de registro | Diário 23h59 (Bahia) | Todo confirmado que já terminou → pendente, com a Atividade do sistema; recupera o dia em que não rodou (`missed: "once"`). Um aviso por responsável (com os seus serviços) e, em todo dia com pendência em aberto, o resumo a cada ADM geral e ADM Atendimento ativo, sem duplicar (chave única por dia e destinatário). Sem e-mail (E16, E68). | 1 (E68) |
 | T13 | Suspensão | Na 2ª falta do mês | Cria a suspensão na transação da falta (RN31), contando os dias a partir da data do atendimento da falta. Não há tarefa de encerrar: a suspensão vale enquanto o fim não passou (E68). | 1 (E68) |

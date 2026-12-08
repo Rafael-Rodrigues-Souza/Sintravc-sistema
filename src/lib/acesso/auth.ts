@@ -8,6 +8,7 @@ import { contaLogin, duasEtapas, perfil, pessoaEquipe, sessao, verificacao } fro
 import { lerEnvAcesso } from "@/lib/env";
 
 import { PREFIXO_COOKIE } from "./cookies";
+import { OPCOES_DO_IP } from "./ip";
 import { OPCOES_TOTP } from "./opcoes-totp";
 
 /**
@@ -32,6 +33,7 @@ function criarAuth() {
     advanced: {
       database: { generateId: "uuid" },
       cookiePrefix: PREFIXO_COOKIE,
+      ipAddress: OPCOES_DO_IP,
     },
     // Só a equipe entra, por convite (RN46). Nada de cadastro aberto.
     emailAndPassword: { enabled: true, disableSignUp: true },

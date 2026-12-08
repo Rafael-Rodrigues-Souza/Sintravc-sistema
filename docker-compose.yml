@@ -113,8 +113,58 @@ services:
       minio-init:
         condition: service_completed_successfully
 
+  # Backup (T09; E76, docs/backup.md): docker compose --profile backup run --rm backup agora
+  backup:
+    profiles: ["backup"]
+    build: infra/backup
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      DATABASE_URL: postgres://sintravc:sintravc@postgres:5432/sintravc
+      BACKUP_ALERTA_EMAIL: tecnico@sintravc.local
+      BACKUP_DESTINO_PASTA: sintravc
+      # O destino é um remoto do rclone; aqui, o servidor de backup simulado (SFTP).
+      RCLONE_CONFIG_DESTINO_TYPE: sftp
+      RCLONE_CONFIG_DESTINO_HOST: servidor-backup-simulado
+      RCLONE_CONFIG_DESTINO_PORT: "2022"
+      RCLONE_CONFIG_DESTINO_USER: backup
+      # "backup-segredo-dev" passado pelo rclone obscure. Só do simulado.
+      RCLONE_CONFIG_DESTINO_PASS: tB2b85wI_2UkXDAx6zUTj-HbL6gNYAGzcYBsXLI7W07tsg
+      RCLONE_CONFIG_DESTINO_SHELL_TYPE: none
+      # Só no simulado: em produção, aponte para o known_hosts do servidor real (docs/backup.md).
+      RCLONE_CONFIG_DESTINO_KNOWN_HOSTS_FILE: none
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      EMAIL_REMETENTE: SINTRAVC <nao-responda@sintravc.local>
+      S3_ENDPOINT: http://minio:9000
+      S3_REGIAO: us-east-1
+      S3_BUCKET: sintravc
+      S3_CHAVE_ACESSO: sintravc
+      S3_CHAVE_SECRETA: sintravc-segredo
+      S3_FORCAR_CAMINHO: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
+      servidor-backup-simulado:
+        condition: service_started
+
+  # Faz o papel do servidor do sindicato (D8) no desenvolvimento e no CI.
+  servidor-backup-simulado:
+    profiles: ["backup"]
+    image: rclone/rclone:1.71.2
+    command: ["serve", "sftp", "/dados", "--addr", ":2022", "--user", "backup", "--pass", "backup-segredo-dev"]
+    volumes:
+      - servidor_backup:/dados
+
 volumes:
   postgres:
   minio:
   app_node_modules:
   app_next:
+  servidor_backup:

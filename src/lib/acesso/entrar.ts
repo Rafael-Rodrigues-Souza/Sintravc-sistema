@@ -3,7 +3,7 @@ import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
 
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
-import { pessoaEquipe, verificacao } from "@/lib/db/schema";
+import { pessoaEquipe, registroAcesso, verificacao } from "@/lib/db/schema";
 import { enviarEmail, type Enviar } from "@/lib/email";
 import { lerParametro } from "@/lib/parametros";
 
@@ -11,6 +11,7 @@ import { auth } from "./auth";
 import { avisarContaBloqueada } from "./avisos";
 import { quantosCodigosRestam } from "./codigos-recuperacao";
 import { COOKIES_DO_DESAFIO, cookiesDe } from "./cookies";
+import { ipDaRequisicao } from "./ip";
 
 /**
  * Login da equipe (RN04, RN05; CA-US19.1 e 19.2). É o único caminho de entrada: as rotas HTTP
@@ -148,6 +149,13 @@ export async function confirmarCodigo(
       area: "acesso",
       alvo: { tipo: "pessoa_equipe", id: pessoa.id, rotulo: pessoa.nome },
       detalhe: { ...metodo, navegador: cabecalhos.get("user-agent") ?? undefined },
+    });
+    // Marco Civil, art. 15 (E76): IP, data e hora do acesso. Sem IP, entra mesmo assim.
+    await tx.insert(registroAcesso).values({
+      pessoaId: pessoa.id,
+      ip: ipDaRequisicao(cabecalhos),
+      navegador: cabecalhos.get("user-agent"),
+      quando: agora,
     });
   });
 

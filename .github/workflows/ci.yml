@@ -162,3 +162,35 @@ jobs:
           name: playwright-${{ matrix.id }}
           path: test-results/
           retention-days: 7
+
+  # Backup de ponta a ponta (T09, E76): dump, criptografia, rotação, restauração, arquivos e alerta,
+  # com o servidor de backup simulado do docker-compose.yml.
+  backup:
+    name: Backup e restauração
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://sintravc:sintravc@localhost:5432/sintravc
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Serviços do docker compose
+        run: docker compose --profile backup up -d --wait postgres mailpit minio servidor-backup-simulado
+
+      # O banco com o esquema de verdade (a Atividade com o trigger, o uuidv7) para restaurar.
+      - name: Migração
+        run: pnpm db:migrar
+
+      - name: Teste do backup
+        run: pnpm teste:backup

@@ -82,6 +82,7 @@ const FRASE: Record<string, { texto: string; semRotulo?: boolean }> = {
   "pagina_inicial.publicar": { texto: "publicou a página inicial", semRotulo: true },
   "atividade.exportar": { texto: "exportou a Atividade", semRotulo: true },
   "redirecionamento.importar": { texto: "importou os redirecionamentos das URLs antigas", semRotulo: true },
+  "sistema.limpeza": { texto: "apagou os dados que passaram do prazo de guarda", semRotulo: true },
 };
 
 const ultimaParte = (acao: string) => acao.slice(acao.lastIndexOf(".") + 1);
@@ -154,6 +155,9 @@ const ACENTOS: Record<string, string> = {
   midia: "mídia",
   secoes: "seções",
   ate: "até",
+  notificacoes: "notificações",
+  verificacoes: "verificações",
+  sessoes: "sessões",
 };
 
 const rotuloDaChave = (chave: string) => {

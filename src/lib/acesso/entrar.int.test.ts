@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { banco } from "@/lib/db";
 import type { Enviar, Mensagem } from "@/lib/email";
-import { atividade, pessoaEquipe, sessao } from "@/lib/db/schema";
+import { atividade, pessoaEquipe, registroAcesso, sessao } from "@/lib/db/schema";
 
 import { redefinirDuasEtapas } from "@/lib/equipe/gestao";
 
@@ -51,12 +51,12 @@ function caixaDeSaida() {
 }
 
 /** Senha e código certos. Devolve o resultado final. */
-async function entrarDeVerdade(p: PessoaDeTeste, agora = new Date()) {
+async function entrarDeVerdade(p: PessoaDeTeste, agora = new Date(), extras: Record<string, string> = {}) {
   const primeira = await entrar({ email: p.email, senha: p.senha }, { agora });
   if (primeira.tipo !== "precisa_codigo") return primeira;
   return confirmarCodigo(
     { codigo: await codigoTotp(p.segredoTotp) },
-    { cabecalhos: new Headers({ cookie: cookiesDe(primeira.cabecalhos) }), agora },
+    { cabecalhos: new Headers({ ...extras, cookie: cookiesDe(primeira.cabecalhos) }), agora },
   );
 }
 
@@ -108,6 +108,26 @@ describe("entrar + confirmarCodigo (CA-US19.1)", () => {
   it("confirmar código sem ter passado pela senha não entra", async () => {
     const r = await confirmarCodigo({ codigo: "123456" }, { cabecalhos: new Headers() });
     expect(r.tipo).toBe("desafio_vencido");
+  });
+});
+
+describe("registro de acesso (E76, Marco Civil art. 15)", () => {
+  const registros = (id: string) => banco().select().from(registroAcesso).where(eq(registroAcesso.pessoaId, id));
+
+  it("o login que deu certo grava pessoa, IP (o IPv6 inteiro, sem cortar em /64) e navegador", async () => {
+    const p = await novaPessoa();
+    await entrarDeVerdade(p, new Date(), { "x-forwarded-for": "2804:14c:5b:8000::1234", "user-agent": "Navegador de teste" });
+    const linhas = await registros(p.id);
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toMatchObject({ ip: "2804:014c:005b:8000:0000:0000:0000:1234", navegador: "Navegador de teste" });
+    expect(linhas[0]!.quando).toBeInstanceOf(Date);
+  });
+
+  it("senha errada e senha certa sem o código não gravam", async () => {
+    const p = await novaPessoa();
+    await errarSenha(p, 1);
+    await entrar({ email: p.email, senha: p.senha });
+    expect(await registros(p.id)).toHaveLength(0);
   });
 });
 

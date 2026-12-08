@@ -22,6 +22,7 @@
     "db:studio": "drizzle-kit studio",
     "teste:email": "tsx scripts/teste-email.ts",
     "teste:arquivo": "tsx scripts/teste-arquivo.ts",
+    "teste:backup": "docker compose --profile backup run --rm --build --entrypoint sh backup /backup/testar.sh",
     "criar-admin": "tsx scripts/criar-admin.ts",
     "importar-redirecionamentos": "tsx scripts/importar-redirecionamentos.ts",
     "dev:pessoas-teste": "tsx scripts/dev-pessoas-teste.ts",

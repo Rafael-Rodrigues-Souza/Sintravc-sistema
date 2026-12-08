@@ -136,7 +136,7 @@ Valores que hoje são fixos nas regras. Recomenda-se guardá-los em configuraç�
 | Sessão da equipe | 2 h sem uso ou 12 h após o login | RNF02 |
 | Guarda de atendimentos e faltas | 5 anos (provisório) | E25 |
 | Guarda da Atividade | 5 anos (provisório) | E25 |
-| Guarda de logs de acesso | 6 meses (Marco Civil) | E25 |
+| Guarda de logs de acesso | 6 meses (Marco Civil), na tabela `registro_acesso` | E25, E76 |
 | Guarda de notificações | 90 dias | E25 |
 | Conta de associado inativa | aviso após 2 anos sem login; exclusão do acesso 30 dias depois | E25 |
 | Última consulta válida da API | 24 horas | E22 |

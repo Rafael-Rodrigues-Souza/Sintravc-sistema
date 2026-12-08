@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
 
 import { dataHora, datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
@@ -60,3 +60,22 @@ export const duasEtapas = pgTable("duas_etapas", {
   falhasSeguidas: integer().notNull().default(0),
   bloqueadoAte: dataHora(),
 });
+
+/**
+ * Registro de acesso da equipe (E76; Marco Civil, art. 15): quem entrou, de qual IP e navegador, e quando.
+ * Gravado no login que deu certo; a limpeza diária (T10) apaga o que passou de `guarda.logs_acesso_meses`.
+ * Não aparece em tela. Não é tabela do Better Auth.
+ */
+export const registroAcesso = pgTable(
+  "registro_acesso",
+  {
+    id: idUuid(),
+    pessoaId: uuid()
+      .notNull()
+      .references(() => pessoaEquipe.id),
+    ip: text(),
+    navegador: text(),
+    quando: dataHora().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.quando)],
+);
