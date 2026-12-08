@@ -7,11 +7,11 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
 - Um container próprio, `backup` (`infra/backup/`), roda todo dia às **03h00 da Bahia**.
 - Ele faz uma cópia completa do banco (`pg_dump`) e confere se a cópia abre (`pg_restore --list`).
 - Depois, criptografa a cópia com a **chave pública** do [age](https://age-encryption.org). O servidor da aplicação só tem a chave pública: nem quem invadir o servidor consegue abrir o backup.
-- Por fim, envia a cópia ao servidor de backup do sindicato.
-- Aos domingos, copia também os arquivos do armazenamento (imagens e PDFs do R2) para o mesmo servidor.
-- Se qualquer passo falhar, o container manda um e-mail para o responsável técnico (`BACKUP_ALERTA_EMAIL`). A última cópia boa de cada posição continua no servidor.
+- Por fim, envia a cópia ao **destino do backup**: um bucket privado no **Backblaze B2**, numa conta no nome do sindicato, separada da hospedagem e da Cloudflare (E27, E76). O servidor do sindicato (SFTP) pode virar uma segunda cópia, se a D8 liberar (#103).
+- Aos domingos, copia também os arquivos do armazenamento (imagens e PDFs do R2) para o mesmo destino.
+- Se qualquer passo falhar, o container manda um e-mail para o responsável técnico (`BACKUP_ALERTA_EMAIL`). A última cópia boa de cada posição continua no destino.
 
-### O que fica no servidor de backup
+### O que fica no destino
 
 ```
 <BACKUP_DESTINO_PASTA>/
@@ -23,9 +23,9 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
   arquivos-apagados/<AAAA-MM-DD>/            o que sumiu ou foi trocado no bucket desde a cópia anterior
 ```
 
-Os nomes se repetem e cada cópia nova substitui a antiga da mesma posição: é assim que a rotação 7/4/12 acontece sozinha. A data de cada cópia é a data do arquivo no servidor. Cada envio vai primeiro com um nome temporário (`.tmp-…`) e só troca o antigo quando termina, para uma falha no meio não estragar a cópia boa.
+Os nomes se repetem e cada cópia nova substitui a antiga da mesma posição: é assim que a rotação 7/4/12 acontece sozinha. A data de cada cópia é a data do arquivo no destino. Cada envio vai primeiro com um nome temporário (`.tmp-…`) e só troca o antigo quando termina, para uma falha no meio não estragar a cópia boa.
 
-Na cópia dos arquivos, o que foi apagado ou trocado no bucket desde o domingo anterior não some do servidor de backup: vai para `arquivos-apagados/<data da cópia>/`, no mesmo caminho que tinha no bucket. Essa pasta não tem limpeza automática: o prazo de guarda dela fica para a #103, com a D9.
+Na cópia dos arquivos, o que foi apagado ou trocado no bucket desde o domingo anterior não some do destino: vai para `arquivos-apagados/<data da cópia>/`, no mesmo caminho que tinha no bucket. Essa pasta não tem limpeza automática: o prazo de guarda dela fica para a #103, com a D9.
 
 Perda máxima: 1 dia de dados no banco (E27). Nos arquivos, até 1 semana, coberta pelo versionamento do bucket (a ligar na #103).
 
@@ -40,7 +40,7 @@ docker compose logs backup                                 # o que aconteceu
 pnpm teste:backup                                          # teste completo, com o servidor simulado
 ```
 
-No desenvolvimento, o servidor do sindicato é simulado pelo serviço `servidor-backup-simulado`. Antes do primeiro `backup agora`, gere um par de chaves (veja abaixo) e ponha a chave pública em `BACKUP_CHAVE_PUBLICA`, no `.env.local`.
+No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (SFTP). O script é o mesmo para o B2: só as variáveis `RCLONE_CONFIG_DESTINO_*` mudam. Antes do primeiro `backup agora`, gere um par de chaves (veja abaixo) e ponha a chave pública em `BACKUP_CHAVE_PUBLICA`, no `.env.local`.
 
 ## Variáveis
 
@@ -49,10 +49,41 @@ No desenvolvimento, o servidor do sindicato é simulado pelo serviço `servidor-
 | `DATABASE_URL` | Banco de onde sai a cópia. |
 | `BACKUP_CHAVE_PUBLICA` | Chave **pública** do age (`age1…`). |
 | `BACKUP_ALERTA_EMAIL` | Quem recebe o aviso de falha (o responsável técnico). |
-| `BACKUP_DESTINO_PASTA` | Pasta no servidor de backup (padrão: `sintravc`). |
-| `RCLONE_CONFIG_DESTINO_*` | O servidor de backup, como um remoto do rclone chamado `destino`. Com SFTP: `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
+| `BACKUP_DESTINO_PASTA` | Onde as cópias ficam dentro do destino (padrão: `sintravc`). No B2, começa pelo **nome do bucket**: `sintravc-backup-xxxx` ou `sintravc-backup-xxxx/producao`. Nos exemplos deste documento, troque `destino:sintravc/…` por `destino:<BACKUP_DESTINO_PASTA>/…`. |
+| `RCLONE_CONFIG_DESTINO_*` | O destino, como um remoto do rclone chamado `destino`. No **B2** (o principal): `TYPE=b2`, `ACCOUNT` (o keyID da chave de aplicação), `KEY` (a applicationKey) e `HARD_DELETE=true` (o que o backup apaga sai de vez, sem ficar escondido no bucket); veja o exemplo abaixo. Com SFTP (segunda cópia ou o simulado): `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
 | `S3_*` | As mesmas do app, para copiar os arquivos. No R2, acrescente `S3_PROVEDOR_RCLONE=Cloudflare`. |
 | `SMTP_*`, `EMAIL_REMETENTE` | As mesmas do app, para o e-mail de alerta. |
+
+### Exemplo para o Backblaze B2
+
+```sh
+BACKUP_DESTINO_PASTA=sintravc-backup-xxxx            # o nome do bucket criado no passo a passo abaixo
+RCLONE_CONFIG_DESTINO_TYPE=b2
+RCLONE_CONFIG_DESTINO_ACCOUNT=<keyID da chave de aplicação>
+RCLONE_CONFIG_DESTINO_KEY=<applicationKey da chave de aplicação>
+RCLONE_CONFIG_DESTINO_HARD_DELETE=true
+```
+
+Use a chave de aplicação **restrita ao bucket**, nunca a chave mestra da conta. Ela fica só nas variáveis do servidor (e do GitHub, se o deploy precisar), nunca no repositório.
+
+## Como criar o bucket e a chave no Backblaze
+
+Feito uma vez, por quem cuida da conta do sindicato. Os nomes dos botões podem mudar um pouco no site do Backblaze.
+
+1. **Crie a conta.** Em backblaze.com, crie uma conta de **B2 Cloud Storage** com o e-mail do sindicato (não um e-mail pessoal). Escolha a região (Estados Unidos ou Europa): ela não muda depois. Ligue a **verificação em duas etapas** em *My Settings* e cadastre o cartão do sindicato em *Billing*.
+2. **Crie o bucket.** Em *B2 Cloud Storage* → *Buckets* → **Create a Bucket**:
+   - *Bucket Unique Name*: um nome que ninguém no mundo use, por exemplo `sintravc-backup-` seguido de letras e números aleatórios;
+   - *Files in Bucket are*: **Private** (privado; nunca público);
+   - *Default Encryption*: **Enable** (o Backblaze guarda criptografado, além da nossa criptografia);
+   - *Object Lock*: **Disable**.
+3. **Regra de versões.** No bucket criado, clique em **Lifecycle Settings** e escolha **Keep only the last version of the file** (manter só a última versão). Sem isso, cada cópia sobrescrita fica escondida no bucket e o espaço (e a conta) só cresce.
+4. **Crie a chave do backup.** Em *Application Keys* → **Add a New Application Key**:
+   - *Name of Key*: `backup-sintravc`;
+   - *Allow access to Bucket(s)*: **só o bucket do passo 2** (não “All”);
+   - *Type of Access*: **Read and Write**;
+   - deixe o resto em branco e clique em *Create New Key*.
+5. **Copie na hora.** A tela mostra o **keyID** e a **applicationKey** uma vez só. Guarde as duas no gerenciador de senhas do responsável técnico e ponha nas variáveis do servidor (`RCLONE_CONFIG_DESTINO_ACCOUNT` e `RCLONE_CONFIG_DESTINO_KEY`). Se perder a applicationKey, apague a chave e crie outra.
+6. **Teste.** No servidor, rode `backup agora` e depois `backup restaurar` (lista as posições). A cópia de hoje deve aparecer. O arquivo também aparece no painel do Backblaze, em *Browse Files*, com o nome `banco/diaria-<dia>.dump.age`, e não abre sem a chave do age.
 
 ## A chave do backup
 
@@ -153,10 +184,10 @@ Um arquivo que ainda existe no bucket está na pasta `arquivos/`, no mesmo camin
 
 ### Caminho manual (com as ferramentas instaladas)
 
-Para quem tiver rclone (ou acesso SFTP ao servidor), age e o cliente do Postgres 18 (`pg_restore`, `psql`) instalados, sem o container:
+Para quem tiver age e o cliente do Postgres 18 (`pg_restore`, `psql`) instalados, sem o container. A cópia pode ser baixada pelo painel do Backblaze (*Browse Files*, no bucket, pasta `banco`) ou pelo rclone:
 
 ```sh
-rclone copyto destino:sintravc/banco/diaria-2.dump.age backup.dump.age     # ou baixe por SFTP
+rclone copyto destino:sintravc/banco/diaria-2.dump.age backup.dump.age     # ou baixe pelo painel do Backblaze
 age --decrypt --identity chave-backup-sintravc.txt --output backup.dump backup.dump.age
 pg_restore --list backup.dump > /dev/null                                   # confere se a cópia está inteira
 psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE DATABASE sintravc_restaurado"
