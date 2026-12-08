@@ -58,7 +58,11 @@ export async function importarRedirecionamentos(linhas: LinhaDoArquivo[]): Promi
       const destino = normalizarCaminho(destinoDigitado)!;
       // A Home só com "/" exato (ehAreaDoSiteNovo): "/?p=123" é post do site antigo.
       const caminho = caminhoSemConsulta(origem);
-      if (ehAreaDoSiteNovo(origem) || (caminho !== "/" && protegidos.has(caminho))) {
+      if (origem !== "/" && ehAreaDoSiteNovo(origem)) {
+        recusar("o endereço antigo fica numa área reservada do site novo e não pode ser redirecionado");
+        continue;
+      }
+      if (origem === "/" || (caminho !== "/" && protegidos.has(caminho))) {
         recusar("o endereço antigo é uma página do site novo e não pode ser redirecionado");
         continue;
       }

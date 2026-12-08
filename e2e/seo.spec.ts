@@ -77,7 +77,7 @@ test("quem abre um endereço do site antigo cai na notícia nova; sem destino, n
   );
   expect(saida).toContain("2 redirecionamento(s) gravado(s).");
   expect(saida).toMatch(/Sem destino[\s\S]*sem-destino/);
-  expect(saida).toMatch(/Recusadas[\s\S]*\/painel \(o endereço antigo é uma página do site novo/);
+  expect(saida).toMatch(/Recusadas[\s\S]*\/painel \(o endereço antigo fica numa área reservada do site novo/);
 
   // O navegador recebe 301 e o endereço novo.
   const primeira = await request.get(antigaHtml, { maxRedirects: 0 });

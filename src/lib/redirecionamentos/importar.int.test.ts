@@ -13,6 +13,8 @@ import { conteudoGravado, criadosDaVisaoGeral } from "@/testes/visao-geral";
 
 import { importarRedirecionamentos, type LinhaDoArquivo } from "./importar";
 
+const MOTIVO_AREA_RESERVADA = "o endereço antigo fica numa área reservada do site novo e não pode ser redirecionado";
+
 const criados = criadosDaVisaoGeral();
 
 // A tabela é global: cada teste começa e termina sem redirecionamentos.
@@ -89,7 +91,13 @@ describe("importarRedirecionamentos (B2, D7, E75)", () => {
       "/sitemap.xml",
       publicada,
     ]);
-    expect(r.recusadas.every((x) => /página do site novo/.test(x.motivo))).toBe(true);
+    const motivo = (origem: string) => r.recusadas.find((x) => x.origem === origem)!.motivo;
+    for (const pagina of ["/", "/sindicato/diretoria/", "/documentos", "/sitemap.xml", publicada]) {
+      expect(motivo(pagina), pagina).toBe("o endereço antigo é uma página do site novo e não pode ser redirecionado");
+    }
+    for (const reservada of ["/painel", "/painel/entrar", "/api/saude", "/_next/static/x.js"]) {
+      expect(motivo(reservada), reservada).toBe(MOTIVO_AREA_RESERVADA);
+    }
     expect(await gravados()).toEqual([{ origem: "/noticias/antiga-que-nao-existe", destino: "/contato" }]);
   });
 
@@ -99,6 +107,7 @@ describe("importarRedirecionamentos (B2, D7, E75)", () => {
     );
 
     expect(r.recusadas.map((x) => x.origem)).toEqual(["/site/antiga.html", "/marca/logo.png", "/icon.png", "/apple-icon.png"]);
+    expect(r.recusadas.every((x) => x.motivo === MOTIVO_AREA_RESERVADA)).toBe(true);
     expect((await gravados()).map((g) => g.origem)).toEqual(["/sitezinho"]);
   });
 
