@@ -50,7 +50,7 @@ No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (
 | `BACKUP_CHAVE_PUBLICA` | Chave **pública** do age (`age1…`). |
 | `BACKUP_ALERTA_EMAIL` | Quem recebe o aviso de falha (o responsável técnico). |
 | `BACKUP_DESTINO_PASTA` | Onde as cópias ficam dentro do destino (padrão: `sintravc`). No B2, começa pelo **nome do bucket**: `sintravc-backup-xxxx` ou `sintravc-backup-xxxx/producao`. Nos exemplos deste documento, troque `destino:sintravc/…` por `destino:<BACKUP_DESTINO_PASTA>/…`. |
-| `RCLONE_CONFIG_DESTINO_*` | O destino, como um remoto do rclone chamado `destino`. No **B2** (o principal): `TYPE=b2`, `ACCOUNT` (o keyID da chave de aplicação), `KEY` (a applicationKey) e `HARD_DELETE=true` (o que o backup apaga sai de vez, sem ficar escondido no bucket); veja o exemplo abaixo. Com SFTP (segunda cópia ou o simulado): `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
+| `RCLONE_CONFIG_DESTINO_*` | O destino, como um remoto do rclone chamado `destino`. No **B2** (o principal): `TYPE=b2`, `ACCOUNT` (o keyID da chave de aplicação), `KEY` (a applicationKey), **sem** `HARD_DELETE`: o que o backup tira do lugar fica escondido por 30 dias (veja “Proteção se o servidor for invadido”); veja o exemplo abaixo. Com SFTP (segunda cópia ou o simulado): `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
 | `S3_*` | As mesmas do app, para copiar os arquivos. No R2, acrescente `S3_PROVEDOR_RCLONE=Cloudflare`. |
 | `SMTP_*`, `EMAIL_REMETENTE` | As mesmas do app, para o e-mail de alerta. |
 
@@ -61,28 +61,65 @@ BACKUP_DESTINO_PASTA=sintravc-backup-xxxx            # o nome do bucket criado n
 RCLONE_CONFIG_DESTINO_TYPE=b2
 RCLONE_CONFIG_DESTINO_ACCOUNT=<keyID da chave de aplicação>
 RCLONE_CONFIG_DESTINO_KEY=<applicationKey da chave de aplicação>
-RCLONE_CONFIG_DESTINO_HARD_DELETE=true
+# Sem RCLONE_CONFIG_DESTINO_HARD_DELETE: o rclone só esconde, nunca apaga de vez.
 ```
 
-Use a chave de aplicação **restrita ao bucket**, nunca a chave mestra da conta. Ela fica só nas variáveis do servidor (e do GitHub, se o deploy precisar), nunca no repositório.
+Use a chave de aplicação **restrita ao bucket** e **sem permissão de apagar**, nunca a chave mestra da conta. Ela fica só nas variáveis do servidor (e do GitHub, se o deploy precisar), nunca no repositório.
+
+### Proteção se o servidor for invadido
+
+A chave do B2 fica no servidor da aplicação. Se alguém invadir o servidor, pode pegar essa chave e tentar destruir os backups. Por isso, duas travas:
+
+1. **A chave não apaga.** Ela só pode listar, ler e gravar (`listBuckets`, `listFiles`, `readFiles`, `writeFiles`), sem `deleteFiles`. No B2, “apagar” com essa chave só **esconde** o arquivo: a versão anterior continua guardada.
+2. **O bucket guarda as versões anteriores por 30 dias.** A regra do bucket apaga de vez uma versão só 30 dias depois de ela ser escondida (`daysFromHidingToDeleting = 30`). Vale tanto para o arquivo que alguém escondeu quanto para a cópia que foi sobrescrita por uma nova.
+
+Na prática: quem invadir pode sobrescrever ou esconder as cópias, mas as boas continuam no B2 por 30 dias, e só quem entra na conta do sindicato (com senha e verificação em duas etapas) consegue apagar de vez. Para isso funcionar, a invasão precisa ser percebida em menos de 30 dias.
+
+Como o backup do dia a dia funciona com essa chave:
+
+- trocar uma posição (`diaria-2` nova no lugar da antiga) e mover o temporário (`.tmp-…`) viram “copiar e esconder a origem”: funcionam sem `deleteFiles`, e a cópia antiga fica 30 dias escondida;
+- a cópia dos arquivos (`rclone sync` com a pasta `arquivos-apagados`) também só copia e esconde;
+- a limpeza futura da pasta `arquivos-apagados` (#103) precisa usar `rclone delete`, que esconde. Os comandos `rclone purge` e `rclone cleanup` apagam versões de vez no B2 e vão falhar com essa chave, de propósito;
+- o espaço usado inclui as versões escondidas: na prática, cerca de 30 cópias do banco a mais.
+
+**Recuperar uma versão escondida** (só numa emergência). Liste as versões de uma posição, com data:
+
+```bat
+docker compose --profile backup run --rm backup rclone lsl --b2-versions destino:sintravc-backup-xxxx/banco
+```
+
+Baixe a versão de uma data para a pasta `recuperado`, dentro da pasta do projeto:
+
+```bat
+docker compose --profile backup run --rm -v "%CD:\=/%/recuperado:/recuperado" backup rclone copyto --b2-version-at "2026-12-07 04:00:00" destino:sintravc-backup-xxxx/banco/diaria-1.dump.age /recuperado/diaria-1.dump.age
+```
+
+Depois, siga o “Caminho manual” da restauração com esse arquivo.
 
 ## Como criar o bucket e a chave no Backblaze
 
-Feito uma vez, por quem cuida da conta do sindicato. Os nomes dos botões podem mudar um pouco no site do Backblaze.
+Feito uma vez, por quem cuida da conta do sindicato, num computador de confiança (nunca no servidor da aplicação).
 
-1. **Crie a conta.** Em backblaze.com, crie uma conta de **B2 Cloud Storage** com o e-mail do sindicato (não um e-mail pessoal). Escolha a região (Estados Unidos ou Europa): ela não muda depois. Ligue a **verificação em duas etapas** em *My Settings* e cadastre o cartão do sindicato em *Billing*.
+> **Atenção:** os nomes dos botões e menus abaixo foram escritos em dezembro de 2026 e **podem ter mudado** no site do Backblaze. Se não achar um botão com o mesmo nome, procure o de mesma função. O que importa é o resultado: bucket privado, versões anteriores guardadas por 30 dias e chave só daquele bucket, sem permissão de apagar.
+
+1. **Crie a conta.** Em backblaze.com, crie uma conta de **B2 Cloud Storage** com o e-mail do sindicato (não um e-mail pessoal). Escolha a região (Estados Unidos ou Europa): ela não muda depois. Ligue a **verificação em duas etapas** em *My Settings*. O cartão do sindicato só é preciso se o uso passar dos 10 GB grátis (confira o preço atual no site do Backblaze).
 2. **Crie o bucket.** Em *B2 Cloud Storage* → *Buckets* → **Create a Bucket**:
    - *Bucket Unique Name*: um nome que ninguém no mundo use, por exemplo `sintravc-backup-` seguido de letras e números aleatórios;
    - *Files in Bucket are*: **Private** (privado; nunca público);
    - *Default Encryption*: **Enable** (o Backblaze guarda criptografado, além da nossa criptografia);
    - *Object Lock*: **Disable**.
-3. **Regra de versões.** No bucket criado, clique em **Lifecycle Settings** e escolha **Keep only the last version of the file** (manter só a última versão). Sem isso, cada cópia sobrescrita fica escondida no bucket e o espaço (e a conta) só cresce.
-4. **Crie a chave do backup.** Em *Application Keys* → **Add a New Application Key**:
-   - *Name of Key*: `backup-sintravc`;
-   - *Allow access to Bucket(s)*: **só o bucket do passo 2** (não “All”);
-   - *Type of Access*: **Read and Write**;
-   - deixe o resto em branco e clique em *Create New Key*.
-5. **Copie na hora.** A tela mostra o **keyID** e a **applicationKey** uma vez só. Guarde as duas no gerenciador de senhas do responsável técnico e ponha nas variáveis do servidor (`RCLONE_CONFIG_DESTINO_ACCOUNT` e `RCLONE_CONFIG_DESTINO_KEY`). Se perder a applicationKey, apague a chave e crie outra.
+3. **Regra de versões.** No bucket criado, clique em **Lifecycle Settings** e escolha **Keep prior versions for this number of days** (manter as versões anteriores por um número de dias), com **30** dias. É o `daysFromHidingToDeleting = 30` da documentação do B2. Não escolha “Keep only the last version” (sem proteção) nem “Keep all versions” (o espaço só cresce).
+4. **Crie a chave do backup pelo B2 CLI, não pelo painel.** A documentação do Backblaze não diz quais permissões o “Read and Write” do painel dá, e ele pode incluir a de apagar. O B2 CLI (programa oficial do Backblaze, de linha de comando) cria a chave com a lista exata:
+   - instale o B2 CLI seguindo a página oficial (*B2 Command Line Tool*, no site do Backblaze);
+   - no painel, em *Application Keys*, crie uma chave **temporária** com a permissão de criar chaves (a *Master Application Key* serve) e entre com ela: `b2 account authorize <keyID> <applicationKey>`;
+   - crie a chave do backup, só para o bucket do passo 2 e sem `deleteFiles`:
+     ```bat
+     b2 key create --bucket sintravc-backup-xxxx backup-sintravc listBuckets,listFiles,readFiles,writeFiles
+     ```
+   - a resposta traz o **keyID** e a **applicationKey** da chave nova, nessa ordem;
+   - confira as permissões com `b2 key list --long`: a linha de `backup-sintravc` não pode ter `deleteFiles`;
+   - saia (`b2 account clear`) e, se criou uma chave temporária, apague-a no painel.
+5. **Guarde na hora.** A applicationKey aparece uma vez só. Guarde o keyID e a applicationKey no gerenciador de senhas do responsável técnico e ponha nas variáveis do servidor (`RCLONE_CONFIG_DESTINO_ACCOUNT` e `RCLONE_CONFIG_DESTINO_KEY`). Se perder a applicationKey, apague a chave no painel e crie outra.
 6. **Teste.** No servidor, rode `backup agora` e depois `backup restaurar` (lista as posições). A cópia de hoje deve aparecer. O arquivo também aparece no painel do Backblaze, em *Browse Files*, com o nome `banco/diaria-<dia>.dump.age`, e não abre sem a chave do age.
 
 ## A chave do backup
