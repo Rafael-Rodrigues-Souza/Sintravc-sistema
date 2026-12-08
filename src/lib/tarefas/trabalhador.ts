@@ -12,6 +12,7 @@ import { motivoDaFalha } from "@/lib/conteudos/motivo-da-falha";
 import { FUSO } from "@/lib/datas";
 import type { Transacao } from "@/lib/db";
 import type { Enviar } from "@/lib/email";
+import { limparDadosVencidos } from "@/lib/limpeza";
 import { lerParametro } from "@/lib/parametros";
 import { avisarTarefasDoDia } from "@/lib/visao-geral/avisar";
 
@@ -20,6 +21,7 @@ import {
   FILA_DESAFIXAR,
   FILA_DESTAQUE,
   FILA_EPISODIO,
+  FILA_LIMPEZA_DIARIO,
   FILA_PARCEIRO,
   FILA_PARCEIROS_DIARIO,
   FILA_PENDENTES_DIARIO,
@@ -157,6 +159,7 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
       await boss.offWork(FILA_PARCEIROS_DIARIO, { wait: true });
       await boss.offWork(FILA_PENDENTES_DIARIO, { wait: true });
       await boss.offWork(FILA_VISAO_GERAL_DIARIO, { wait: true });
+      await boss.offWork(FILA_LIMPEZA_DIARIO, { wait: true });
     },
     async parar() {
       await boss.stop({ graceful: true, timeout: ESPERA_AO_DESLIGAR_MS });
@@ -164,7 +167,7 @@ export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Tra
   };
 }
 
-/** Cria as filas da T01 à T06 e começa a pegar as tarefas. */
+/** Cria as filas das tarefas (T01 a T07, T10 e T12) e começa a pegar as tarefas. */
 async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fila) {
   const tentativas = opcoes.tentativas ?? (await lerParametro("tarefas.tentativas"));
   const intervalo = opcoes.intervaloSegundos ?? (await lerParametro("tarefas.intervalo_segundos"));
@@ -235,6 +238,12 @@ async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fi
   await boss.schedule(FILA_VISAO_GERAL_DIARIO, "0 7 * * *", null, { tz: FUSO, missed: "once" });
   await boss.work(FILA_VISAO_GERAL_DIARIO, busca, async ([job]) => {
     if (job) await avisarTarefasDoDia();
+  });
+  // T10, diária às 04h00 da Bahia (E76): apaga o que passou do prazo de guarda. Rodar de novo não faz mal.
+  await garantirFila(boss, FILA_LIMPEZA_DIARIO, { retryLimit: tentativas, retryDelay: intervalo });
+  await boss.schedule(FILA_LIMPEZA_DIARIO, "0 4 * * *", null, { tz: FUSO, missed: "once" });
+  await boss.work(FILA_LIMPEZA_DIARIO, busca, async ([job]) => {
+    if (job) await limparDadosVencidos();
   });
   // Rede de segurança: a tarefa que nem chegou a terminar (servidor caiu no meio, tempo esgotado).
   await boss.work<PedidoPublicacao>(FILA_PUBLICAR_AGENDADO_FALHOU, busca, async ([job]) => {

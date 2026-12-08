@@ -19,6 +19,8 @@ export const FILA_PARCEIROS_DIARIO = "parceiros-diario";
 export const FILA_PENDENTES_DIARIO = "agenda-pendentes-diario";
 /** T07 (spec §6, E74): às 07h00 da Bahia, as tarefas da Visão geral vão para o sino. */
 export const FILA_VISAO_GERAL_DIARIO = "visao-geral-diario";
+/** T10 (spec §6, E76): às 04h00 da Bahia, apaga o que passou do prazo de guarda. */
+export const FILA_LIMPEZA_DIARIO = "limpeza-diaria";
 
 /**
  * O pedido guardado na fila: a notícia e a hora marcada, em texto ISO (UTC). A hora vai junto
