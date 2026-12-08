@@ -50,3 +50,4 @@ O material de apoio fica fora do repositório, em `C:\Users\rafar\OneDrive\Docum
 | 03/11/2026 | Docs v1.1 (6 .docx) e fluxo de convite e recuperação de acesso da equipe |
 | 04/11/2026 | Docs convertidos para .md; `stack.md` e `analise-figma.md` |
 | 05/11/2026 | Entrevista E01–E33 (`decisoes.md`), `spec.md` v1.0, issues #1–#25 e primeiro commit |
+
