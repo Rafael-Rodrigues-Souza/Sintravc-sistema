@@ -1,17 +1,66 @@
 name: CI
 
+# Economia de minutos (E77): o PR abre como rascunho e roda o verificar e o desktop. Ao sair do
+# rascunho (ready_for_review), roda só os perfis de RESPONSIVO e o backup, porque o mesmo commit já
+# passou no resto. O push na main depois do squash roda só o verificar. PR só de docs não roda nada.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Quais partes rodam, pelos arquivos do PR. Job pulado não bloqueia o merge. Mudança em .github/
+  # liga tudo, para um erro no próprio workflow nunca passar sem rodar.
+  mudancas:
+    name: Arquivos alterados
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      codigo: ${{ steps.arquivos.outputs.codigo }}
+      backup: ${{ steps.arquivos.outputs.backup }}
+      e2e: ${{ steps.arquivos.outputs.e2e }}
+    steps:
+      - id: arquivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          ACAO: ${{ github.event.action }}
+          RASCUNHO: ${{ github.event.pull_request.draft }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENTO" != pull_request ]; then echo "codigo=true" >> "$GITHUB_OUTPUT"; echo "e2e=[]" >> "$GITHUB_OUTPUT"; exit 0; fi
+          arquivos=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          echo "$arquivos"
+          codigo=false; backup=false
+          echo "$arquivos" | grep -qvE '^docs/|\.md$' && codigo=true
+          echo "$arquivos" | grep -qE '^(infra/backup/|drizzle/|\.github/)|^docker-compose\.yml$' && backup=true
+          # Os jobs de ponta a ponta desta rodada: o desktop no rascunho e a cada commit, os perfis fora do
+          # rascunho. O ready_for_review roda só os perfis (o commit já passou no desktop).
+          e2e=()
+          if [ "$codigo" = true ]; then
+            [ "$ACAO" != ready_for_review ] && e2e+=('{"nome":"desktop","projetos":"--project=chromium"}')
+            [ "$RASCUNHO" != true ] && e2e+=('{"nome":"perfis","projetos":"--project=celular-pequeno --project=celular --project=tablet-em-pe --project=ipad-em-pe --project=ipad-deitado --project=tablet-deitado --project=computador"}')
+          fi
+          e2e=$(IFS=,; echo "[${e2e[*]}]")
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          echo "backup=$backup" >> "$GITHUB_OUTPUT"
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "código: $codigo, backup: $backup, ponta a ponta: $e2e"
+
   verificar:
     name: Lint, typecheck, migração e testes
+    needs: mudancas
+    if: github.event_name == 'push' || (github.event.action != 'ready_for_review' && needs.mudancas.outputs.codigo == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -68,32 +117,22 @@ jobs:
       - name: Testes
         run: pnpm test
 
-  # Ponta a ponta em jobs separados, em paralelo (E48). O desktop (chromium, com o fluxo principal e a
-  # varredura da janela) é um job próprio e sempre roda: uma falha num perfil não esconde uma falha
-  # dele (fail-fast desligado). Os perfis de RESPONSIVO vão em grupos de dois.
+  # Ponta a ponta em dois jobs (E48, E77), só depois do verificar passar. O desktop (chromium, com o
+  # fluxo principal e a varredura da janela) roda no rascunho. Os perfis de RESPONSIVO rodam juntos,
+  # só fora do rascunho: o rascunho não pode ser mesclado, então nada entra sem eles. Uma falha num
+  # perfil não para os outros e aparece com o nome do perfil. O notebook fica fora: tem a mesma tela
+  # do chromium (Desktop Chrome, 1280x720, sem toque), que já roda os @responsivo.
   e2e:
     name: Ponta a ponta (${{ matrix.nome }})
+    needs: [mudancas, verificar]
+    # Sem o verificar (ready_for_review), roda; com ele, só se passou.
+    if: ${{ !cancelled() && needs.mudancas.result == 'success' && needs.mudancas.outputs.e2e != '[]' && needs.verificar.result != 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - nome: desktop
-            id: desktop
-            projetos: --project=chromium
-          - nome: celulares
-            id: celulares
-            projetos: --project=celular-pequeno --project=celular
-          - nome: em pé
-            id: em-pe
-            projetos: --project=tablet-em-pe --project=ipad-em-pe
-          - nome: deitados
-            id: deitados
-            projetos: --project=ipad-deitado --project=tablet-deitado
-          - nome: notebook e computador
-            id: notebook-computador
-            projetos: --project=notebook --project=computador
+        include: ${{ fromJSON(needs.mudancas.outputs.e2e) }}
 
     services:
       postgres:
@@ -159,7 +198,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-${{ matrix.id }}
+          name: playwright-${{ matrix.nome }}
           path: test-results/
           retention-days: 7
 
@@ -167,6 +206,8 @@ jobs:
   # com o servidor de backup simulado do docker-compose.yml.
   backup:
     name: Backup e restauração
+    needs: mudancas
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.mudancas.outputs.backup == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
