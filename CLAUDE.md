@@ -29,7 +29,7 @@ Site público, Painel de gestão e Área do associado do SINTRAVC (Sindicato dos
    - AlertDialog nas confirmações;
    - Sonner nos avisos.
 5. Os critérios de aceitação da história (`docs/criterios-de-aceitacao.md`) são o teste de pronto.
-6. No celular e no tablet em pé, a tela segue o frame mobile do Figma (E49) ou, sem ele, o padrão mobile do E50. A skill `conferir-responsivo` (E48) roda em toda issue que cria ou muda layout, nos perfis `celular`, `ipad-deitado` e `computador` e nos dois temas. A varredura completa (todos os perfis do `RESPONSIVO`) roda no fim do bloco do site público e antes do deploy, junto com a skill `web-design-guidelines` como auditoria de acabamento. Toda tela nova tem pelo menos um e2e marcado com `@responsivo`, e o CI roda esses e2e em todos os perfis do `playwright.config.ts`. Os tamanhos ficam só no objeto `RESPONSIVO` desse arquivo: não repita os números.
+6. No celular e no tablet em pé, a tela segue o frame mobile do Figma (E49) ou, sem ele, o padrão mobile do E50. A skill `conferir-responsivo` (E48) roda em toda issue que cria ou muda layout, nos perfis `celular`, `ipad-deitado` e `computador` e nos dois temas. A varredura completa (todos os perfis do `RESPONSIVO`) roda no fim do bloco do site público e antes do deploy, junto com a skill `web-design-guidelines` como auditoria de acabamento. Toda tela nova tem pelo menos um e2e marcado com `@responsivo`, e o CI roda esses e2e em todos os perfis do `playwright.config.ts`, menos o `notebook`, que tem a mesma tela do `chromium` (E77). Os perfis rodam quando o PR sai do rascunho. Os tamanhos ficam só no objeto `RESPONSIVO` desse arquivo: não repita os números.
 
 ## Conteúdo institucional e jurídico
 
@@ -64,7 +64,7 @@ Site público, Painel de gestão e Área do associado do SINTRAVC (Sindicato dos
 - Cada fluxo principal tem pelo menos um e2e que usa a tela como uma pessoa usaria (clicando nos botões e escolhendo nos seletores), e não só dados montados à mão no teste.
 - Localmente, rodam só os e2e da issue (`--workers=1`). A suíte completa roda no CI.
 - Em correção de defeito e em regra de negócio, o teste novo tem de falhar antes da correção.
-- Só diga que terminou com o CI verde (`gh pr checks --watch`).
+- O PR abre como rascunho (`gh pr create --draft`). Com o CI do rascunho verde, `gh pr ready` roda os perfis de RESPONSIVO (E77). Só diga que terminou com o CI completo verde (`gh pr checks --watch`).
 
 ## Agent skills
 

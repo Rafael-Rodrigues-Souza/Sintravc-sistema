@@ -359,7 +359,7 @@ Valem os RNF01–RNF15 de `requisitos.md`, com os ajustes de E05, E22, E26, E28,
   - janela reduzida, tela dividida e notebook baixo, sem rolagem lateral, item esmagado, texto cortado ou sobreposto; em tela baixa, menus e painéis fixos rolam;
   - no toque, alvos de pelo menos 44 px e nenhuma ação só com hover;
   - os tamanhos ficam num lugar só, o objeto `RESPONSIVO` do `playwright.config.ts` (perfis e varredura da janela);
-  - conferido pela skill `conferir-responsivo` e por e2e `@responsivo`, que rodam nos projetos do `playwright.config.ts` (um por perfil de `RESPONSIVO`);
+  - conferido pela skill `conferir-responsivo` e por e2e `@responsivo`, que rodam nos projetos do `playwright.config.ts` (um por perfil de `RESPONSIVO`; no CI, todos menos o `notebook`, que tem a mesma tela do `chromium`, E77);
   - painel abaixo do `lg` (celulares e tablets em pé): barra de baixo, “Mais” em folha inferior, Conteúdos e editores como nos frames mobile (E49); telas sem frame mobile seguem o padrão do E50.
 - **SEO:**
   - título, descrição e imagem de compartilhamento por página (a capa da notícia é a imagem padrão, P4); as páginas fixas e a 404 usam `metadadosDaPagina`, e a 404 sai com o `noindex` que o Next já põe (E75);
