@@ -149,6 +149,8 @@ test("só com o teclado: nenhum ano parcial no endereço, o foco fica no campo e
 
 test.describe("Agenda: calendário no celular e no tablet", { tag: "@responsivo" }, () => {
   test("escolhe a data pelo campo com toque, sem rolagem lateral e com alvos de toque", async ({ page, hasTouch }) => {
+    // Falha proposital do teste do E77 (#105): só no celular-pequeno. Não mesclar.
+    expect(test.info().project.name, "falha proposital do E77").not.toBe("celular-pequeno");
     const alvo = somarDias(hoje(), 40);
     const pessoa = await atendimentoEm(alvo, "Caio Calendário");
 
