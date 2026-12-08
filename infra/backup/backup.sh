@@ -61,24 +61,51 @@ TMP=$(mktemp -d)
 etapa="início"
 criado="" # banco criado pela restauração; sai se ela falhar
 
+# As últimas linhas de erro, sem a DATABASE_URL nem senha ou chave (troca cada valor secreto por [oculto]).
+erros_sem_segredos() {
+  [ -s "$TMP/erros.log" ] || return 0
+  tail -n 15 "$TMP/erros.log" |
+    SEGREDOS="$DATABASE_URL
+${SMTP_SENHA:-}
+${S3_CHAVE_SECRETA:-}
+${RCLONE_CONFIG_DESTINO_PASS:-}
+${RCLONE_CONFIG_DESTINO_KEY:-}
+$(printf '%s' "$DATABASE_URL" | sed -n 's|^[a-z]*://[^:/@]*:\([^@]*\)@.*|\1|p')" awk '
+      BEGIN { n = split(ENVIRON["SEGREDOS"], s, "\n") }
+      {
+        for (i = 1; i <= n; i++) if (s[i] != "") while ((p = index($0, s[i])) > 0) $0 = substr($0, 1, p - 1) "[oculto]" substr($0, p + length(s[i]))
+        gsub(/[a-z]+:\/\/[^ :@\/]+:[^ @]+@/, "[oculto]@")
+        print
+      }'
+}
+
 alertar() {
   remetente=$(printf '%s' "$EMAIL_REMETENTE" | sed -n 's/.*<\(.*\)>.*/\1/p')
   [ -n "$remetente" ] || remetente="$EMAIL_REMETENTE"
-  assunto=$(printf 'Backup do SINTRAVC falhou (%s)' "$HOJE" | base64 | tr -d '\n')
+  quando=$(date '+%d/%m/%Y às %Hh%M')
+  assunto=$(printf 'Backup do SINTRAVC falhou (%s)' "$quando" | base64 | tr -d '\n')
   esquema=smtp
   [ "${SMTP_SECURE:-false}" = true ] && esquema=smtps
   set -- --silent --show-error --ssl --url "$esquema://$SMTP_HOST:$SMTP_PORT" \
     --mail-from "$remetente" --mail-rcpt "$BACKUP_ALERTA_EMAIL" --upload-file -
   [ -n "${SMTP_USUARIO:-}" ] && set -- "$@" --user "$SMTP_USUARIO:${SMTP_SENHA:-}"
-  printf 'From: %s\r\nTo: %s\r\nSubject: =?UTF-8?B?%s?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s\r\n' \
-    "$EMAIL_REMETENTE" "$BACKUP_ALERTA_EMAIL" "$assunto" \
-    "O backup de $HOJE parou na etapa: $etapa. A última cópia boa de cada posição continua no servidor de backup. Veja o log do container (docker compose logs backup) e o docs/backup.md." |
-    curl "$@"
+  {
+    printf 'From: %s\r\nTo: %s\r\nSubject: =?UTF-8?B?%s?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' \
+      "$EMAIL_REMETENTE" "$BACKUP_ALERTA_EMAIL" "$assunto"
+    printf 'O backup de %s parou na etapa: %s.\r\n\r\n' "$quando" "$etapa"
+    printf 'A última cópia boa de cada posição continua no destino do backup.\r\n\r\n'
+    printf 'Últimas linhas do erro:\r\n\r\n'
+    erros_sem_segredos | sed 's/$/\r/'
+    printf '\r\nVeja o log do container (docker compose logs backup) e o docs/backup.md.\r\n'
+  } | curl "$@"
 }
 
 terminar() {
   codigo=$?
-  rm -rf "$TMP" # inclusive a cópia descriptografada da restauração
+  if [ -n "$alertar_por_email" ]; then
+    exec 2>&3 # volta a mostrar os erros na tela (e no log do container)
+    cat "$TMP/erros.log" >&2 2> /dev/null || true
+  fi
   if [ "$codigo" -ne 0 ]; then
     echo "Parou na etapa: $etapa" >&2
     if [ "$comando" = restaurar ]; then
@@ -90,9 +117,19 @@ terminar() {
       alertar || echo "E o alerta por e-mail também falhou." >&2
     fi
   fi
+  rm -rf "$TMP" # inclusive a cópia descriptografada da restauração
   exit "$codigo"
 }
 trap terminar EXIT
+
+# Backup e arquivos: a saída de erro vai para um arquivo, para o e-mail de falha levar as últimas linhas.
+alertar_por_email=""
+case "$comando" in
+  diario | agora | arquivos)
+    alertar_por_email=1
+    exec 3>&2 2> "$TMP/erros.log"
+    ;;
+esac
 
 # Envia com nome temporário e só troca pelo antigo no fim: uma falha no meio não destrói a cópia boa.
 enviar() {
@@ -132,7 +169,7 @@ arquivos() {
 
 listar() {
   etapa="lista das posições"
-  echo "Posições do banco no servidor de backup (data da cópia, horário da Bahia):"
+  echo "Posições do banco no destino do backup (data da cópia, horário da Bahia):"
   rclone lsf --files-only --format tp --separator '  ' --exclude '.tmp-*' "destino:$PASTA/banco/" |
     sed 's/\.dump\.age$//' | sort -k3
   echo "Para restaurar: backup restaurar <posicao> <banco_novo>"
@@ -177,9 +214,21 @@ restaurar() {
   etapa="restauração (pg_restore)"
   pg_restore --no-owner --exit-on-error --dbname "$SERVIDOR/$destino" "$TMP/banco.dump"
   criado=""
-  echo "Restaurado no banco $destino:"
-  psql -q -x "$SERVIDOR/$destino" -c "SELECT (SELECT count(*) FROM parametro) AS parametros, (SELECT count(*) FROM atividade) AS atividades, (SELECT to_char(max(quando) AT TIME ZONE 'America/Bahia', 'DD/MM/YYYY HH24:MI') FROM atividade) AS ultima_atividade_bahia" | grep -v RECORD
-  echo "Confira os números com o banco de origem. Para apagar o banco de teste, veja o docs/backup.md."
+  etapa="comparação com o banco de origem"
+  numeros="SELECT (SELECT count(*) FROM parametro), (SELECT count(*) FROM atividade), (SELECT coalesce(to_char(max(quando) AT TIME ZONE 'America/Bahia', 'DD/MM/YYYY HH24:MI'), '- -') FROM atividade)"
+  restaurado=$(psql -tA -F ' ' "$SERVIDOR/$destino" -c "$numeros")
+  origem=$(psql -tA -F ' ' "$DATABASE_URL" -c "$numeros" 2> /dev/null) || origem="? ? ? ?"
+  echo
+  echo "Restaurado no banco $destino. Números lado a lado:"
+  # shellcheck disable=SC2086 # as palavras de cada consulta viram as colunas
+  set -- $restaurado $origem
+  printf '  %-24s %-36s %s\n' "" "restaurado ($destino)" "origem ($BANCO_DO_APP)"
+  printf '  %-24s %-36s %s\n' parametros "$1" "$5" atividades "$2" "$6" ultima_atividade_bahia "$3 $4" "$7 $8"
+  echo "  (A origem é o banco de agora: as atividades de depois da cópia aparecem só nela.)"
+  usuario=$(printf '%s' "$DATABASE_URL" | sed -n 's|^[a-z]*://\([^:@/]*\).*|\1|p')
+  echo
+  echo "Para apagar o banco de teste depois de conferir:"
+  echo "  docker compose exec postgres psql -U $usuario -c \"DROP DATABASE $destino\""
 }
 
 case "$comando" in

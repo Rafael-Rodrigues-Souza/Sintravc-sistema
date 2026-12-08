@@ -9,7 +9,7 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
 - Depois, criptografa a cópia com a **chave pública** do [age](https://age-encryption.org). O servidor da aplicação só tem a chave pública: nem quem invadir o servidor consegue abrir o backup.
 - Por fim, envia a cópia ao **destino do backup**: um bucket privado no **Backblaze B2**, numa conta no nome do sindicato, separada da hospedagem e da Cloudflare (E27, E76). O servidor do sindicato (SFTP) pode virar uma segunda cópia, se a D8 liberar (#103).
 - Aos domingos, copia também os arquivos do armazenamento (imagens e PDFs do R2) para o mesmo destino.
-- Se qualquer passo falhar, o container manda um e-mail para o responsável técnico (`BACKUP_ALERTA_EMAIL`). A última cópia boa de cada posição continua no destino.
+- Se qualquer passo falhar, o container manda um e-mail para o responsável técnico (`BACKUP_ALERTA_EMAIL`), com o assunto “Backup do SINTRAVC falhou (08/12/2026 às 03h00)”. O texto diz em que etapa parou e traz as últimas linhas da mensagem de erro, sem a `DATABASE_URL` e sem senhas ou chaves (cada uma vira `[oculto]`). A última cópia boa de cada posição continua no destino.
 
 ### O que fica no destino
 
@@ -178,18 +178,29 @@ O comando:
 2. abre com a chave (`/chave.txt`, montada só para leitura e só durante o comando);
 3. confere se a cópia está inteira;
 4. cria o banco `sintravc_restaurado` e restaura;
-5. mostra o número de parâmetros e de registros da Atividade e a data da última atividade (até onde a cópia vai);
-6. apaga a cópia aberta.
+5. mostra os números do banco restaurado ao lado dos do banco de origem: parâmetros, registros da Atividade e a data da última atividade (até onde a cópia vai);
+6. apaga a cópia aberta;
+7. mostra o comando pronto para apagar o banco de teste.
+
+A saída termina assim:
+
+```
+Restaurado no banco sintravc_restaurado. Números lado a lado:
+                           restaurado (sintravc_restaurado)     origem (sintravc)
+  parametros               58                                   58
+  atividades               272                                  275
+  ultima_atividade_bahia   08/12/2026 03:00                     08/12/2026 15:42
+  (A origem é o banco de agora: as atividades de depois da cópia aparecem só nela.)
+
+Para apagar o banco de teste depois de conferir:
+  docker compose exec postgres psql -U sintravc -c "DROP DATABASE sintravc_restaurado"
+```
 
 Se algo falhar depois de criar o banco, ele apaga o banco criado. Chave errada para essa cópia, posição que não existe ou banco que já existe: recusa sem mexer em nada.
 
 ### 3. Confira
 
-Compare os números com o banco de origem:
-
-```bat
-docker compose exec postgres psql -U sintravc -d sintravc -c "SELECT count(*) FROM parametro" -c "SELECT count(*) FROM atividade"
-```
+Os parâmetros devem ser iguais. A Atividade da origem pode ter mais registros e uma data mais nova: é o que aconteceu depois da cópia. Se a restaurada tiver **mais** registros que a origem, ou uma data muito antiga, algo está errado: avise o responsável técnico.
 
 Se precisar olhar mais de perto, abra o banco restaurado:
 
@@ -198,6 +209,8 @@ docker compose exec postgres psql -U sintravc -d sintravc_restaurado
 ```
 
 ### 4. Apague o banco de teste
+
+Use o comando que o `restaurar` mostrou no fim. No desenvolvimento:
 
 ```bat
 docker compose exec postgres psql -U sintravc -c "DROP DATABASE sintravc_restaurado"

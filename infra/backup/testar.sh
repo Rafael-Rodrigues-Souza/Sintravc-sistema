@@ -48,7 +48,9 @@ if backup restaurar diaria-9 "$RESTAURADO" > /dev/null 2>&1; then erro "aceitou 
 age-keygen -o "$CHAVES/outra.txt" 2> /dev/null
 if BACKUP_CHAVE_PRIVADA="$CHAVES/outra.txt" backup restaurar diaria-2 "$RESTAURADO" > /dev/null 2>&1; then erro "abriu com a chave errada"; else ok "não abre com a chave errada"; fi
 conferir "a chave errada não deixa banco para trás" "$(psql -tA "$SERVIDOR/postgres" -c "SELECT count(*) FROM pg_database WHERE datname = '$RESTAURADO'")" "0"
-backup restaurar diaria-2 "$RESTAURADO" > /dev/null
+saida=$(backup restaurar diaria-2 "$RESTAURADO")
+conferir "mostra a origem ao lado" "$(printf '%s' "$saida" | grep -c "origem (${DATABASE_URL##*/})")" "1"
+conferir "e o comando para apagar o banco de teste" "$(printf '%s' "$saida" | grep -c "DROP DATABASE $RESTAURADO")" "1"
 contar() { psql -tA "$1" -c "SELECT (SELECT count(*) FROM parametro) || '/' || (SELECT count(*) FROM atividade)"; }
 conferir "parametro e atividade iguais aos do banco" "$(contar "$SERVIDOR/$RESTAURADO")" "$(contar "$DATABASE_URL")"
 if backup restaurar diaria-2 "$RESTAURADO" > /dev/null 2>&1; then erro "restaurou por cima de um banco que já existe"; else ok "recusa banco que já existe"; fi
@@ -58,7 +60,7 @@ echo "Arquivos"
 TESTE="teste-backup/$BACKUP_DESTINO_PASTA.txt"
 echo "arquivo de teste" | backup rclone rcat "arquivos:$S3_BUCKET/$TESTE"
 backup arquivos > /dev/null
-conferir "o arquivo do bucket chegou ao servidor de backup" "$(rclone cat "$P/arquivos/$TESTE")" "arquivo de teste"
+conferir "o arquivo do bucket chegou ao destino" "$(rclone cat "$P/arquivos/$TESTE")" "arquivo de teste"
 backup rclone deletefile "arquivos:$S3_BUCKET/$TESTE"
 backup arquivos > /dev/null
 conferir "apagado do bucket, sai do espelho" "$(rclone lsf "$P/arquivos/$TESTE" 2> /dev/null)" ""
@@ -76,6 +78,22 @@ conferir "a cópia boa da posição continua igual" "$(rclone cat "$P/banco/diar
 sleep 1
 alertas=$(curl -s "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p')
 conferir "o alerta chegou por e-mail" "$alertas" "1"
+busca=$(curl -s "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL")
+id=$(printf '%s' "$busca" | grep -o '"ID":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+assunto=$(printf '%s' "$busca" | grep -o '"Subject":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+if printf '%s' "$assunto" | grep -Eq '^Backup do SINTRAVC falhou \([0-9]{2}/[0-9]{2}/[0-9]{4} às [0-9]{2}h[0-9]{2}\)$'; then ok "assunto com data e hora do Brasil"; else erro "assunto fora do formato: $assunto"; fi
+texto=$(curl -s "http://mailpit:8025/api/v1/message/$id" | grep -o '"Text":".*","HTML"')
+conferir "o texto traz a linha do erro" "$(printf '%s' "$texto" | grep -c 'banco_que_nao_existe')" "1"
+conferir "e fala em destino do backup" "$(printf '%s' "$texto" | grep -c 'destino do backup')" "1"
+senha=$(printf '%s' "$DATABASE_URL" | sed -n 's|^[a-z]*://[^:/@]*:\([^@]*\)@.*|\1|p')
+conferir "sem a DATABASE_URL nem a senha" "$(printf '%s' "$texto" | grep -c -e "$SERVIDOR" -e ":$senha@")" "0"
+# Um segredo que aparece na mensagem de erro (aqui, fingindo que o nome do banco é a chave do S3) sai como [oculto].
+curl -s -X DELETE "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" > /dev/null
+S3_CHAVE_SECRETA=segredo_que_vazou DATABASE_URL="$SERVIDOR/segredo_que_vazou" backup agora > /dev/null 2>&1 || true
+sleep 1
+id=$(curl -s "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" | grep -o '"ID":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+texto=$(curl -s "http://mailpit:8025/api/v1/message/$id" | grep -o '"Text":".*","HTML"')
+conferir "segredo no erro vira [oculto]" "$(printf '%s' "$texto" | grep -c 'segredo_que_vazou')/$(printf '%s' "$texto" | grep -c 'oculto')" "0/1"
 curl -s -X DELETE "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" > /dev/null
 
 if [ "$falhas" -gt 0 ]; then
