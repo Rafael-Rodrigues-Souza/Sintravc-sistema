@@ -40,21 +40,29 @@ echo "Criptografia"
 rclone copyto "$P/banco/diaria-2.dump.age" "$CHAVES/diaria.age"
 if pg_restore --list "$CHAVES/diaria.age" > /dev/null 2>&1; then erro "o arquivo enviado abre sem a chave"; else ok "o arquivo enviado não abre sem a chave"; fi
 
-echo "Restauração (passo a passo do docs/backup.md)"
-age --decrypt --identity "$CHAVES/chave.txt" --output "$CHAVES/banco.dump" "$CHAVES/diaria.age"
-psql -q "$SERVIDOR/postgres" -c "DROP DATABASE IF EXISTS $RESTAURADO" -c "CREATE DATABASE $RESTAURADO" > /dev/null
-pg_restore --no-owner --exit-on-error --dbname "$SERVIDOR/$RESTAURADO" "$CHAVES/banco.dump"
+echo "Restauração (backup restaurar, como no docs/backup.md)"
+export BACKUP_CHAVE_PRIVADA="$CHAVES/chave.txt"
+conferir "sem argumentos, lista as posições" "$(backup restaurar 2> /dev/null | grep -c 'diaria-2')" "1"
+if backup restaurar diaria-2 "${DATABASE_URL##*/}" > /dev/null 2>&1; then erro "restaurou por cima do banco do sistema"; else ok "recusa o banco do sistema"; fi
+if backup restaurar diaria-9 "$RESTAURADO" > /dev/null 2>&1; then erro "aceitou uma posição que não existe"; else ok "recusa posição inválida"; fi
+age-keygen -o "$CHAVES/outra.txt" 2> /dev/null
+if BACKUP_CHAVE_PRIVADA="$CHAVES/outra.txt" backup restaurar diaria-2 "$RESTAURADO" > /dev/null 2>&1; then erro "abriu com a chave errada"; else ok "não abre com a chave errada"; fi
+conferir "a chave errada não deixa banco para trás" "$(psql -tA "$SERVIDOR/postgres" -c "SELECT count(*) FROM pg_database WHERE datname = '$RESTAURADO'")" "0"
+backup restaurar diaria-2 "$RESTAURADO" > /dev/null
 contar() { psql -tA "$1" -c "SELECT (SELECT count(*) FROM parametro) || '/' || (SELECT count(*) FROM atividade)"; }
 conferir "parametro e atividade iguais aos do banco" "$(contar "$SERVIDOR/$RESTAURADO")" "$(contar "$DATABASE_URL")"
+if backup restaurar diaria-2 "$RESTAURADO" > /dev/null 2>&1; then erro "restaurou por cima de um banco que já existe"; else ok "recusa banco que já existe"; fi
+conferir "e não apaga o banco que já existia" "$(contar "$SERVIDOR/$RESTAURADO")" "$(contar "$DATABASE_URL")"
 
 echo "Arquivos"
-# O mesmo remoto que o script monta, para pôr um arquivo no bucket.
-export RCLONE_CONFIG_BUCKET_TYPE=s3 RCLONE_CONFIG_BUCKET_PROVIDER=Other RCLONE_CONFIG_BUCKET_ENDPOINT="$S3_ENDPOINT"   RCLONE_CONFIG_BUCKET_ACCESS_KEY_ID="$S3_CHAVE_ACESSO" RCLONE_CONFIG_BUCKET_SECRET_ACCESS_KEY="$S3_CHAVE_SECRETA"   RCLONE_CONFIG_BUCKET_REGION="$S3_REGIAO" RCLONE_CONFIG_BUCKET_FORCE_PATH_STYLE=true
 TESTE="teste-backup/$BACKUP_DESTINO_PASTA.txt"
-echo "arquivo de teste" | rclone rcat "bucket:$S3_BUCKET/$TESTE"
+echo "arquivo de teste" | backup rclone rcat "arquivos:$S3_BUCKET/$TESTE"
 backup arquivos > /dev/null
 conferir "o arquivo do bucket chegou ao servidor de backup" "$(rclone cat "$P/arquivos/$TESTE")" "arquivo de teste"
-rclone purge "bucket:$S3_BUCKET/teste-backup"
+backup rclone deletefile "arquivos:$S3_BUCKET/$TESTE"
+backup arquivos > /dev/null
+conferir "apagado do bucket, sai do espelho" "$(rclone lsf "$P/arquivos/$TESTE" 2> /dev/null)" ""
+conferir "e fica em arquivos-apagados/<data>" "$(rclone cat "$P/arquivos-apagados/$(date +%Y-%m-%d)/$TESTE")" "arquivo de teste"
 
 echo "Falha"
 antes=$(rclone cat "$P/banco/diaria-2.dump.age" | md5sum)

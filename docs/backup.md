@@ -20,9 +20,12 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
     semanal-0.dump.age … semanal-3.dump.age  4 semanais (domingo, semana ISO % 4)
     mensal-01.dump.age … mensal-12.dump.age  12 mensais (dia 1 de cada mês)
   arquivos/                                  cópia dos arquivos do R2 (domingo)
+  arquivos-apagados/<AAAA-MM-DD>/            o que sumiu ou foi trocado no bucket desde a cópia anterior
 ```
 
 Os nomes se repetem e cada cópia nova substitui a antiga da mesma posição: é assim que a rotação 7/4/12 acontece sozinha. A data de cada cópia é a data do arquivo no servidor. Cada envio vai primeiro com um nome temporário (`.tmp-…`) e só troca o antigo quando termina, para uma falha no meio não estragar a cópia boa.
+
+Na cópia dos arquivos, o que foi apagado ou trocado no bucket desde o domingo anterior não some do servidor de backup: vai para `arquivos-apagados/<data da cópia>/`, no mesmo caminho que tinha no bucket. Essa pasta não tem limpeza automática: o prazo de guarda dela fica para a #103, com a D9.
 
 Perda máxima: 1 dia de dados no banco (E27). Nos arquivos, até 1 semana, coberta pelo versionamento do bucket (a ligar na #103).
 
@@ -31,6 +34,7 @@ Perda máxima: 1 dia de dados no banco (E27). Nos arquivos, até 1 semana, cober
 ```sh
 docker compose --profile backup run --rm backup agora      # backup do banco agora (nas posições de hoje)
 docker compose --profile backup run --rm backup arquivos   # só a cópia dos arquivos
+docker compose --profile backup run --rm backup restaurar  # lista as posições do banco, com a data de cada uma
 docker compose --profile backup up -d backup               # deixa ligado, com o cron das 03h00
 docker compose logs backup                                 # o que aconteceu
 pnpm teste:backup                                          # teste completo, com o servidor simulado
@@ -56,6 +60,7 @@ A chave privada **nunca** fica no servidor da aplicação.
 
 1. Num computador de confiança, fora do servidor, gere o par:
    ```sh
+   docker compose --profile backup build backup
    docker run --rm --entrypoint age-keygen sintravc-backup > chave-backup-sintravc.txt
    ```
    O arquivo tem a chave privada (`AGE-SECRET-KEY-…`) e, num comentário, a pública (`age1…`).
@@ -65,38 +70,102 @@ A chave privada **nunca** fica no servidor da aplicação.
 
 ## Restauração, passo a passo
 
-Faça sempre num banco **separado** (outro servidor ou outro nome de banco), nunca por cima da produção, a não ser numa recuperação de verdade combinada com o sindicato.
+Faça sempre num banco **novo**, nunca por cima do banco do sistema. O comando recusa o banco do `DATABASE_URL` e qualquer banco que já exista. Recuperar a produção de verdade é outra coisa: combine com o sindicato antes.
 
-1. **Baixe a cópia** do servidor de backup. Escolha a posição pela data do arquivo (a mais recente costuma ser a `diaria` de hoje ou de ontem):
-   ```sh
-   rclone copyto destino:sintravc/banco/diaria-2.dump.age ./backup.dump.age
-   ```
-   (ou `scp`/`sftp` direto do servidor do sindicato).
-2. **Abra com a chave privada**, no computador onde ela está:
-   ```sh
-   age --decrypt --identity chave-backup-sintravc.txt --output backup.dump backup.dump.age
-   ```
-3. **Confira** se a cópia abre e o que tem dentro:
-   ```sh
-   pg_restore --list backup.dump | head
-   ```
-4. **Crie o banco** que vai receber a cópia (Postgres 18):
-   ```sh
-   psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE DATABASE sintravc_restaurado"
-   ```
-5. **Restaure**:
-   ```sh
-   pg_restore --no-owner --exit-on-error --dbname "postgres://usuario:senha@servidor:5432/sintravc_restaurado" backup.dump
-   ```
-6. **Confira os dados**: compare algumas contagens com o banco de origem (ou com o que se espera) e abra o painel apontando para o banco restaurado:
-   ```sh
-   psql "…/sintravc_restaurado" -c "SELECT count(*) FROM parametro" -c "SELECT count(*) FROM atividade" -c "SELECT max(quando) FROM atividade"
-   ```
-   O `max(quando)` da Atividade mostra até quando a cópia vai.
-7. **Arquivos**: se for preciso, copie de volta a pasta `arquivos/` para o bucket (`rclone copy destino:sintravc/arquivos r2:<bucket>`).
-8. **Apague** o arquivo descriptografado (`backup.dump`) e o banco de teste quando terminar, e **registre** o teste na tabela abaixo.
+Tudo roda dentro do container do backup, então funciona no Windows sem instalar nada além do Docker. Os exemplos abaixo são para o **Prompt de Comando (cmd)**, na pasta do projeto, com a chave privada em `%USERPROFILE%\chave-teste.txt` (a sua pasta de usuário) e o Postgres do docker compose.
 
-O `pnpm teste:backup` faz os passos 2 a 6 sozinho, com o servidor simulado, em todo PR (job “Backup e restauração” do CI).
+### 1. Veja as posições disponíveis
+
+```bat
+docker compose --profile backup run --rm backup restaurar
+```
+
+Sai uma linha por posição, com a data e a hora da cópia (horário da Bahia):
+
+```
+2026-12-08 03:00:12  diaria-2
+2026-12-06 03:00:09  diaria-7
+2026-12-06 03:00:09  semanal-1
+```
+
+Como ler o nome:
+
+- `diaria-1` é a cópia de segunda-feira, `diaria-2` a de terça… `diaria-7` a de domingo. Cada uma é da semana mais recente.
+- `semanal-0` a `semanal-3` são as 4 últimas de domingo.
+- `mensal-01` a `mensal-12` são as do dia 1 de cada mês (`mensal-12` = 1º de dezembro).
+
+Escolha pela data, não pelo nome: a mais recente costuma ser a `diaria` de hoje ou de ontem.
+
+### 2. Restaure num banco novo
+
+```bat
+docker compose --profile backup run --rm -v "%USERPROFILE:\=/%/chave-teste.txt:/chave.txt:ro" backup restaurar diaria-2 sintravc_restaurado
+```
+
+O `%USERPROFILE:\=/%` troca as barras `\` por `/` (vira `C:/Users/<você>`): o `docker compose run -v` recusa o caminho do Windows com `\` (“too many colons”). No PowerShell, escreva o caminho com `/`, por exemplo `-v "C:/Users/<você>/chave-teste.txt:/chave.txt:ro"`.
+
+O comando:
+
+1. baixa a posição;
+2. abre com a chave (`/chave.txt`, montada só para leitura e só durante o comando);
+3. confere se a cópia está inteira;
+4. cria o banco `sintravc_restaurado` e restaura;
+5. mostra o número de parâmetros e de registros da Atividade e a data da última atividade (até onde a cópia vai);
+6. apaga a cópia aberta.
+
+Se algo falhar depois de criar o banco, ele apaga o banco criado. Chave errada para essa cópia, posição que não existe ou banco que já existe: recusa sem mexer em nada.
+
+### 3. Confira
+
+Compare os números com o banco de origem:
+
+```bat
+docker compose exec postgres psql -U sintravc -d sintravc -c "SELECT count(*) FROM parametro" -c "SELECT count(*) FROM atividade"
+```
+
+Se precisar olhar mais de perto, abra o banco restaurado:
+
+```bat
+docker compose exec postgres psql -U sintravc -d sintravc_restaurado
+```
+
+### 4. Apague o banco de teste
+
+```bat
+docker compose exec postgres psql -U sintravc -c "DROP DATABASE sintravc_restaurado"
+```
+
+Depois, registre o teste na tabela do fim deste documento.
+
+### Recuperar um arquivo apagado (imagem ou PDF)
+
+1. Ache o arquivo. O caminho é o mesmo do bucket, dentro da pasta da data da cópia que percebeu a exclusão:
+   ```bat
+   docker compose --profile backup run --rm backup rclone lsf -R destino:sintravc/arquivos-apagados
+   ```
+2. Ponha de volta no bucket, no mesmo caminho, para os links do site voltarem a funcionar (troque a data e o caminho pelos que apareceram no passo 1, e `sintravc` pelo `S3_BUCKET` do ambiente):
+   ```bat
+   docker compose --profile backup run --rm backup rclone copyto destino:sintravc/arquivos-apagados/2026-12-13/midia/2026/12/foto.jpg arquivos:sintravc/midia/2026/12/foto.jpg
+   ```
+   Se o arquivo foi apagado só do bucket, isso basta. Se a mídia também foi excluída no painel, envie de novo pela Mídia.
+
+Um arquivo que ainda existe no bucket está na pasta `arquivos/`, no mesmo caminho.
+
+### Caminho manual (com as ferramentas instaladas)
+
+Para quem tiver rclone (ou acesso SFTP ao servidor), age e o cliente do Postgres 18 (`pg_restore`, `psql`) instalados, sem o container:
+
+```sh
+rclone copyto destino:sintravc/banco/diaria-2.dump.age backup.dump.age     # ou baixe por SFTP
+age --decrypt --identity chave-backup-sintravc.txt --output backup.dump backup.dump.age
+pg_restore --list backup.dump > /dev/null                                   # confere se a cópia está inteira
+psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE DATABASE sintravc_restaurado"
+pg_restore --no-owner --exit-on-error --dbname "postgres://usuario:senha@servidor:5432/sintravc_restaurado" backup.dump
+psql "postgres://usuario:senha@servidor:5432/sintravc_restaurado" -c "SELECT count(*) FROM parametro" -c "SELECT max(quando) FROM atividade"
+rm backup.dump                                                              # não deixe a cópia aberta no disco
+```
+
+O `pnpm teste:backup` usa o comando `restaurar` em todo PR (job “Backup e restauração” do CI).
 
 ## Testes de restauração
 
