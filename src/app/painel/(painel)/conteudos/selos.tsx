@@ -14,7 +14,7 @@ export const ESTADO: Record<EstadoConteudo, { rotulo: string; classe: string; po
 export function SeloEstado({ estado, className }: { estado: EstadoConteudo; className?: string }) {
   const { rotulo, classe, ponto } = ESTADO[estado];
   return (
-    <span data-testid="selo-estado" className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-etiqueta uppercase", classe, className)}>
+    <span data-testid="selo-estado" className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-selo", classe, className)}>
       <span aria-hidden className={cn("size-1.5 rounded-full", ponto)} />
       {rotulo}
     </span>
@@ -35,7 +35,7 @@ const VIGENCIA: Record<SeloDeVigencia, string> = {
 export function SeloVigencia({ selo, className }: { selo: SeloDeVigencia | null; className?: string }) {
   if (!selo) return null;
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 texto-etiqueta uppercase", VIGENCIA[selo], className)}>
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 texto-selo", VIGENCIA[selo], className)}>
       <span className="sr-only">Vigência: </span>
       {ROTULO_DO_SELO[selo]}
     </span>

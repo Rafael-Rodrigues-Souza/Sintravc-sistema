@@ -56,7 +56,7 @@ export function DocumentoSoLeitura({
         <Link
           href="/painel/conteudos"
           aria-label="Voltar para Conteúdos"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+          className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <ChevronLeft aria-hidden className="size-5" />
         </Link>

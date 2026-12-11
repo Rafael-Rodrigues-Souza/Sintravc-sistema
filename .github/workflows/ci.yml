@@ -48,8 +48,8 @@ jobs:
           # rascunho. O ready_for_review roda só os perfis (o commit já passou no desktop).
           e2e=()
           if [ "$codigo" = true ]; then
-            [ "$ACAO" != ready_for_review ] && e2e+=('{"nome":"desktop","projetos":"--project=chromium"}')
-            [ "$RASCUNHO" != true ] && e2e+=('{"nome":"perfis","projetos":"--project=celular-pequeno --project=celular --project=tablet-em-pe --project=ipad-em-pe --project=ipad-deitado --project=tablet-deitado --project=computador"}')
+            [ "$ACAO" != ready_for_review ] && e2e+=('{"nome":"desktop"}')
+            [ "$RASCUNHO" != true ] && e2e+=('{"nome":"perfis"}')
           fi
           e2e=$(IFS=,; echo "[${e2e[*]}]")
           echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
@@ -123,7 +123,9 @@ jobs:
   # perfil não para os outros e aparece com o nome do perfil. O notebook fica fora: tem a mesma tela
   # do chromium (Desktop Chrome, 1280x720, sem toque), que já roda os @responsivo.
   e2e:
-    name: Ponta a ponta (${{ matrix.nome }})
+    # Nome sem ${{ matrix }}: o GitHub junta "(desktop)" ou "(perfis)" sozinho, e o job pulado (push na
+    # main) aparece como "Ponta a ponta", e não com a expressão crua (#112).
+    name: Ponta a ponta
     needs: [mudancas, verificar]
     # Sem o verificar (ready_for_review), roda; com ele, só se passou.
     if: ${{ !cancelled() && needs.mudancas.result == 'success' && needs.mudancas.outputs.e2e != '[]' && needs.verificar.result != 'failure' }}
@@ -192,7 +194,7 @@ jobs:
           echo "O MinIO não respondeu." && docker logs minio && exit 1
 
       - name: Testes de ponta a ponta
-        run: pnpm test:e2e ${{ matrix.projetos }}
+        run: pnpm test:e2e ${{ matrix.nome == 'desktop' && '--project=chromium' || '--project=celular-pequeno --project=celular --project=tablet-em-pe --project=ipad-em-pe --project=ipad-deitado --project=tablet-deitado --project=computador' }}
 
       - name: Relatório do Playwright (se falhar)
         if: failure()

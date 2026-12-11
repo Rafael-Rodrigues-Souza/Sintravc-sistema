@@ -7,7 +7,11 @@ import sharp from "sharp";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
-import { ambienteE2E } from "../playwright.config";
+import { ambienteE2E, RESPONSIVO } from "../playwright.config";
+import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { consultar } from "./banco";
+import { limparBeneficios, parceiroNoBanco, prepararBeneficios } from "./parceiros";
+import { entrarComo, semAnimacao } from "./responsivo";
 
 type Pessoas = Record<"com" | "atd", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
@@ -186,4 +190,32 @@ test("O Atendimento não entra na Mídia, nem pelo endereço direto (403)", asyn
   await expect(page.getByRole("navigation", { name: "Menu do painel" })).toBeVisible();
   const resposta = await page.goto("/painel/midia");
   expect(resposta?.status()).toBe(403);
+});
+
+// #59: nos detalhes, o “Fechar”, os links de “Usado em” e o “Excluir arquivo” têm a área de toque mínima.
+// Os arquivos são logos de parceiros de teste (com uso e sem uso), apagados no fim.
+test.describe("Detalhes do arquivo no toque (#59)", { tag: "@responsivo" }, () => {
+  test.beforeEach(prepararBeneficios);
+  test.afterEach(limparBeneficios);
+
+  test("Fechar, Usado em e Excluir com a área de toque mínima", async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, "Mede o toque.");
+    await parceiroNoBanco({ nome: "Toque em uso e2e" });
+    await parceiroNoBanco({ nome: "Toque sem uso e2e" });
+    const [emUso, semUso] = await consultar((sql) => sql<{ id: string }[]>`
+      select id from midia where nome_arquivo in ('logo-e2e-Toque em uso e2e.png', 'logo-e2e-Toque sem uso e2e.png') order by nome_arquivo`);
+    await consultar((sql) => sql`delete from midia_uso where midia_id = ${semUso!.id} returning midia_id`);
+
+    await entrarComo(page, pessoas.com, `/painel/midia?arquivo=${emUso!.id}`, { toque: true });
+    const detalhes = page.getByRole("complementary", { name: "Detalhes do arquivo" });
+    await expect(detalhes.getByRole("link", { name: "Parceiro · Toque em uso e2e" })).toBeVisible();
+    await semAnimacao(page);
+    const medir = () => page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "aside[aria-labelledby=titulo-detalhes]" });
+    expect((await medir()).map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
+
+    await page.goto(`/painel/midia?arquivo=${semUso!.id}`);
+    await expect(detalhes.getByRole("button", { name: "Excluir arquivo" })).toBeVisible();
+    await semAnimacao(page);
+    expect((await medir()).map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
+  });
 });

@@ -296,7 +296,7 @@ function PorServico({ tela }: { tela: TelaDoRelatorio }) {
 }
 
 function SeloIndisponivel() {
-  return <span className="ml-2 inline-flex rounded-full bg-status-neutro-fundo px-2 py-0.5 align-middle texto-etiqueta text-status-neutro-texto uppercase">Indisponível</span>;
+  return <span className="ml-2 inline-flex rounded-full bg-status-neutro-fundo px-2 py-0.5 align-middle texto-selo text-status-neutro-texto">Indisponível</span>;
 }
 
 function ListaDeAtendimentos({

@@ -35,12 +35,12 @@ export function MolduraPrevia({
       <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 bg-fundo-marinho-profundo px-4 py-3 text-texto-invertido sm:px-8">
         <Link
           href={editor}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-sobre-escuro-borda px-4 texto-botao outline-none hover:bg-sobre-escuro-superficie focus-visible:ring-[3px] focus-visible:ring-ring"
+          className="alvo-toque inline-flex h-10 items-center gap-2 rounded-full border border-sobre-escuro-borda px-4 texto-botao outline-none hover:bg-sobre-escuro-superficie focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <ChevronLeft aria-hidden className="size-[18px]" />
           Voltar ao editor
         </Link>
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-3 py-1 texto-etiqueta uppercase text-destaque-amarelo-texto">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-3 py-1 texto-selo text-destaque-amarelo-texto">
           <Eye aria-hidden className="size-3.5" />
           {selo}
         </p>
@@ -61,7 +61,7 @@ export function MolduraPrevia({
               aria-pressed={tela === valor}
               onClick={() => setTela(valor)}
               className={cn(
-                "inline-flex h-9 items-center gap-2 rounded-full px-4 texto-botao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+                "alvo-toque inline-flex h-9 items-center gap-2 rounded-full px-4 texto-botao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
                 tela === valor ? "bg-fundo-superficie text-texto-primario" : "text-texto-invertido-sec hover:text-texto-invertido",
               )}
             >
@@ -73,7 +73,7 @@ export function MolduraPrevia({
         {rotuloPublicar ? (
           <Link
             href={`${editor}?publicar=1`}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-destaque-amarelo px-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring max-md:ml-auto"
+            className="alvo-toque inline-flex h-10 items-center gap-2 rounded-full bg-destaque-amarelo px-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring max-md:ml-auto"
           >
             <Upload aria-hidden className="size-[18px]" />
             {rotuloPublicar}

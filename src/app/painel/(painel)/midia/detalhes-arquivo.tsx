@@ -101,7 +101,7 @@ export function DetalhesArquivo({
           href={hrefFechar}
           scroll={false}
           aria-label="Fechar os detalhes"
-          className="flex size-8 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-secundario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+          className="alvo-toque flex size-8 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-secundario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <IconeFigma src="/painel/icone-fechar.svg" tamanho={16} />
         </Link>
@@ -188,12 +188,13 @@ export function DetalhesArquivo({
         {arquivo.usos.length > 0 ? (
           <div className="flex flex-col gap-2">
             <p className="texto-etiqueta text-texto-terciario uppercase">Usado em</p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2 pointer-coarse:gap-0">
               {arquivo.usos.map((uso) => (
                 <li key={`${uso.donoTipo}:${uso.donoId}`} className="flex items-center gap-2 text-destaque-azul">
                   <IconeFigma src="/painel/menu-documento.svg" tamanho={16} />
+                  {/* No toque, 44 px de altura pelo padding: o truncate (overflow) cortaria a área do alvo-toque. */}
                   {uso.href ? (
-                    <Link href={uso.href} className="truncate texto-pequeno hover:underline">
+                    <Link href={uso.href} className="truncate texto-pequeno hover:underline pointer-coarse:py-3">
                       {uso.rotulo}
                     </Link>
                   ) : (
@@ -287,7 +288,7 @@ function Excluir({ arquivo, hrefFechar }: { arquivo: ArquivoDetalhado; hrefFecha
       <AlertDialogTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2 self-start rounded-[8px] texto-pequeno text-status-perigo-texto outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+          className="alvo-toque flex items-center gap-2 self-start rounded-[8px] texto-pequeno text-status-perigo-texto outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <IconeFigma src="/painel/icone-lixeira.svg" tamanho={16} />
           Excluir arquivo

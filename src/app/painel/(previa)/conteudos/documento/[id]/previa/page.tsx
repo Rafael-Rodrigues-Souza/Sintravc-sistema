@@ -70,9 +70,11 @@ export default async function PaginaPreviaDocumento({
       }
     >
       <section className="flex flex-col gap-4 p-5 md:p-10">
-        <p className="texto-etiqueta uppercase text-destaque-azul">
+        {/* Títulos em ordem (#112): o cartão do site usa h3, como na lista de Documentos. */}
+        <h1 className="sr-only">Prévia do documento</h1>
+        <h2 className="texto-etiqueta uppercase text-destaque-azul">
           Documentos › {documento.tipo === "edital" ? "Editais" : "Acordos coletivos"}
-        </p>
+        </h2>
         <CartaoDocumento
           documento={cartaoDoDocumento({
             tipo: documento.tipo,

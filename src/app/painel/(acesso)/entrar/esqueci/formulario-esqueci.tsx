@@ -12,7 +12,7 @@ import { duracaoPorExtenso } from "@/lib/duracao";
 import { acaoPedirNovaSenha, type EstadoEsqueci } from "../../acoes";
 
 const titulo = "texto-titulo-secao-mobile text-texto-primario lg:texto-titulo-secao";
-const linkVoltar = "self-start texto-rotulo text-destaque-azul underline underline-offset-2";
+const linkVoltar = "alvo-toque self-start texto-rotulo text-destaque-azul underline underline-offset-2";
 
 export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number; intervaloSegundos: number }) {
   const [estado, enviar, enviando] = useActionState<EstadoEsqueci, FormData>(acaoPedirNovaSenha, {});

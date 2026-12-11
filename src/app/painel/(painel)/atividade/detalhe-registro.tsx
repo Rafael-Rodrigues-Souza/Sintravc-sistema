@@ -154,7 +154,7 @@ function Conteudo({ carregado }: { carregado: Carregado | null }) {
           {registro.ator.nome} {fraseDoRegistro(registro)}
         </span>
       </p>
-      <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-etiqueta font-semibold text-texto-secundario uppercase">
+      <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-status-neutro-fundo px-2.5 py-0.5 texto-selo font-semibold text-texto-secundario">
         <ShieldCheck aria-hidden className="size-3.5" />
         Não editável
       </span>

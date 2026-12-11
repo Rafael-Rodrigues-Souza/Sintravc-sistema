@@ -303,7 +303,7 @@ function Rotulo({ item }: { item: EpisodioNaLista }) {
     <p className="flex flex-wrap items-center gap-2">
       <span className="texto-etiqueta text-texto-terciario uppercase">Ep. {item.numero}</span>
       {item.ultimoPrograma ? (
-        <span className="rounded-full bg-destaque-azul-suave px-2.5 py-0.5 texto-etiqueta text-destaque-azul uppercase">Último programa</span>
+        <span className="rounded-full bg-destaque-azul-suave px-2.5 py-0.5 texto-selo text-destaque-azul">Último programa</span>
       ) : null}
     </p>
   );
@@ -330,7 +330,7 @@ function Quando({ item, className }: { item: EpisodioNaLista; className?: string
 function Selo({ situacao }: { situacao: Situacao }) {
   const { rotulo, classe, ponto } = SELO[situacao];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-etiqueta whitespace-nowrap uppercase", classe)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-selo", classe)}>
       <span aria-hidden className={cn("size-1.5 rounded-full", ponto)} />
       {rotulo}
     </span>
