@@ -6,6 +6,12 @@
 export const MOTIVO_EQUIPE_MAXIMO = 500;
 
 /**
+ * Nome da pessoa da equipe: até 80 caracteres. Limite técnico, fora do Parametro (E78, E71). Vale no
+ * convite, no Editar acesso da Equipe e no Editar perfil.
+ */
+export const NOME_MAXIMO = 80;
+
+/**
  * Que ações valem para cada situação da pessoa da equipe (E41). Um lugar só para o menu ⋯ da tela
  * e para as funções do servidor, que conferem de novo com a linha travada.
  */

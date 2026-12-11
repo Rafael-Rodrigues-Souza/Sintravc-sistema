@@ -40,6 +40,8 @@ export type Recurso =
   | { tipo: "categoria" }
   | { tipo: "config_site" }
   | { tipo: "equipe" }
+  /** A própria pessoa da equipe: foto e nome (E78). Sem `pessoaId`, ninguém. */
+  | { tipo: "perfil_proprio"; pessoaId?: string }
   | { tipo: "atividade" }
   | { tipo: "visao_geral" }
   | { tipo: "notificacao_painel" }
@@ -164,6 +166,11 @@ export const matriz = {
     redefinir_duas_etapas: SO_ADM,
     desativar: SO_ADM,
     reativar: SO_ADM,
+  },
+
+  // ◐ Cada pessoa da equipe muda só a própria foto e o próprio nome (E78). O ADM muda o nome dos outros em Equipe.
+  perfil_proprio: {
+    editar: (quem, perfil) => DA_EQUIPE(quem) && quem.tipo === "equipe" && perfil.pessoaId !== undefined && quem.id === perfil.pessoaId,
   },
 
   // O ADM Comunicação só vê (E65), e só as áreas que ele vê no painel; todas as áreas, só o ADM geral (E73).
