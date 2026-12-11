@@ -265,6 +265,9 @@ test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => 
     const estreita = page.viewportSize()!.width < RESPONSIVO.menuLateralAPartirDe;
     if (estreita) {
       await expect(page.getByRole("navigation", { name: "Paginação" })).toBeHidden();
+      // “Carregar mais” está no lugar da paginação escondida (#112), ligação que a skill conferir-responsivo lê.
+      const idDaPaginacao = await page.locator("nav[aria-label=Paginação]").getAttribute("id");
+      await expect(page.locator(`[data-substitui="${idDaPaginacao}"]`).getByRole("button", { name: "Carregar mais notícias" })).toBeVisible();
       await apertar(page.getByRole("button", { name: "Carregar mais notícias" }), hasTouch);
       await expect(page.getByRole("status").filter({ hasText: /Mais \d+ notícias? carregadas?\./ })).toBeAttached();
       await expect(page.locator("main article")).not.toHaveCount(6);

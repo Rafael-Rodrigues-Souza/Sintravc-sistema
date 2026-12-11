@@ -72,7 +72,7 @@ function Grupo({ grupo, caminho }: { grupo: GrupoDeMenu; caminho: string }) {
 export function NavegacaoPrincipal() {
   const caminho = usePathname();
   return (
-    <NavigationMenu.Root aria-label="Principal" delayDuration={150} className="hidden lg:block">
+    <NavigationMenu.Root id="menu-principal" aria-label="Principal" delayDuration={150} className="hidden lg:block">
       <NavigationMenu.List className="flex items-center gap-1">
         {MENU_PRINCIPAL.map((entrada) =>
           ehGrupo(entrada) ? (

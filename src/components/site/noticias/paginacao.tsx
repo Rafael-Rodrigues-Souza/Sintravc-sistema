@@ -15,7 +15,7 @@ export function Paginacao({ filtros, pagina, paginas, className }: { filtros: Fi
   if (paginas <= 1) return null;
   const href = (n: number) => enderecoDaLista({ ...filtros, pagina: n });
   return (
-    <nav aria-label="Paginação" className={cn("justify-center pt-3", className)}>
+    <nav id="paginacao" aria-label="Paginação" className={cn("justify-center pt-3", className)}>
       <ul className="flex items-center gap-2">
         <li>
           {pagina > 1 ? (
