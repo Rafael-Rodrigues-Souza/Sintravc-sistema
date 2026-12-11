@@ -79,7 +79,8 @@ export function MenuMobile() {
     <div className="flex items-center gap-2 lg:hidden">
       <AlternarTemaRedondo />
       <Dialog.Root open={aberto} onOpenChange={setAberto}>
-        <Dialog.Trigger aria-label="Abrir menu" className={botaoRedondo}>
+        {/* No lugar do menu Principal, que fica escondido abaixo do lg (#85). */}
+        <Dialog.Trigger aria-label="Abrir menu" data-substitui="menu-principal" className={botaoRedondo}>
           <IconeFigma src="/site/icone-menu.svg" tamanho={20} />
         </Dialog.Trigger>
         <Dialog.Portal>

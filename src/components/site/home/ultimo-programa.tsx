@@ -49,7 +49,7 @@ export function UltimoPrograma({ episodio, programa, agora }: { episodio: Episod
               <p data-testid="ao-vivo-home" className="flex flex-wrap items-center gap-2 texto-titulo-card-pequeno text-texto-invertido">
                 {aoVivo ? (
                   <>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sobre-escuro-chip px-2.5 py-1 texto-etiqueta uppercase">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sobre-escuro-chip px-2.5 py-1 texto-selo">
                       <span aria-hidden className="size-2 rounded-full bg-sobre-escuro-ao-vivo motion-safe:animate-pulse" />
                       {t.aoVivoAgora}
                     </span>

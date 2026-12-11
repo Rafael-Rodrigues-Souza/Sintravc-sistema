@@ -128,3 +128,43 @@ test("fora da produção (sem INDEXAR_SITE), o robots.txt bloqueia tudo e as pá
   const home = await request.get("/");
   expect(home.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
+
+/** Os blocos JSON-LD da página, já lidos. */
+async function dadosEstruturados(page: Page) {
+  const textos = await page.locator('script[type="application/ld+json"]').allTextContents();
+  return textos.map((t) => JSON.parse(t) as Record<string, unknown>);
+}
+
+test("dados estruturados: a organização em todo o site e o NewsArticle na notícia publicada pela tela (#112)", async ({ page, baseURL }) => {
+  await page.goto("/contato");
+  const [organizacao] = await dadosEstruturados(page);
+  // Só o que a ConfigSite do seed confirma: o mesmo telefone e endereço que o Contato mostra (RN43).
+  expect(organizacao).toMatchObject({ "@type": "Organization", alternateName: "SINTRAVC", url: baseURL, telephone: "+557734234959" });
+  await expect(page.getByRole("main")).toContainText((organizacao!.address as { streetAddress: string }).streetAddress);
+
+  const manchete = `Notícia com dados estruturados (${Date.now()})`;
+  await entrarComo(page, pessoas.com, "/painel");
+  await publicarNoticiaPelaTela(page, manchete);
+  await page.goto(`/noticias/${await slugDaManchete(manchete)}`);
+  const artigo = (await dadosEstruturados(page)).find((d) => d["@type"] === "NewsArticle");
+  expect(artigo).toMatchObject({ headline: manchete, image: [`${baseURL}/site/compartilhar.png`], publisher: { name: expect.stringContaining("SINTRAVC") } });
+  expect(Date.parse(artigo!.datePublished as string)).not.toBeNaN();
+});
+
+test("cor da barra do navegador no tema claro e no escuro (#112)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#ffffff");
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute("content", "#070f1e");
+});
+
+test("cada página do site tem um H1 e os títulos não pulam nível (#112)", async ({ page }) => {
+  const paginas = ["/", "/noticias", "/comunicados", "/documentos/editais", "/documentos/acordos-coletivos", "/radio-chofer", "/contato", "/sindicato/instituicao", "/sindicato/diretoria", "/sindicato/beneficios", "/politica-de-privacidade", "/termos-de-uso", "/pagina-que-nao-existe"];
+  for (const caminho of paginas) {
+    await page.goto(caminho);
+    const niveis = await page.locator("h1, h2, h3, h4, h5, h6").evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
+    expect(niveis.filter((n) => n === 1), `${caminho}: um H1`).toHaveLength(1);
+    expect(niveis[0], `${caminho}: começa no H1`).toBe(1);
+    const pulos = niveis.flatMap((n, i) => (i > 0 && n > niveis[i - 1]! + 1 ? [`h${niveis[i - 1]} → h${n}`] : []));
+    expect(pulos, `${caminho}: títulos em ordem`).toEqual([]);
+  }
+});

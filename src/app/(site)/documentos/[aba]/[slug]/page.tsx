@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-etiqueta uppercase whitespace-nowrap";
+const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-selo";
 const TOM = {
   prazo: "bg-destaque-amarelo text-destaque-marinho-fixo",
   vigente: "bg-destaque-azul-suave text-destaque-azul",

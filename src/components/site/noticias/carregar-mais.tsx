@@ -76,7 +76,7 @@ export function CarregarMais({
         {aviso}
       </p>
       {ultima < total ? (
-        <div className={cn("justify-center", className)}>
+        <div data-substitui="paginacao" className={cn("justify-center", className)}>
           <Button type="button" variant="secundario" onClick={carregar} disabled={carregando} className="w-full sm:w-auto">
             {carregando ? "Carregando…" : NOTICIAS_PAGINA.carregarMais}
           </Button>

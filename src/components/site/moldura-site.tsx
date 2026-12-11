@@ -3,7 +3,9 @@ import { cookies } from "next/headers";
 import { comunicadosNoAr } from "@/lib/comunicados/faixa";
 import { lerConfigSite } from "@/lib/config-site";
 import { formatarTelefone, linkFiliacao, linkTelefone, linkWhatsApp } from "@/lib/config-site/links";
+import { lerEnvSite } from "@/lib/env";
 import { lerParametro } from "@/lib/parametros";
+import { dadosDaOrganizacao, jsonLd } from "@/lib/site/dados-estruturados";
 
 import { AvisoCookies } from "./aviso-cookies";
 import { Cabecalho } from "./cabecalho";
@@ -37,6 +39,7 @@ export async function MolduraSite({ children }: { children: React.ReactNode }) {
       }}
       escolhaInicial={lerEscolha(loja.get(COOKIE_CONSENTIMENTO)?.value)}
     >
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(dadosDaOrganizacao(config, lerEnvSite().URL_SITE)) }} />
       <div id="topo" className="flex min-h-dvh flex-col bg-fundo-pagina">
         <a
           href="#conteudo"

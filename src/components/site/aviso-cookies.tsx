@@ -11,7 +11,7 @@ import { LINKS } from "./navegacao";
 import { useSite } from "./provedor-site";
 
 /**
- * Aviso de cookies (Figma 158:9425 / 159:9442; RN45, E56). Aparece na primeira visita e fica fixo
+ * Aviso de cookies (Figma 158:9425 / 159:9442; RN45, E56). Aparece na primeira visita e fica preso
  * embaixo até a escolha. “Só essenciais” mantém o mapa e os vídeos travados até o clique.
  * O link “Cookies” do rodapé reabre o aviso; nesse caso o foco vai para ele.
  */
@@ -27,7 +27,10 @@ export function AvisoCookies() {
   if (!avisoAberto) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(16px,env(safe-area-inset-bottom))] print:hidden">
+    // sticky, e não fixed (#69): último item da moldura, preso embaixo ao rolar, mas com o próprio espaço no
+    // fim da página. Assim o rodapé rola até ficar acima do aviso, e o espaço some junto com ele.
+    // data-barra-de-baixo: a página rola por baixo de propósito (a skill conferir-responsivo não conta esse texto).
+    <div data-barra-de-baixo className="pointer-events-none sticky inset-x-0 bottom-0 z-40 pb-[max(16px,env(safe-area-inset-bottom))] print:hidden">
       <div className="conteudo-site">
         <div
           ref={regiao}

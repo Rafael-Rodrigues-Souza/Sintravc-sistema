@@ -6,7 +6,7 @@ import { DOCUMENTOS_PAGINA } from "@/conteudo/site";
 import type { DocumentoNaLista } from "@/lib/documentos-do-site/pagina";
 import { cn } from "@/lib/utils";
 
-const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-etiqueta uppercase whitespace-nowrap";
+const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-selo";
 
 /**
  * “Em destaque” no topo de Editais (Figma 73:765 / 74:1085; CA-US03.3, E60): o edital com prazo em

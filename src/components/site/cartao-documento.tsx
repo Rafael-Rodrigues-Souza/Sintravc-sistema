@@ -13,7 +13,7 @@ const TOM = {
   encerrado: "bg-status-neutro-fundo text-status-neutro-texto",
 } as const;
 
-const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-etiqueta uppercase whitespace-nowrap";
+const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-selo";
 const botaoContorno =
   "alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-borda-forte pr-6 pl-5 texto-botao whitespace-nowrap text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring";
 

@@ -50,7 +50,8 @@ export function ProvedorSite({
     iniciar(async () => {
       const resultado = await escolherCookies(nova).catch(() => ({ ok: false }));
       if (!resultado.ok) {
-        toast.error(AVISO_COOKIES.falhaAoGravar);
+        // No topo: embaixo, o aviso fica por cima dos botões do aviso de cookies, que a pessoa precisa apertar de novo.
+        toast.error(AVISO_COOKIES.falhaAoGravar, { position: "top-center" });
         return;
       }
       setEscolha(nova);

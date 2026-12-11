@@ -414,6 +414,13 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Selos (E79): caixa normal, numa linha; siglas (ACT, CCT) já vêm em maiúsculas no texto. */
+@utility texto-selo {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 
 /*
  * Área de toque mínima (RNF10, E48), só no toque (pointer: coarse); com o mouse nada muda. O valor

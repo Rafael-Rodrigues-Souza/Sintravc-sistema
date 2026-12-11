@@ -211,6 +211,7 @@ Pelas decisões da entrevista. As demais seguem o padrão do E23.
 | E74 | Visão geral (109:673) · Editados recentemente | Uma linha de Comunicado entre as notícias e os documentos. | Só conteúdos (notícia, edital e acordo), os 5 últimos; “Ver todos os conteúdos” leva à lista. | RF32, E74 | ☐ |
 | E74 | Visão geral · Notificações (113:2228) | Tipos “Imagem convertida”, “Comunicado sai do ar em 2 horas”, “Agendamento publicado” e “Rascunho recuperado”. | Hoje o sino recebe a publicação agendada que falhou (E44), a presença pendente (E68) e as tarefas do T07 (vigência, rascunho parado, imagens sem texto alternativo e parceiro vencendo). Os outros tipos não são gerados. | RN59, E74 | ☐ |
 | E74 | Busca global (sem frame) | Não existe. | `CommandDialog` do shadcn/ui com os grupos Ir para, Conteúdos, Arquivos e Categorias, conforme o perfil. | RF33, E74 | ☐ |
+| E79 | Todas as telas do site e do painel · selos | Selos em caixa alta (“ESPORTES”, “NOVO”, “FALTAM 2 DIAS”, “EDITAL DE CONVOCAÇÃO”). | Caixa normal, numa linha, siglas em maiúsculas (“Esportes”, “Novo”, “ACT”), com `texto-selo`. | E64, E66, E79 | ☐ |
 
 Não afetam regras e não precisam de correção no Figma:
 

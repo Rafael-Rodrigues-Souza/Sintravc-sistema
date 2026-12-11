@@ -19,9 +19,10 @@ import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao, linkWhatsApp } from "@/lib/config-site/links";
 import { noticiaParaLer } from "@/lib/conteudos/para-ler";
 import { lerEnvSite } from "@/lib/env";
-import { descricaoDaNoticia } from "@/lib/noticias-do-site/compartilhar";
+import { descricaoDaNoticia, IMAGEM_PADRAO_COMPARTILHAR } from "@/lib/noticias-do-site/compartilhar";
 import { leiaTambem, maisLidas, noticiaPeloSlug } from "@/lib/noticias-do-site/consultas";
 import { enderecoDaLista } from "@/lib/noticias-do-site/filtros";
+import { dadosDaNoticia, jsonLd } from "@/lib/site/dados-estruturados";
 import { IMAGEM_DE_COMPARTILHAR, metadadosDa404, OPEN_GRAPH_DO_SITE } from "@/lib/site/metadados";
 
 /** Uma leitura por visita: generateMetadata e a página usam a mesma notícia. */
@@ -78,6 +79,10 @@ export default async function PaginaNoticia({ params }: { params: Promise<{ slug
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(dadosDaNoticia(noticia, lerEnvSite().URL_SITE, IMAGEM_PADRAO_COMPARTILHAR.caminho)) }}
+      />
       <ContarVisualizacao id={noticia.id} />
       <NoticiaAberta
         noticia={paraLer}

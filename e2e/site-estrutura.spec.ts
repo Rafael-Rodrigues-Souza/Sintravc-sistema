@@ -159,6 +159,30 @@ test.describe("aviso de cookies (CA-US08.2, E56)", () => {
   });
 });
 
+test.describe("aviso de cookies não cobre o fim da página (#69, E56)", { tag: "@responsivo" }, () => {
+  test("com o aviso aberto, o rodapé inteiro rola até ficar acima dele; depois da escolha, sem espaço vazio embaixo", async ({ page, hasTouch }) => {
+    const fimDaPagina = () => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const voltarAoTopo = rodape(page).getByRole("link", { name: "Voltar ao topo" });
+
+    await page.goto("/contato");
+    await expect(avisoCookies(page)).toBeVisible();
+    await fimDaPagina();
+    await expect(async () => {
+      const link = (await voltarAoTopo.boundingBox())!;
+      const aviso = (await avisoCookies(page).boundingBox())!;
+      expect(link.y + link.height, "“Voltar ao topo” fica acima do aviso").toBeLessThanOrEqual(aviso.y);
+    }).toPass();
+
+    await apertar(avisoCookies(page).getByRole("button", { name: "Só essenciais" }), hasTouch);
+    await expect(avisoCookies(page)).toBeHidden();
+    await fimDaPagina();
+    // O rodapé termina no fim da página: o espaço do aviso sumiu junto com ele.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight - document.querySelector("footer")!.getBoundingClientRect().bottom - scrollY))
+      .toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe("aviso de cookies quando o servidor não grava a escolha (E56, E23)", () => {
   test("o aviso continua na tela e um aviso rápido pede para tentar de novo; depois, a escolha é gravada", async ({ page, context }) => {
     // A escolha é gravada por uma server action (POST com o cabeçalho next-action): aqui ela falha.
@@ -201,6 +225,9 @@ test.describe("menu mobile do visitante", { tag: "@responsivo" }, () => {
     }
 
     await expect(menuPrincipal(page)).toBeHidden();
+    // O botão do menu está no lugar do menu Principal escondido (#85): a skill conferir-responsivo lê essa ligação.
+    const idDoPrincipal = await page.locator("nav[aria-label=Principal]").getAttribute("id");
+    await expect(abrir).toHaveAttribute("data-substitui", idDoPrincipal!);
     await apertar(abrir, hasTouch);
     const menu = page.getByRole("dialog", { name: "Menu" });
     await expect(menu).toBeVisible();
