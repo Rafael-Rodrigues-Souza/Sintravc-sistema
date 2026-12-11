@@ -4,7 +4,8 @@ import { receberEnvio } from "@/lib/midia/rota-envio";
 import { pode, SemPermissao } from "@/lib/permissoes";
 
 import { chaveDoArquivoDaFoto, enderecoDaFoto } from "./endereco";
-import { ErroPerfil, FOTO_TAMANHO_MAXIMO_BYTES } from "./foto";
+import { ErroPerfil } from "./foto";
+import { FOTO_TAMANHO_MAXIMO_BYTES, MENSAGEM_FOTO } from "./limites";
 import { trocarFoto } from "./gravar";
 
 const json = (status: number, corpo: unknown) => Response.json(corpo, { status });
@@ -23,7 +24,7 @@ export async function tratarEnvioDaFoto(
     request,
     deps,
     { pode: (quem) => pode(quem, "editar", { tipo: "perfil_proprio", pessoaId: quem.id }), recusa: SEM_PERMISSAO },
-    { bytes: FOTO_TAMANHO_MAXIMO_BYTES, mensagem: "Envie uma foto em JPG, PNG, WebP ou HEIC de até 5 MB." },
+    { bytes: FOTO_TAMANHO_MAXIMO_BYTES, mensagem: MENSAGEM_FOTO },
   );
   if (recebido instanceof Response) return recebido;
 
@@ -41,8 +42,8 @@ export async function tratarEnvioDaFoto(
 
 /**
  * GET /api/equipe/foto/<arquivo>: só a dona da foto a recebe, porque a foto só aparece no avatar dela
- * (E78). Outra pessoa da equipe e o endereço antigo (depois de trocar ou remover) recebem 404. Se a
- * foto for um dia para a lista da Equipe, esta conferência passa a usar o pode().
+ * (E78). O pode() confere a dona pelo nome do arquivo (`<pessoa>-<aleatório>.webp`); outra pessoa da
+ * equipe e o endereço antigo (depois de trocar ou remover) recebem 404, sem dizer se a foto existe.
  */
 export async function tratarPedidoDaFoto(
   request: Request,
@@ -53,7 +54,11 @@ export async function tratarPedidoDaFoto(
   if (sessaoRecusada(pessoa)) return new Response("Sessão expirada.", { status: 401 });
 
   const chave = chaveDoArquivoDaFoto(arquivo);
-  if (!chave || pessoa.foto !== enderecoDaFoto(chave)) return NAO_ENCONTRADA();
+  if (!chave) return NAO_ENCONTRADA();
+  const dona = arquivo.slice(0, 36); // o nome já foi conferido: começa pelo id (uuid) da dona
+  if (!pode(pessoa.quem, "ver", { tipo: "perfil_proprio", pessoaId: dona })) return NAO_ENCONTRADA();
+  // A dona só recebe a foto atual: o endereço antigo some na troca.
+  if (pessoa.foto !== enderecoDaFoto(chave)) return NAO_ENCONTRADA();
 
   const fluxo = await (deps.armazenamento ?? armazenamentoS3).ler(chave);
   if (!fluxo) return NAO_ENCONTRADA();

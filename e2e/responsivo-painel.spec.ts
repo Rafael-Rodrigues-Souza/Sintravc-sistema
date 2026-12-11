@@ -249,7 +249,6 @@ for (const tema of ["claro", "escuro"] as const) {
         await folha.locator("[data-slot=drawer-body]").evaluate((corpo) => corpo.scrollTo({ top: corpo.scrollHeight }));
         const nome = folha.getByText(pessoas.adm.nome, { exact: true });
         await expect(nome).toBeInViewport({ ratio: 1 });
-        await expect(folha.getByRole("button", { name: "Sair do painel" })).toBeInViewport({ ratio: 1 });
         expect(await textoCortado(nome), "o nome aparece inteiro, sem reticências").toBe(false);
         return;
       }

@@ -1,9 +1,10 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { heicDeExemplo, imagem, jpgComGps, pdf, svg } from "@/testes/arquivos/gerar";
+import { heicDeExemplo, heicGirado, imagem, jpgComGps, pdf, svg } from "@/testes/arquivos/gerar";
 
-import { FOTO_LADO_PX, FOTO_TAMANHO_MAXIMO_BYTES, prepararFoto } from "./foto";
+import { FOTO_LADO_PX, prepararFoto } from "./foto";
+import { FOTO_TAMANHO_MAXIMO_BYTES } from "./limites";
 
 /**
  * Foto "de celular em pé": gravada deitada (400 × 200, metade esquerda vermelha e direita azul) com
@@ -33,6 +34,17 @@ describe("prepararFoto (E78)", () => {
     expect(meta).toMatchObject({ format: "webp", width: FOTO_LADO_PX, height: FOTO_LADO_PX });
     expect((await corEm(foto, 128, 20)).r).toBeGreaterThan(200); // vermelho em cima
     expect((await corEm(foto, 128, 236)).b).toBeGreaterThan(200); // azul embaixo
+  });
+
+  it("HEIC do iPhone em pé (caixa irot) sai em pé: o giro é aplicado antes do corte", async () => {
+    // Deitado, o exemplo tem 1280 × 854; o corte quadrado do centro, girado 90° anti-horário, é o esperado.
+    const deitada = await prepararFoto(heicDeExemplo());
+    const emPe = await prepararFoto(heicGirado());
+    const esperado = await sharp(deitada).rotate(270).raw().toBuffer();
+    const obtido = await sharp(emPe).raw().toBuffer();
+    const naoGirada = await sharp(deitada).raw().toBuffer();
+    const diferenca = (a: Buffer, b: Buffer) => a.reduce((soma, v, i) => soma + Math.abs(v - b[i]!), 0) / a.length;
+    expect(diferenca(obtido, esperado)).toBeLessThan(diferenca(obtido, naoGirada) / 3);
   });
 
   it("não guarda os metadados: sem EXIF, sem GPS e sem orientação", async () => {

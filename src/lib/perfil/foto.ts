@@ -2,13 +2,13 @@ import { fileTypeFromBuffer } from "file-type";
 import decodificarHeic from "heic-decode";
 import sharp, { type Sharp } from "sharp";
 
+import { FOTO_TAMANHO_MAXIMO_BYTES, MENSAGEM_FOTO } from "./limites";
+
 /**
  * Foto de perfil da equipe (E78): só o painel vê, e só a própria pessoa. Fica no armazenamento em
  * `perfil/<pessoa>-<aleatório>.webp` e sai só pela rota `/api/equipe/foto/<pessoa>-<aleatório>.webp`.
  */
 
-/** Até 5 MB. Limite técnico, fora do Parametro (E78, E71). */
-export const FOTO_TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024;
 /** Lado da foto gravada, em pixels: o avatar maior do painel tem 96 px, com folga para tela retina. */
 export const FOTO_LADO_PX = 256;
 
@@ -23,8 +23,6 @@ export class ErroPerfil extends Error {
   }
 }
 
-const MENSAGEM_FOTO = "Envie uma foto em JPG, PNG, WebP ou HEIC de até 5 MB.";
-
 /**
  * Confere e prepara a foto: o formato vem dos bytes, a orientação do celular é aplicada, o centro é
  * cortado no quadrado e sai um WebP de 256 × 256 sem metadados (o EXIF pode ter a localização).
@@ -37,7 +35,8 @@ export async function prepararFoto(bytes: Uint8Array): Promise<Uint8Array> {
   if (ext === "jpg" || ext === "png" || ext === "webp") {
     imagem = sharp(bytes, { failOn: "error" }).rotate();
   } else if (ext === "heic") {
-    // A mesma decodificação da Mídia: o sharp do npm não abre o HEIC do iPhone.
+    // A mesma decodificação da Mídia: o sharp do npm não abre o HEIC do iPhone. O libheif já aplica
+    // o giro da foto em pé (caixa irot), então aqui não há rotate() (foto.test.ts confere).
     const heic = await decodificarHeic({ buffer: bytes }).catch(() => {
       throw new ErroPerfil(MENSAGEM_FOTO, "foto");
     });

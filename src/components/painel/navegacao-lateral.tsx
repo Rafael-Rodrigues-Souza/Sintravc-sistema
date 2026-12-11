@@ -8,7 +8,6 @@ import { IconeFigma } from "@/components/icone-figma";
 import { Logo } from "@/components/marca/logo";
 import { MenuDaConta } from "@/components/painel/conta";
 import { MenuCriar } from "@/components/painel/menu-criar";
-import { armazemDoNavegador, limparAoSair } from "@/lib/conteudos/fila-rascunho";
 import { cn } from "@/lib/utils";
 import type { GrupoDoMenu } from "@/lib/permissoes/menu";
 
@@ -150,21 +149,5 @@ export function NavegacaoLateral({
         </div>
       ) : null}
     </nav>
-  );
-}
-
-/** Sair do painel. Computador compartilhado (E40): apaga os rascunhos já salvos desta pessoa; os pendentes ficam só para ela. */
-export function BotaoSair({ sair, pessoaId, className }: { sair: () => Promise<void>; pessoaId: string; className?: string }) {
-  return (
-    <form action={sair} onSubmit={() => limparAoSair(armazemDoNavegador(), pessoaId)}>
-      <button
-        type="submit"
-        aria-label="Sair do painel"
-        title="Sair"
-        className={cn("alvo-toque flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2", className)}
-      >
-        <IconeFigma src="/painel/icone-sair.svg" tamanho={18} />
-      </button>
-    </form>
   );
 }

@@ -1,11 +1,10 @@
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 
 import { armazenamentoS3, type Armazenamento } from "@/lib/armazenamento";
 import { registrarAtividade } from "@/lib/atividade";
 import { banco, type Transacao } from "@/lib/db";
 import { pessoaEquipe } from "@/lib/db/schema";
-import { NOME_MAXIMO } from "@/lib/equipe/regras";
+import { esquemaDoNome } from "@/lib/equipe/regras";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { novaChaveDaFoto } from "./endereco";
@@ -34,7 +33,8 @@ async function travar(tx: Transacao, pessoaId: string) {
 }
 
 /** Apaga um arquivo que não serve mais. Se falhar, fica no armazenamento: vai para o log, sem desfazer nada. */
-async function apagarSemFalhar(armazenamento: Armazenamento, chave: string) {
+/** Apaga o arquivo da foto depois de gravar: se falhar, fica no log e não desfaz a gravação. */
+export async function apagarFotoSemFalhar(armazenamento: Armazenamento, chave: string) {
   await armazenamento.apagar(chave).catch((erro: unknown) => {
     console.error(`[perfil] não foi possível apagar ${chave}`, erro);
   });
@@ -42,11 +42,7 @@ async function apagarSemFalhar(armazenamento: Armazenamento, chave: string) {
 
 // --- Nome -------------------------------------------------------------------------
 
-const esquemaNome = z
-  .string()
-  .trim()
-  .min(1, { error: "Informe o seu nome." })
-  .max(NOME_MAXIMO, { error: `O nome pode ter até ${NOME_MAXIMO} caracteres.` });
+const esquemaNome = esquemaDoNome("Informe o seu nome.");
 
 export async function trocarNome(pessoaId: string, nome: string, { quem }: Deps): Promise<{ mudou: boolean }> {
   exigir(quem, "editar", { tipo: "perfil_proprio", pessoaId });
@@ -96,10 +92,10 @@ export async function trocarFoto(pessoaId: string, bytes: Uint8Array, deps: Deps
       return pessoa.imagem;
     });
   } catch (erro) {
-    await apagarSemFalhar(armazenamento, chave);
+    await apagarFotoSemFalhar(armazenamento, chave);
     throw erro;
   }
-  if (antiga) await apagarSemFalhar(armazenamento, antiga);
+  if (antiga) await apagarFotoSemFalhar(armazenamento, antiga);
   return { chave };
 }
 
@@ -119,5 +115,5 @@ export async function removerFoto(pessoaId: string, deps: Deps): Promise<void> {
     });
     return pessoa.imagem;
   });
-  if (antiga) await apagarSemFalhar(armazenamento, antiga);
+  if (antiga) await apagarFotoSemFalhar(armazenamento, antiga);
 }

@@ -71,7 +71,8 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
       await expect(folhaMais(page).getByRole("link", { name: area })).toBeVisible();
     }
     await expect(folhaMais(page).getByRole("link", { name: "Conteúdos" })).toHaveCount(0);
-    await expect(folhaMais(page).getByRole("button", { name: "Sair do painel" })).toBeVisible();
+    // O Sair fica só na folha “Sua conta” (E78).
+    await expect(folhaMais(page).getByRole("button", { name: /Sair/ })).toHaveCount(0);
     await tocarEm(page, caixa.width / 2, Math.max(8, caixa.y / 2), hasTouch);
     await expect(folhaMais(page)).toBeHidden();
 

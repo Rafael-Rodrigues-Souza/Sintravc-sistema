@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 
-import { AvatarDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
+import { AvatarDaPessoa, CartaoDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
 import { EditarPerfil } from "@/components/painel/editar-perfil";
 import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
 import { AlternarTemaSite } from "@/components/site/alternar-tema-site";
@@ -91,12 +91,7 @@ export function MenuDaConta() {
           aria-label={`Sua conta: ${pessoa.nome}`}
           className="flex w-full items-center gap-3 rounded-[14px] bg-sobre-escuro-superficie p-3 text-left outline-none hover:bg-sobre-escuro-chip focus-visible:ring-2 focus-visible:ring-destaque-amarelo data-[state=open]:bg-sobre-escuro-chip"
         >
-          <AvatarDaPessoa pessoa={pessoa} />
-          {/* Nome e perfil quebram a linha em vez de cortar: o menu tem largura fixa (E48). */}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="wrap-break-word texto-titulo-card-pequeno text-texto-invertido">{pessoa.nome}</span>
-            <span className="wrap-break-word texto-pequeno text-texto-invertido-sec">{NOME_DO_PERFIL[pessoa.perfil]}</span>
-          </span>
+          <CartaoDaPessoa pessoa={pessoa} sobreEscuro />
           <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-texto-invertido-sec" />
         </button>
       </DropdownMenu.Trigger>
@@ -169,11 +164,7 @@ function FolhaSuaConta() {
         <DrawerHeader titulo="Sua conta" oculto />
         <DrawerBody className="gap-3 pt-2">
           <div className="flex items-center gap-3 rounded-[14px] bg-fundo-superficie-alt p-3">
-            <AvatarDaPessoa pessoa={pessoa} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <p className="wrap-break-word texto-titulo-card-pequeno text-texto-primario">{pessoa.nome}</p>
-              <p className="wrap-break-word texto-pequeno text-texto-secundario">{NOME_DO_PERFIL[pessoa.perfil]}</p>
-            </div>
+            <CartaoDaPessoa pessoa={pessoa} />
           </div>
           <button type="button" className={LINHA_DA_FOLHA} onClick={abrirEditar}>
             <UserPen aria-hidden className="size-5 text-texto-secundario" />

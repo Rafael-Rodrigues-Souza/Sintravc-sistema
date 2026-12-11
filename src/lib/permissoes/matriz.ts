@@ -75,6 +75,9 @@ const ADMS_DO_ATENDIMENTO = perfis("ADM", "ADM_ATD");
 /** Quem entra nas áreas de atendimento: os ADMs do Atendimento e o Atendimento. */
 const ATENDIMENTO = perfis("ADM", "ADM_ATD", "ATD");
 const DA_EQUIPE = perfis("ADM", "ADM_COM", "ADM_ATD", "COM", "ATD");
+/** A própria pessoa da equipe: sem saber de quem é (`pessoaId`), ninguém (E78). */
+const DA_PROPRIA_PESSOA = (quem: Quem, pessoaId: string | undefined) =>
+  DA_EQUIPE(quem) && quem.tipo === "equipe" && pessoaId !== undefined && quem.id === pessoaId;
 
 const ehResponsavel = (quem: Quem, servico: DoServico | undefined) =>
   quem.tipo === "equipe" && servico !== undefined && servico.responsaveisIds.includes(quem.id);
@@ -168,9 +171,10 @@ export const matriz = {
     reativar: SO_ADM,
   },
 
-  // ◐ Cada pessoa da equipe muda só a própria foto e o próprio nome (E78). O ADM muda o nome dos outros em Equipe.
+  // ◐ Cada pessoa da equipe vê e muda só a própria foto e o próprio nome (E78). O ADM muda o nome dos outros em Equipe.
   perfil_proprio: {
-    editar: (quem, perfil) => DA_EQUIPE(quem) && quem.tipo === "equipe" && perfil.pessoaId !== undefined && quem.id === perfil.pessoaId,
+    ver: (quem, perfil) => DA_PROPRIA_PESSOA(quem, perfil.pessoaId),
+    editar: (quem, perfil) => DA_PROPRIA_PESSOA(quem, perfil.pessoaId),
   },
 
   // O ADM Comunicação só vê (E65), e só as áreas que ele vê no painel; todas as áreas, só o ADM geral (E73).

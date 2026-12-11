@@ -35,7 +35,7 @@ export default async function LayoutPainel({ children }: { children: React.React
 
   return (
     <ProvedorDaConta pessoa={menu.pessoa} sair={menu.sair}>
-      <ProvedorDoMais {...menu}>
+      <ProvedorDoMais grupos={menu.grupos}>
         <ProvedorDoTopo areas={menu.grupos.flatMap((g) => g.itens)} podeVerAtividade={pode(pessoa.quem, "ver", { tipo: "atividade" })}>
           <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">
             <NavegacaoLateral grupos={menu.grupos} {...criar} />

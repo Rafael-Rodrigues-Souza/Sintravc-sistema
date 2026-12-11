@@ -18,6 +18,8 @@ export async function listarEquipe() {
       situacao: pessoaEquipe.situacao,
       duasEtapasAtivas: pessoaEquipe.duasEtapasAtivas,
       ultimoAcesso: pessoaEquipe.ultimoAcesso,
+      // Só se tem foto (o Desativar avisa que apaga, E78); o endereço da foto não sai daqui.
+      temFoto: sql<boolean>`${pessoaEquipe.imagem} is not null`,
     })
     .from(pessoaEquipe)
     .orderBy(

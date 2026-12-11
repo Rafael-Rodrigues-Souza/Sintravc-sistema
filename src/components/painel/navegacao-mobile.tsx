@@ -8,13 +8,13 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import { IconeFigma } from "@/components/icone-figma";
 import { Logo } from "@/components/marca/logo";
 import { FolhaCriar } from "@/components/painel/menu-criar";
-import { AvatarDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
+import { CartaoDaPessoa } from "@/components/painel/avatar-da-pessoa";
+import { useConta } from "@/components/painel/conta";
 import { BotaoDaContaNoTopo } from "@/components/painel/conta";
-import { BotaoSair, ICONES } from "@/components/painel/navegacao-lateral";
+import { ICONES } from "@/components/painel/navegacao-lateral";
 import { BotaoBusca, BotaoSino } from "@/components/painel/topo";
 import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
-import { NOME_DO_PERFIL } from "@/lib/permissoes";
 import { menuDoCelular, telaComBarraPropria, type GrupoDoMenu, type ItemDoMenu } from "@/lib/permissoes/menu";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,6 @@ import { cn } from "@/lib/utils";
  * itensDoMenu(), já filtrados por pode() no servidor. Nos editores (barra própria), nada disso aparece.
  */
 
-type Pessoa = PessoaDaConta;
 type Folha = { aberta: boolean; mudar: (abrir: boolean) => void; fechar: () => void };
 
 /** Folha aberta só na página em que foi aberta: ao trocar de página, ela fecha sozinha. */
@@ -47,24 +46,14 @@ function useMais() {
  * Uma folha “Mais” só na página: o avatar do topo e o “Mais” da barra de baixo abrem a mesma
  * (o estado fica aqui, no layout do painel).
  */
-export function ProvedorDoMais({
-  grupos,
-  pessoa,
-  sair,
-  children,
-}: {
-  grupos: GrupoDoMenu[];
-  pessoa: Pessoa;
-  sair: () => Promise<void>;
-  children: React.ReactNode;
-}) {
+export function ProvedorDoMais({ grupos, children }: { grupos: GrupoDoMenu[]; children: React.ReactNode }) {
   const caminho = usePathname();
   const mais = useFolha();
   return (
     <ContextoDoMais value={mais}>
       {children}
       {telaComBarraPropria(caminho) ? null : (
-        <FolhaMais grupos={menuDoCelular(grupos).mais} pessoa={pessoa} sair={sair} aberta={mais.aberta} aoMudar={mais.mudar} />
+        <FolhaMais grupos={menuDoCelular(grupos).mais} aberta={mais.aberta} aoMudar={mais.mudar} />
       )}
     </ContextoDoMais>
   );
@@ -191,21 +180,13 @@ function ItemDaBarra({ item, atual }: { item: ItemDoMenu; atual: boolean }) {
   );
 }
 
-/** O resto do menu (E49; padrão da folha do “Novo comunicado”, Figma 170:18978), mais a conta e o Sair. */
-function FolhaMais({
-  grupos,
-  pessoa,
-  sair,
-  aberta,
-  aoMudar,
-}: {
-  grupos: GrupoDoMenu[];
-  pessoa: Pessoa;
-  sair: () => Promise<void>;
-  aberta: boolean;
-  aoMudar: (aberta: boolean) => void;
-}) {
+/**
+ * O resto do menu (E49; padrão da folha do “Novo comunicado”, Figma 170:18978), com o cartão da pessoa
+ * no fim. O Sair fica só no menu da conta (E78).
+ */
+function FolhaMais({ grupos, aberta, aoMudar }: { grupos: GrupoDoMenu[]; aberta: boolean; aoMudar: (aberta: boolean) => void }) {
   const caminho = usePathname();
+  const { pessoa } = useConta();
   return (
     <Drawer open={aberta} onOpenChange={aoMudar}>
       <DrawerContent aria-describedby={undefined}>
@@ -251,12 +232,7 @@ function FolhaMais({
               Ver site público
             </Link>
             <div className="flex items-center gap-3 rounded-[14px] bg-fundo-superficie-alt p-3">
-              <AvatarDaPessoa pessoa={pessoa} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="wrap-break-word texto-titulo-card-pequeno text-texto-primario">{pessoa.nome}</p>
-                <p className="wrap-break-word texto-pequeno text-texto-secundario">{NOME_DO_PERFIL[pessoa.perfil]}</p>
-              </div>
-              <BotaoSair sair={sair} pessoaId={pessoa.id} className="text-texto-secundario focus-visible:ring-ring" />
+              <CartaoDaPessoa pessoa={pessoa} />
             </div>
           </div>
         </DrawerBody>

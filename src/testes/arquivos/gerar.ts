@@ -16,6 +16,69 @@ export function heicDeExemplo(): Uint8Array {
   return new Uint8Array(readFileSync(join(pasta, "exemplo.heic")));
 }
 
+/**
+ * O mesmo HEIC "como o iPhone em pé grava": os pixels deitados e uma caixa `irot` (giro de 90°
+ * anti-horário) no item principal. Insere a caixa e corrige os tamanhos e os deslocamentos da `iloc`.
+ */
+export function heicGirado(): Uint8Array {
+  const b = Buffer.from(readFileSync(join(pasta, "exemplo.heic")));
+  const caixas = (buf: Buffer, ini: number, fim: number) => {
+    const r: Record<string, { o: number; s: number }> = {};
+    for (let o = ini; o < fim; o += buf.readUInt32BE(o)) r[buf.toString("latin1", o + 4, o + 8)] = { o, s: buf.readUInt32BE(o) };
+    return r;
+  };
+  const meta = caixas(b, 0, b.length).meta!;
+  const m = caixas(b, meta.o + 12, meta.o + meta.s);
+  const { ipco, ipma } = caixas(b, m.iprp!.o + 8, m.iprp!.o + m.iprp!.s) as Record<"ipco" | "ipma", { o: number; s: number }>;
+  const principal = b.readUInt16BE(m.pitm!.o + 12);
+  let indice = 1;
+  for (let o = ipco.o + 8; o < ipco.o + ipco.s; o += b.readUInt32BE(o)) indice++;
+  // ipma versão 0 sem a flag 1: item de 16 bits e associação de 1 byte (o arquivo de exemplo é assim).
+  if (b[ipma.o + 8] !== 0 || b[ipma.o + 11]! & 1) throw new Error("ipma fora do previsto");
+  let p = ipma.o + 16;
+  let fimDoItem = -1;
+  for (let i = b.readUInt32BE(ipma.o + 12); i > 0; i--) {
+    const qtd = b[p + 2]!;
+    if (b.readUInt16BE(p) === principal) {
+      b[p + 2] = qtd + 1;
+      fimDoItem = p + 3 + qtd;
+    }
+    p += 3 + qtd;
+  }
+  const irot = Buffer.from([0, 0, 0, 9, ...Buffer.from("irot"), 1]);
+  const novo = Buffer.concat([b.subarray(0, ipco.o + ipco.s), irot, b.subarray(ipco.o + ipco.s, fimDoItem), Buffer.from([0x80 | indice]), b.subarray(fimDoItem)]);
+  const cresce = irot.length + 1;
+  const somar = (pos: number, d: number) => novo.writeUInt32BE(novo.readUInt32BE(pos) + d, pos);
+  somar(meta.o, cresce);
+  somar(m.iprp!.o, cresce);
+  somar(ipco.o, irot.length);
+  somar(ipma.o + irot.length, 1);
+  // iloc: os dados (mdat) vêm depois da meta, então todo deslocamento absoluto anda `cresce` bytes.
+  let q = m.iloc!.o + 8;
+  const versao = novo[q]!;
+  q += 4;
+  const [tamOff, tamLen, tamBase, tamIndice] = [novo[q]! >> 4, novo[q]! & 15, novo[q + 1]! >> 4, versao ? novo[q + 1]! & 15 : 0];
+  q += 2;
+  const ler = (pos: number, t: number) => (t ? novo.readUIntBE(pos, t) : 0);
+  const itens = versao < 2 ? novo.readUInt16BE(q) : novo.readUInt32BE(q);
+  q += versao < 2 ? 2 : 4;
+  for (let i = 0; i < itens; i++) {
+    q += (versao < 2 ? 2 : 4) + (versao ? 2 : 0) + 2;
+    const base = ler(q, tamBase);
+    if (base) novo.writeUIntBE(base + cresce, q, tamBase);
+    q += tamBase;
+    const extensoes = novo.readUInt16BE(q);
+    q += 2;
+    for (let e = 0; e < extensoes; e++) {
+      q += tamIndice;
+      const off = ler(q, tamOff);
+      if (!base && off) novo.writeUIntBE(off + cresce, q, tamOff);
+      q += tamOff + tamLen;
+    }
+  }
+  return new Uint8Array(novo);
+}
+
 /** Foto "de celular": deitada (EXIF Orientation 6) e com GPS de Vitória da Conquista. */
 export async function jpgComGps(largura = 4000, altura = 3000): Promise<Uint8Array> {
   const buffer = await sharp({ create: { width: largura, height: altura, channels: 3, background: "#c33" } })

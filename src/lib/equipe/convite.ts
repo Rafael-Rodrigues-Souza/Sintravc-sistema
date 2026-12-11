@@ -11,7 +11,7 @@ import { dataHoraNaBahia } from "@/lib/datas";
 import { lerParametro } from "@/lib/parametros";
 import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
-import { NOME_MAXIMO } from "./regras";
+import { esquemaDoNome } from "./regras";
 
 /** Erro esperado do comando (e-mail inválido, já cadastrado…): a mensagem vai direto para quem rodou. */
 export class ErroCriarAdmin extends Error {
@@ -116,11 +116,7 @@ function ehEmailRepetido(erro: unknown) {
 // --- Convite pela tela (RF51) ---------------------------------------------------
 
 const esquemaConvite = z.object({
-  nome: z
-    .string()
-    .trim()
-    .min(1, { error: "Informe o nome da pessoa." })
-    .max(NOME_MAXIMO, { error: `O nome pode ter até ${NOME_MAXIMO} caracteres.` }),
+  nome: esquemaDoNome(),
   email: z.string().trim().pipe(z.email({ error: "Informe um e-mail válido, como nome@sintravc.org.br." })),
   perfil: z.enum(PERFIS, { error: "Escolha o perfil." }),
 });

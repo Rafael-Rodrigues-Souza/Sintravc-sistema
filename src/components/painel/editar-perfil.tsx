@@ -15,6 +15,7 @@ import { Campo } from "@/components/ui/campo";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { NOME_MAXIMO } from "@/lib/equipe/regras";
+import { FOTO_TAMANHO_MAXIMO_MB } from "@/lib/perfil/limites";
 
 /** Os formatos do celular e do computador. O iPhone também converte para JPG ao enviar. */
 const FORMATOS_ACEITOS = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
@@ -138,7 +139,7 @@ function Corpo({ pessoa, grande, aoFechar }: { pessoa: PessoaDaConta; grande: bo
               </Button>
             ) : null}
           </div>
-          <p className="texto-pequeno text-texto-terciario">JPG, PNG, WebP ou HEIC, até 5 MB. A foto fica quadrada e só você a vê.</p>
+          <p className="texto-pequeno text-texto-terciario">JPG, PNG, WebP ou HEIC, até {FOTO_TAMANHO_MAXIMO_MB} MB. A foto fica quadrada e só você a vê.</p>
           <input
             ref={arquivo}
             type="file"

@@ -11,9 +11,10 @@ import { convite, duasEtapas, pessoaEquipe, servico, servicoResponsavel, sessao,
 import { enviarEmail, type Enviar } from "@/lib/email";
 import { mensagemDuasEtapasRedefinidas } from "@/lib/email/modelos";
 import { lerParametro } from "@/lib/parametros";
+import { apagarFotoSemFalhar } from "@/lib/perfil/gravar";
 import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
-import { acoesDaSituacao, MOTIVO_EQUIPE_MAXIMO, NOME_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
+import { acoesDaSituacao, esquemaDoNome, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
 
 /**
  * O Administrador geral gerencia a equipe (RF76, US43, E41): editar o acesso, desativar, reativar,
@@ -114,11 +115,7 @@ const ator = (quem: QuemGerencia) => ({ tipo: "pessoa", id: quem.id }) as const;
 // --- Editar acesso ---------------------------------------------------------------
 
 const esquemaEdicao = z.object({
-  nome: z
-    .string()
-    .trim()
-    .min(1, { error: "Informe o nome da pessoa." })
-    .max(NOME_MAXIMO, { error: `O nome pode ter até ${NOME_MAXIMO} caracteres.` }),
+  nome: esquemaDoNome(),
   perfil: z.enum(PERFIS, { error: "Escolha o perfil." }),
 });
 
@@ -213,10 +210,7 @@ export async function desativarAcesso(
     });
     return { servicosRemovidos, fotoAntiga: pessoa.imagem };
   });
-  // O arquivo sai depois de gravar; se falhar, fica no log (como na troca de foto).
-  if (fotoAntiga) {
-    await armazenamento.apagar(fotoAntiga).catch((erro: unknown) => console.error(`[equipe] não foi possível apagar ${fotoAntiga}`, erro));
-  }
+  if (fotoAntiga) await apagarFotoSemFalhar(armazenamento, fotoAntiga);
   return { servicosRemovidos };
 }
 
