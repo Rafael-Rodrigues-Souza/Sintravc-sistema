@@ -26,7 +26,7 @@ test.afterAll(limparCategorias);
 
 const linha = (page: Page, nome: string) => page.getByTestId("linha-categoria").filter({ hasText: nome.toUpperCase() });
 const nomesNaOrdem = async (page: Page) =>
-  (await page.getByTestId("linha-categoria").locator("td:first-child").allInnerTexts()).map((t) => t.trim()).filter((t) => t.endsWith(" E2E"));
+  (await page.getByTestId("linha-categoria").locator("td:first-child").allInnerTexts()).map((t) => t.trim()).filter((t) => t.endsWith(" e2e"));
 
 async function categoriaPeloNome(nome: string) {
   const [c] = await consultar((sql) => sql<{ id: string; cor: string; escopos: string[] }[]>`select id, cor, escopos::text[] as escopos from categoria where nome = ${nome}`);
@@ -114,7 +114,7 @@ test("RF54 · o ADM Comunicação cria um tema do Rádio Chofer, edita, muda a o
   await m.getByRole("button", { name: "Criar categoria" }).click();
   await expect(page.getByText("Categoria Segurança e2e criada")).toBeVisible();
   const seguranca = (await categoriaPeloNome("Segurança e2e"))!.id;
-  await expect.poll(() => nomesNaOrdem(page)).toEqual(["SAÚDE NO VOLANTE E2E", "SEGURANÇA E2E"]);
+  await expect.poll(() => nomesNaOrdem(page)).toEqual(["Saúde no volante e2e", "Segurança e2e"]);
 
   // Subir pelo teclado: Enter abre o menu ⋯, as setas escolhem.
   await linha(page, "Segurança e2e").getByRole("button", { name: "Ações de Segurança e2e" }).focus();
@@ -122,7 +122,7 @@ test("RF54 · o ADM Comunicação cria um tema do Rádio Chofer, edita, muda a o
   await page.getByRole("menuitem", { name: "Subir" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Segurança e2e subiu na ordem")).toBeVisible();
-  await expect.poll(() => nomesNaOrdem(page)).toEqual(["SEGURANÇA E2E", "SAÚDE NO VOLANTE E2E"]);
+  await expect.poll(() => nomesNaOrdem(page)).toEqual(["Segurança e2e", "Saúde no volante e2e"]);
 
   // Editar: nome repetido é recusado no campo; Esc fecha e devolve o foco ao botão ⋯.
   const acoes = linha(page, "Segurança e2e").getByRole("button", { name: "Ações de Segurança e2e" });
