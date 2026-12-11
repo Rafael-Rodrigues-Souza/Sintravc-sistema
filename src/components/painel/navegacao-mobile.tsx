@@ -3,15 +3,18 @@
 import { Ellipsis, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { Logo } from "@/components/marca/logo";
 import { FolhaCriar } from "@/components/painel/menu-criar";
-import { BotaoSair, ICONES, iniciais } from "@/components/painel/navegacao-lateral";
+import { AvatarDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
+import { BotaoDaContaNoTopo } from "@/components/painel/conta";
+import { BotaoSair, ICONES } from "@/components/painel/navegacao-lateral";
 import { BotaoBusca, BotaoSino } from "@/components/painel/topo";
+import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
-import { NOME_DO_PERFIL, type Perfil } from "@/lib/permissoes";
+import { NOME_DO_PERFIL } from "@/lib/permissoes";
 import { menuDoCelular, telaComBarraPropria, type GrupoDoMenu, type ItemDoMenu } from "@/lib/permissoes/menu";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +24,7 @@ import { cn } from "@/lib/utils";
  * itensDoMenu(), já filtrados por pode() no servidor. Nos editores (barra própria), nada disso aparece.
  */
 
-type Pessoa = { id: string; nome: string; perfil: Perfil };
+type Pessoa = PessoaDaConta;
 type Folha = { aberta: boolean; mudar: (abrir: boolean) => void; fechar: () => void };
 
 /** Folha aberta só na página em que foi aberta: ao trocar de página, ela fecha sozinha. */
@@ -30,22 +33,6 @@ function useFolha(): Folha {
   const [abertaEm, setAbertaEm] = useState<string | null>(null);
   const [fechar] = useState(() => () => setAbertaEm(null));
   return { aberta: abertaEm === caminho, mudar: (abrir: boolean) => setAbertaEm(abrir ? caminho : null), fechar };
-}
-
-/**
- * Fecha as folhas quando o elemento some da tela. Com a barra de baixo (lg:hidden), é a tela passar a
- * ter o menu lateral (girar o tablet sem recarregar, E48): o corte vem só da classe, sem repetir o lg.
- */
-function useFecharQuandoSumir(elemento: React.RefObject<HTMLElement | null>, fechar: () => void) {
-  useEffect(() => {
-    const el = elemento.current;
-    if (!el) return;
-    const observador = new ResizeObserver(() => {
-      if (el.getClientRects().length === 0) fechar();
-    });
-    observador.observe(el);
-    return () => observador.disconnect();
-  }, [elemento, fechar]);
 }
 
 const ContextoDoMais = createContext<Folha | null>(null);
@@ -87,9 +74,8 @@ function ativo(caminho: string, href: string) {
   return href === "/painel" ? caminho === href : caminho === href || caminho.startsWith(`${href}/`);
 }
 
-export function TopoMobile({ pessoa }: { pessoa: Pessoa }) {
+export function TopoMobile() {
   const caminho = usePathname();
-  const mais = useMais();
   if (telaComBarraPropria(caminho)) return null;
 
   return (
@@ -98,16 +84,7 @@ export function TopoMobile({ pessoa }: { pessoa: Pessoa }) {
       <div className="flex items-center gap-2 pointer-coarse:vao-toque-10">
         <BotaoBusca redondo />
         <BotaoSino redondo />
-        <button
-          type="button"
-          aria-label="Abrir o menu Mais (sua conta)"
-          aria-haspopup="dialog"
-          aria-expanded={mais.aberta}
-          onClick={() => mais.mudar(true)}
-          className="alvo-toque flex size-10 items-center justify-center rounded-full bg-destaque-amarelo texto-titulo-card-pequeno text-destaque-marinho-fixo outline-none focus-visible:ring-2 focus-visible:ring-texto-invertido"
-        >
-          {iniciais(pessoa.nome)}
-        </button>
+        <BotaoDaContaNoTopo />
       </div>
     </header>
   );
@@ -274,9 +251,7 @@ function FolhaMais({
               Ver site público
             </Link>
             <div className="flex items-center gap-3 rounded-[14px] bg-fundo-superficie-alt p-3">
-              <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-destaque-amarelo texto-titulo-card-pequeno text-destaque-marinho-fixo">
-                {iniciais(pessoa.nome)}
-              </span>
+              <AvatarDaPessoa pessoa={pessoa} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="wrap-break-word texto-titulo-card-pequeno text-texto-primario">{pessoa.nome}</p>
                 <p className="wrap-break-word texto-pequeno text-texto-secundario">{NOME_DO_PERFIL[pessoa.perfil]}</p>

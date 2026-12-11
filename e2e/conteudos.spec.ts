@@ -7,6 +7,8 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { ambienteE2E } from "../playwright.config";
 
+import { sairDoPainel } from "./entrar";
+
 // Este arquivo não envia nada para a Mídia: o e2e da Mídia (que roda depois) começa com ela vazia.
 
 type Pessoas = Record<"adm" | "com" | "com2" | "atd", PessoaDeTeste>;
@@ -264,7 +266,7 @@ test("computador compartilhado: o rascunho guardado de uma pessoa não aparece p
   // Carlos sai do painel em outra aba.
   const outra = await context.newPage();
   await outra.goto("/painel");
-  await outra.getByRole("button", { name: "Sair do painel" }).click();
+  await sairDoPainel(outra);
   await outra.waitForURL(/\/painel\/entrar/);
 
   // Joana entra no mesmo navegador: não vê nem envia a alteração do Carlos.
@@ -273,7 +275,7 @@ test("computador compartilhado: o rascunho guardado de uma pessoa não aparece p
   await expect(outra.getByText("Recuperamos as alterações guardadas neste computador.")).toBeHidden();
   await outra.waitForTimeout(3000); // mais que o intervalo do salvamento automático
   expect((await noticiaNoBanco(id))?.titulo).toBe("Rascunho no computador da sede");
-  await outra.getByRole("button", { name: "Sair do painel" }).click();
+  await sairDoPainel(outra);
   await outra.waitForURL(/\/painel\/entrar/);
 
   // Carlos entra de novo: a alteração dele volta e é salva.

@@ -28,3 +28,18 @@ export async function entrarNoPainel(page: Page, pessoa: Credenciais, { toque = 
   await apertar(page.getByRole("button", { name: "Confirmar e entrar" }), toque);
   await page.waitForURL((url) => !url.pathname.startsWith("/painel/entrar"));
 }
+
+/**
+ * Sai do painel pelo menu da conta (E78): no computador, o cartão do pé do menu lateral abre o menu
+ * com “Sair”; no celular, o avatar do topo abre a folha “Sua conta”.
+ */
+export async function sairDoPainel(page: Page, { toque = false } = {}) {
+  const cartao = page.getByRole("button", { name: /^Sua conta: / });
+  if (await cartao.isVisible()) {
+    await apertar(cartao, toque);
+    await apertar(page.getByRole("menuitem", { name: "Sair" }), toque);
+    return;
+  }
+  await apertar(page.getByRole("button", { name: "Sua conta", exact: true }), toque);
+  await apertar(page.getByRole("dialog", { name: "Sua conta" }).getByRole("button", { name: "Sair" }), toque);
+}

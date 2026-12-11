@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ProvedorDaConta } from "@/components/painel/conta";
 import { FaixaSemInternet } from "@/components/painel/faixa-sem-internet";
 import { NavegacaoLateral } from "@/components/painel/navegacao-lateral";
 import { BarraDeBaixo, ProvedorDoMais, TopoMobile } from "@/components/painel/navegacao-mobile";
@@ -24,7 +25,7 @@ export default async function LayoutPainel({ children }: { children: React.React
   const pessoa = await sessaoDaEquipe();
   const menu = {
     grupos: itensDoMenu(pessoa.quem),
-    pessoa: { id: pessoa.id, nome: pessoa.nome, perfil: pessoa.perfil },
+    pessoa: { id: pessoa.id, nome: pessoa.nome, perfil: pessoa.perfil, foto: pessoa.foto },
     sair: acaoSair,
   };
   const criar = {
@@ -33,19 +34,21 @@ export default async function LayoutPainel({ children }: { children: React.React
   };
 
   return (
-    <ProvedorDoMais {...menu}>
-      <ProvedorDoTopo areas={menu.grupos.flatMap((g) => g.itens)} podeVerAtividade={pode(pessoa.quem, "ver", { tipo: "atividade" })}>
-        <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">
-          <NavegacaoLateral {...menu} {...criar} />
-          <TopoMobile pessoa={menu.pessoa} />
-          <main className="flex min-w-0 flex-1 flex-col">
-            <BarraDoTopo />
-            <FaixaSemInternet />
-            {children}
-          </main>
-          <BarraDeBaixo grupos={menu.grupos} {...criar} />
-        </div>
-      </ProvedorDoTopo>
-    </ProvedorDoMais>
+    <ProvedorDaConta pessoa={menu.pessoa} sair={menu.sair}>
+      <ProvedorDoMais {...menu}>
+        <ProvedorDoTopo areas={menu.grupos.flatMap((g) => g.itens)} podeVerAtividade={pode(pessoa.quem, "ver", { tipo: "atividade" })}>
+          <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">
+            <NavegacaoLateral grupos={menu.grupos} {...criar} />
+            <TopoMobile />
+            <main className="flex min-w-0 flex-1 flex-col">
+              <BarraDoTopo />
+              <FaixaSemInternet />
+              {children}
+            </main>
+            <BarraDeBaixo grupos={menu.grupos} {...criar} />
+          </div>
+        </ProvedorDoTopo>
+      </ProvedorDoMais>
+    </ProvedorDaConta>
   );
 }

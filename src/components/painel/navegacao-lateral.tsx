@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { Logo } from "@/components/marca/logo";
+import { MenuDaConta } from "@/components/painel/conta";
 import { MenuCriar } from "@/components/painel/menu-criar";
 import { armazemDoNavegador, limparAoSair } from "@/lib/conteudos/fila-rascunho";
 import { cn } from "@/lib/utils";
-import { NOME_DO_PERFIL, type Perfil } from "@/lib/permissoes";
 import type { GrupoDoMenu } from "@/lib/permissoes/menu";
 
 /** Ícones do Figma (107:715), por nome do item. */
@@ -30,11 +30,6 @@ export const ICONES: Record<string, string> = {
   Lock: "/painel/icone-cadeado-campo.svg",
 };
 
-export function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? (partes.at(-1)?.[0] ?? "") : "")).toUpperCase();
-}
-
 /**
  * Painel/Navegação lateral (Figma 107:715). Recebe os grupos já filtrados no servidor por
  * itensDoMenu(), que usa pode(): o menu nunca mostra uma área que o servidor negaria (RN06).
@@ -43,14 +38,10 @@ export function NavegacaoLateral({
   grupos,
   podeCriarConteudo,
   podeCriarDocumento,
-  pessoa,
-  sair,
 }: {
   grupos: GrupoDoMenu[];
   podeCriarConteudo: boolean;
   podeCriarDocumento: boolean;
-  pessoa: { id: string; nome: string; perfil: Perfil };
-  sair: () => Promise<void>;
 }) {
   const caminho = usePathname();
   // A barra de rolagem fica escondida: quando há itens abaixo, um esmaecido no pé do menu mostra que ele rola (E48).
@@ -149,21 +140,8 @@ export function NavegacaoLateral({
         </li>
       </ul>
 
-      <div className="flex items-center gap-3 rounded-[14px] bg-sobre-escuro-superficie p-3">
-        <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-destaque-amarelo texto-titulo-card-pequeno text-destaque-marinho-fixo">
-          {iniciais(pessoa.nome)}
-        </span>
-        {/* Nome e perfil quebram a linha em vez de cortar: o menu tem largura fixa (E48). */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <p className="wrap-break-word texto-titulo-card-pequeno text-texto-invertido">{pessoa.nome}</p>
-          <p className="wrap-break-word texto-pequeno text-texto-invertido-sec">{NOME_DO_PERFIL[pessoa.perfil]}</p>
-        </div>
-        <BotaoSair
-          sair={sair}
-          pessoaId={pessoa.id}
-          className="text-texto-invertido-sec hover:text-texto-invertido focus-visible:ring-destaque-amarelo"
-        />
-      </div>
+      {/* O cartão da pessoa abre o menu da conta: Editar perfil, Tema e Sair (E78). */}
+      <MenuDaConta />
 
       {temMaisAbaixo ? (
         // Preso ao pé da área visível do menu, sem ocupar espaço (-mt-6 desfaz o vão) e sem pegar o toque.

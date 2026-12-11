@@ -6,6 +6,8 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { URL_MAILPIT } from "../playwright.config";
 
+import { sairDoPainel } from "./entrar";
+
 // Recuperar acesso da equipe (issue #6; US41, US42, CA-US19.4). Os e-mails chegam no Mailpit (E32).
 type Pessoas = Record<"adm" | "expira" | "esqueceu" | "semCelular" | "bloqueioAviso", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
@@ -127,7 +129,7 @@ test("CA-US42.1 e 42.2 · entra com um código de recuperação, que depois não
   await page.getByRole("button", { name: "Confirmar e entrar" }).click();
   await expect(menu(page)).toBeVisible();
 
-  await page.getByRole("button", { name: "Sair do painel" }).click();
+  await sairDoPainel(page);
   await expect(page).toHaveURL(/\/painel\/entrar$/);
   await informarSenha(page, p.email, p.senha);
   await page.getByRole("link", { name: "Usar um código de recuperação" }).click();

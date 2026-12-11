@@ -369,7 +369,7 @@ function DesativarAcesso(props: Comum & { servicos: string[] }) {
     <ModalComMotivo
       {...props}
       titulo={`Desativar o acesso de ${primeiro}?`}
-      texto={`${primeiro} deixa de entrar no painel na hora, e a sessão aberta é encerrada. O que publicou continua no site e o histórico fica em Atividade. Você pode reativar o acesso depois.`}
+      texto={`${primeiro} deixa de entrar no painel na hora, e a sessão aberta é encerrada. A foto de perfil é apagada. O que publicou continua no site e o histórico fica em Atividade. Você pode reativar o acesso depois.`}
       aviso={{
         titulo: "Confira antes de desativar",
         texto:

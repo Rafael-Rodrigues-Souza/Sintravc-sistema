@@ -27,6 +27,9 @@ async function main() {
     desativar: await criarPessoaDeTeste({ nome: "Davi Desativar", email: "davi@sintravc.local", perfil: "COM", senha }),
     editar: await criarPessoaDeTeste({ nome: "Elisa Editar", email: "elisa@sintravc.local", perfil: "ATD", senha }),
     link: await criarPessoaDeTeste({ nome: "Lia Link", email: "lia@sintravc.local", perfil: "COM", senha }),
+    // Menu da conta (issue #70, E78): uma pessoa muda nome e foto; a outra só abre o menu nos perfis do CI.
+    perfil: await criarPessoaDeTeste({ nome: "Olga Perfil", email: "olga@sintravc.local", perfil: "COM", senha }),
+    perfilVer: await criarPessoaDeTeste({ nome: "Otávio Conta", email: "otavio@sintravc.local", perfil: "COM", senha }),
   };
   mkdirSync("e2e/.dados", { recursive: true });
   writeFileSync("e2e/.dados/pessoas.json", JSON.stringify(pessoas, null, 2));
