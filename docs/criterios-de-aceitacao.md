@@ -695,6 +695,58 @@ Como Administrador geral, quero redefinir as duas etapas ou reenviar o convite d
 
 **Então** Paulo recebe um novo link de 48 h e o anterior deixa de valer
 
+### US44 · Mudar a minha foto, o meu nome e o tema
+
+Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel pelo meu avatar, para o painel ficar do meu jeito (E78). · Requisitos: RNF01, RNF04
+
+**CA-US44.1 · Menu da conta**
+
+**Dado que** estou no painel
+
+**Quando** clico ou toco no meu avatar, ou chego nele pelo teclado e aperto Enter
+
+**Então** abre um menu pequeno com Editar perfil, Tema e Sair (no celular, a folha “Sua conta”), e Esc fecha e devolve o foco ao avatar
+
+**CA-US44.2 · Foto**
+
+**Dado que** abri Editar perfil
+
+**Quando** envio uma foto tirada no celular em pé (JPG, PNG, WebP ou HEIC, até 5 MB)
+
+**Então** ela aparece em pé, quadrada, no meu avatar, sem a localização da foto, e a foto anterior é apagada; ao remover, com confirmação, voltam as iniciais
+
+**CA-US44.3 · Nome**
+
+**Dado que** abri Editar perfil
+
+**Quando** troco o nome e salvo
+
+**Então** o novo nome aparece no menu, no cartão e na saudação da Visão geral, e a mudança fica na Atividade; com o nome vazio, o formulário avisa e nada muda
+
+**CA-US44.4 · Tema**
+
+**Dado que** abri o menu da conta
+
+**Quando** escolho Claro, Escuro ou Igual ao aparelho
+
+**Então** o painel muda na hora e continua assim neste navegador
+
+**CA-US44.5 · Só a própria pessoa**
+
+**Dado que** sou da equipe
+
+**Quando** tento mudar a foto ou o nome de outra pessoa, ou abrir a foto de outra pessoa pelo endereço
+
+**Então** o servidor recusa (a foto responde como inexistente)
+
+**CA-US44.6 · Desativar apaga a foto**
+
+**Dado que** o Administrador geral desativa o acesso de uma pessoa com foto
+
+**Quando** confirma
+
+**Então** a foto é apagada, e a pessoa volta com as iniciais se for reativada
+
 ## 3. Fase 2
 
 ### US09 · Ativar meu acesso com CPF e matrícula

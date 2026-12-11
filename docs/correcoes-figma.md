@@ -71,6 +71,7 @@
 | E41 | Equipe e perfis · Ações da pessoa (264:40915) | Menu igual para todas as pessoas, com Editar acesso, Enviar link para nova senha, Redefinir duas etapas e Desativar acesso. | O menu muda pela situação: a pessoa desativada tem só “Reativar acesso”; a pendente tem Editar acesso, “Reenviar convite” e “Cancelar convite” (P11). A linha de quem está logado não tem menu. | RF76, E41 | ☐ |
 | E41 | Equipe e perfis · Editar acesso (202:31493) | E-mail editável e campo “Serviços sob responsabilidade”. | O e-mail fica só para leitura (é o login). Sem o campo de serviços: os responsáveis ficam na tela Serviços (E66). Quem deixa o Atendimento vê o aviso dos serviços de que sai. | RF51, E41 | ☐ |
 | E41 | Equipe e perfis (168:18397) | Quadro “Quem cuida de cada serviço” e tabela “O que cada perfil pode fazer”. | O quadro fica fora da Equipe (os responsáveis estão na tela Serviços, E66). A tabela por perfil fica para depois; fica o cartão “Comunicação × Administrador geral”. | RF52, E41 | ☐ |
+| E78 | Navegação lateral (107:715) e topo mobile (119:3528) | O cartão da pessoa só mostra as iniciais, o nome e o perfil, com o Sair ao lado; no celular, o avatar abre o “Mais”. Sem desenho do menu da conta. | O cartão vira botão e abre o menu da conta (Editar perfil, Tema e Sair; o Sair entra no menu). O avatar mostra a foto, se houver. No celular, o avatar abre a folha “Sua conta”. Editar perfil: janela no computador, folha no celular (E23, E50). | E78 | ☑ |
 
 ## Telas a desenhar (novas)
 
