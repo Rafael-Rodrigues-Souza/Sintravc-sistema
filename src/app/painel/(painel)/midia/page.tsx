@@ -273,7 +273,7 @@ function Cartao({ item, url, href, selecionado }: { item: ItemMidia; url: string
 }
 
 function Selo({ className, children }: { className: string; children: React.ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-[3px] texto-etiqueta uppercase", className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center rounded-full px-2 py-[3px] texto-selo", className)}>{children}</span>;
 }
 
 /** Vazio (E23): ícone, frase e ação. */

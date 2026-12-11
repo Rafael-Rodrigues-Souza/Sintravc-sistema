@@ -335,7 +335,7 @@ export function Calendario({
                   >
                     <span className="flex items-center justify-between gap-2 texto-pequeno text-texto-secundario">
                       {horaNaBahia(new Date(item.quando))}
-                      <span className={cn("rounded-full px-2 py-0.5 texto-etiqueta uppercase", COR_DO_ITEM[item.estado])}>
+                      <span className={cn("rounded-full px-2 py-0.5 texto-selo", COR_DO_ITEM[item.estado])}>
                         {item.estado === "publicado" ? "Publicado" : "Agendado"}
                       </span>
                     </span>

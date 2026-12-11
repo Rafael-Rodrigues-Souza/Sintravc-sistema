@@ -563,7 +563,7 @@ export function AreaComunicados({
 function Selo({ situacao }: { situacao: Situacao }) {
   const { rotulo, classe, ponto } = SELO[situacao];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-etiqueta whitespace-nowrap uppercase", classe)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-selo", classe)}>
       <span aria-hidden className={cn("size-1.5 rounded-full", ponto)} />
       {rotulo}
     </span>

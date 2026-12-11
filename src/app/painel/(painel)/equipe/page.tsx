@@ -167,7 +167,7 @@ const COR_DO_PERFIL: Record<Perfil, string> = {
 
 function SeloPerfil({ perfil }: { perfil: Perfil }) {
   return (
-    <span className={cn("inline-flex rounded-full px-2.5 py-1 texto-etiqueta", COR_DO_PERFIL[perfil])}>
+    <span className={cn("inline-flex rounded-full px-2.5 py-1 texto-selo", COR_DO_PERFIL[perfil])}>
       {NOME_DO_PERFIL[perfil]}
     </span>
   );
@@ -181,5 +181,5 @@ const SELOS = {
 
 function SeloSituacao({ selo }: { selo: keyof typeof SELOS }) {
   const { rotulo, cor } = SELOS[selo];
-  return <span className={cn("inline-flex rounded-full px-2.5 py-1 texto-etiqueta", cor)}>{rotulo}</span>;
+  return <span className={cn("inline-flex rounded-full px-2.5 py-1 texto-selo", cor)}>{rotulo}</span>;
 }

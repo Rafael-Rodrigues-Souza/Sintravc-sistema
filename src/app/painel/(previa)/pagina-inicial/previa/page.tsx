@@ -25,7 +25,7 @@ export default async function PreviaPaginaInicial({ searchParams }: { searchPara
           <ChevronLeft aria-hidden className="size-[18px]" />
           Voltar à Página inicial
         </Link>
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-3 py-1 texto-etiqueta text-destaque-amarelo-texto uppercase">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-3 py-1 texto-selo text-destaque-amarelo-texto">
           <Eye aria-hidden className="size-3.5" />
           Prévia · rascunho
         </p>

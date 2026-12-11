@@ -74,7 +74,7 @@ function Coluna({ titulo, itens, pode: podeFazer }: { titulo: string; itens: typ
   const Icone = podeFazer ? Check : Lock;
   return (
     <div className="flex flex-col gap-3 px-6 py-5 not-first:border-t not-first:border-borda-padrao md:not-first:border-t-0 md:not-first:border-l">
-      <h3 className={podeFazer ? "self-start rounded-full bg-status-aviso-fundo px-2.5 py-1 texto-etiqueta text-status-aviso-texto" : "self-start rounded-full bg-destaque-azul-suave px-2.5 py-1 texto-etiqueta text-destaque-azul"}>
+      <h3 className={podeFazer ? "self-start rounded-full bg-status-aviso-fundo px-2.5 py-1 texto-selo text-status-aviso-texto" : "self-start rounded-full bg-destaque-azul-suave px-2.5 py-1 texto-selo text-destaque-azul"}>
         {titulo}
       </h3>
       <ul className="flex flex-col gap-3">

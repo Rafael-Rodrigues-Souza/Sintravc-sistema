@@ -404,7 +404,7 @@ function Desconto({ item }: { item: Pick<ParceiroNaTela, "descontoPct" | "descon
   if (item.descontoNaoDivulgado) return <span className="texto-pequeno text-texto-secundario">Não divulgado</span>;
   if (pct === null) return <span className="texto-pequeno text-texto-terciario">Sem desconto</span>;
   return (
-    <span className="inline-flex rounded-full bg-status-sucesso-fundo px-2.5 py-1 texto-etiqueta whitespace-nowrap text-status-sucesso-texto uppercase">
+    <span className="inline-flex rounded-full bg-status-sucesso-fundo px-2.5 py-1 texto-selo text-status-sucesso-texto">
       {pct}% off
     </span>
   );
@@ -419,7 +419,7 @@ function Validade({ item, rotulo }: { item: ParceiroNaTela; rotulo?: boolean }) 
 function Selo({ situacao }: { situacao: Situacao }) {
   const { rotulo, classe, ponto } = SELO[situacao];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-etiqueta whitespace-nowrap uppercase", classe)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-selo", classe)}>
       <span aria-hidden className={cn("size-1.5 rounded-full", ponto)} />
       {rotulo}
     </span>

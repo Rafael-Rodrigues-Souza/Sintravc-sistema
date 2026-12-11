@@ -79,7 +79,7 @@ export function HistoricoDeVersoes({
             <DialogPrimitive.Close
               type="button"
               aria-label="Fechar"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               <IconeFigma src="/painel/icone-fechar.svg" tamanho={18} />
             </DialogPrimitive.Close>
@@ -130,13 +130,13 @@ export function HistoricoDeVersoes({
                     <p className="flex flex-wrap items-center gap-2 texto-titulo-card-pequeno text-texto-primario">
                       <span>{v.noAr ? `Versão ${v.versao} · no site agora` : `Versão ${v.versao}`}</span>
                       {v.voltaAoSite ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-aviso-fundo px-2.5 py-1 texto-etiqueta text-status-aviso-texto uppercase">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-aviso-fundo px-2.5 py-1 texto-selo text-status-aviso-texto">
                           <span aria-hidden className="size-1.5 rounded-full bg-current" />
                           Oculto
                         </span>
                       ) : null}
                       {v.noAr ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-sucesso-fundo px-2.5 py-1 texto-etiqueta text-status-sucesso-texto uppercase">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-sucesso-fundo px-2.5 py-1 texto-selo text-status-sucesso-texto">
                           <span aria-hidden className="size-1.5 rounded-full bg-current" />
                           Publicado
                         </span>
