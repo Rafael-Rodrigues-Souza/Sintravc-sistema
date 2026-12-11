@@ -60,7 +60,7 @@ test("CA-US01.3 · sem conexão, a Home não tem “Agendar”; o acesso rápido
   await expect(carrossel(page).getByRole("button", { name: "Próximo destaque" })).toHaveCount(0);
 });
 
-test("carrossel (E58, E63): troca sozinho, para com o mouse em cima, e setas, traços e teclado param de vez; sem botão Pausar", async ({ page }) => {
+test("carrossel (E80): troca sozinho, para com o mouse em cima, e volta a trocar depois das setas e dos traços; o teclado para de vez; sem botão Pausar", async ({ page }) => {
   const episodio = `Home e2e carrossel ${Date.now()}`;
   await carrosselComDois(episodio);
   await page.clock.install();
@@ -84,25 +84,49 @@ test("carrossel (E58, E63): troca sozinho, para com o mouse em cima, e setas, tr
   await page.clock.runFor(8_500);
   await expect(ativo(page)).toContainText(PROGRAMA);
 
-  // O traço leva ao slide; depois disso, não troca mais sozinho.
+  // A seta com o mouse passa o slide e o relógio recomeça do zero: o escolhido fica os 8 s inteiros.
+  await page.clock.runFor(5_000);
+  await carrossel(page).getByRole("button", { name: "Próximo destaque" }).click();
+  await expect(ativo(page)).toContainText(episodio);
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(5_000);
+  await expect(ativo(page)).toContainText(episodio);
+  await page.clock.runFor(3_500);
+  await expect(ativo(page)).toContainText(PROGRAMA);
+
+  // O traço leva ao slide e depois volta a trocar sozinho.
   await traco(page, 2, 2).click();
   await expect(ativo(page)).toContainText(episodio);
   await page.mouse.move(0, 0);
+  await page.clock.runFor(8_500);
+  await expect(ativo(page)).toContainText(PROGRAMA);
+
+  // ← e → com o foco dentro passam o slide e param a troca de vez, mesmo com o foco fora depois (padrão do W3C).
+  await carrossel(page).getByRole("button", { name: "Próximo destaque" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(ativo(page)).toContainText(episodio);
+  await page.keyboard.press("ArrowLeft");
+  await expect(ativo(page)).toContainText(PROGRAMA);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("Destaque 2 de 2")).toBeAttached();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.clock.runFor(30_000);
   await expect(ativo(page)).toContainText(episodio);
+});
 
-  // Setas e teclado.
-  await carrossel(page).getByRole("button", { name: "Próximo destaque" }).click();
-  await expect(ativo(page)).toContainText(PROGRAMA);
-  await carrossel(page).getByRole("button", { name: "Destaque anterior" }).click();
-  await expect(ativo(page)).toContainText(episodio);
+test("carrossel (E80): Enter na seta também para a troca de vez", async ({ page }) => {
+  await carrosselComDois(`Home e2e enter ${Date.now()}`);
+  await page.clock.install();
+  await page.goto("/");
+  await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+  await page.mouse.move(0, 0);
   await carrossel(page).getByRole("button", { name: "Próximo destaque" }).focus();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
   await expect(ativo(page)).toContainText(PROGRAMA);
-  await page.keyboard.press("ArrowLeft");
-  await expect(ativo(page)).toContainText(episodio);
-  await expect(page.getByText("Destaque 2 de 2")).toBeAttached();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.clock.runFor(30_000);
+  await expect(ativo(page)).toContainText(PROGRAMA);
 });
 
 test("com “reduzir movimento”, não troca sozinho", async ({ browser }) => {
@@ -250,22 +274,49 @@ test("último programa: nada vai ao Google antes do clique no player", async ({ 
 });
 
 test.describe("Home no celular e no tablet", { tag: "@responsivo" }, () => {
-  test("carrossel com deslize, seções sem rolagem lateral e alvos de toque", async ({ page, hasTouch }) => {
+  test("carrossel com deslize que volta a trocar, pausa só com o dedo pressionado (E80), seções sem rolagem lateral e alvos de toque", async ({ page, hasTouch }) => {
     const episodio = `Home e2e toque ${Date.now()}`;
     await carrosselComDois(episodio);
+    await page.clock.install();
     await page.goto("/");
     await expect(ativo(page)).toContainText(PROGRAMA);
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
     await semRolagemLateral(page);
 
     if (hasTouch) {
       const cdp = await page.context().newCDPSession(page);
-      const caixa = (await ativo(page).getByRole("heading", { level: 2 }).boundingBox())!;
-      const de = { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [de] });
+      const meio = async () => {
+        const caixa = (await ativo(page).getByRole("heading", { level: 2 }).boundingBox())!;
+        return { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+      };
+      const tocar = (type: "touchStart" | "touchEnd", ponto?: { x: number; y: number }) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: ponto ? [ponto] : [] });
+
+      // Deslize: passa ao episódio e, 8 s depois, volta a trocar sozinho.
+      const de = await meio();
+      await tocar("touchStart", de);
       for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: de.x - (150 * i) / 8, y: de.y }] });
       await page.waitForTimeout(150);
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await tocar("touchEnd");
       await expect(ativo(page)).toContainText(episodio);
+      await page.clock.runFor(8_500);
+      await expect(ativo(page)).toContainText(PROGRAMA);
+
+      // Dedo pressionado em cima do slide: não troca. Soltou, conta do zero.
+      await tocar("touchStart", await meio());
+      await page.clock.runFor(20_000);
+      await expect(ativo(page)).toContainText(PROGRAMA);
+      await tocar("touchEnd");
+      await page.clock.runFor(5_000);
+      await expect(ativo(page)).toContainText(PROGRAMA);
+      await page.clock.runFor(3_500);
+      await expect(ativo(page)).toContainText(episodio);
+
+      // Um toque rápido não deixa o carrossel pausado.
+      await tocar("touchStart", await meio());
+      await tocar("touchEnd");
+      await page.clock.runFor(8_500);
+      await expect(ativo(page)).toContainText(PROGRAMA);
 
       await semAnimacao(page);
       // Só a Home: a barra e o rodapé têm os próprios e2e (site-estrutura).
