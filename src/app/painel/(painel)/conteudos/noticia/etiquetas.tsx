@@ -22,7 +22,7 @@ export function Etiquetas({ id, valor, aoMudar }: { id: string; valor: string[];
 
   return (
     <div
-      className="flex min-h-[52px] flex-wrap items-center gap-2 rounded-[14px] border border-borda-forte bg-fundo-superficie px-3 py-2 focus-within:border-destaque-azul focus-within:shadow-[inset_0_0_0_1px_var(--destaque-azul),0_0_0_4px_color-mix(in_srgb,var(--destaque-azul)_16%,transparent)]"
+      className="flex min-h-[52px] flex-wrap items-center gap-2 rounded-[14px] pointer-coarse:gap-y-4 border border-borda-forte bg-fundo-superficie px-3 py-2 focus-within:border-destaque-azul focus-within:shadow-[inset_0_0_0_1px_var(--destaque-azul),0_0_0_4px_color-mix(in_srgb,var(--destaque-azul)_16%,transparent)]"
       onClick={() => entrada.current?.focus()}
     >
       <ul aria-label="Palavras-chave escolhidas" className="contents">
@@ -36,7 +36,7 @@ export function Etiquetas({ id, valor, aoMudar }: { id: string; valor: string[];
               type="button"
               aria-label={`Tirar “${palavra}”`}
               onClick={() => aoMudar(valor.filter((p) => p !== palavra))}
-              className="flex size-5 items-center justify-center rounded-full outline-none hover:bg-destaque-azul/15 focus-visible:ring-2 focus-visible:ring-ring"
+              className="alvo-toque flex size-5 items-center justify-center rounded-full outline-none hover:bg-destaque-azul/15 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X aria-hidden className="size-3.5" />
             </button>

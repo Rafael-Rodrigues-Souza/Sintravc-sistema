@@ -60,7 +60,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
           </p>
           <button
             type="button"
-            className="self-start texto-rotulo text-destaque-azul underline-offset-2 hover:underline"
+            className="alvo-toque self-start texto-rotulo text-destaque-azul underline-offset-2 hover:underline"
             onClick={async () => {
               await navigator.clipboard.writeText(chave);
               toast.success("Chave copiada.");

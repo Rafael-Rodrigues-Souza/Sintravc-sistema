@@ -240,7 +240,7 @@ export function EdicaoRapida({
               <DialogPrimitive.Close
                 type="button"
                 aria-label="Fechar"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+                className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 <IconeFigma src="/painel/icone-fechar.svg" tamanho={18} />
               </DialogPrimitive.Close>

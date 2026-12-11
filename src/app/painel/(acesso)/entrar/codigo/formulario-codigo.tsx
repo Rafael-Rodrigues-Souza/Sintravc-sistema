@@ -37,7 +37,7 @@ export function FormularioCodigo({ voltar }: { voltar: string }) {
               ? "/painel/entrar/recuperacao"
               : `/painel/entrar/recuperacao?voltar=${encodeURIComponent(voltar)}`
           }
-          className="texto-rotulo text-destaque-azul underline underline-offset-2"
+          className="alvo-toque texto-rotulo text-destaque-azul underline underline-offset-2"
         >
           Usar um código de recuperação
         </Link>

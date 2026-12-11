@@ -59,7 +59,7 @@ export function FormularioEntrar({
       </Button>
       <Link
         href="/painel/entrar/esqueci"
-        className="self-start texto-rotulo text-destaque-azul underline underline-offset-2"
+        className="alvo-toque self-start texto-rotulo text-destaque-azul underline underline-offset-2"
       >
         Esqueci minha senha
       </Link>

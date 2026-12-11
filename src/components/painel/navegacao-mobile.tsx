@@ -125,7 +125,8 @@ export function BarraDeBaixo({
             </li>
           ))}
           {podeCriarConteudo ? (
-            <li className="flex flex-1 items-center justify-center">
+            // Largura fixa do “+” (#112): o espaço que sobra vai para os rótulos, que não ficam apertados no 360 px.
+            <li className="flex w-16 flex-none items-center justify-center">
               <button
                 type="button"
                 aria-label="Criar conteúdo"
