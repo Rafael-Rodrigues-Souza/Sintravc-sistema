@@ -210,6 +210,28 @@ describe("pode(): linhas condicionais (◐)", () => {
     });
   }
 
+  it("Meu perfil (foto e nome): cada pessoa da equipe só o próprio, e sem saber de quem é, ninguém (E78)", () => {
+    for (const q of [adm, admCom, admAtd, com, atd]) {
+      if (q.tipo !== "equipe") throw new Error("pessoa da equipe");
+      expect(pode(q, "editar", { tipo: "perfil_proprio", pessoaId: q.id })).toBe(true);
+      expect(pode(q, "editar", { tipo: "perfil_proprio", pessoaId: "outra-pessoa" })).toBe(false);
+      expect(pode(q, "editar", { tipo: "perfil_proprio" })).toBe(false);
+    }
+    expect(pode(ass, "editar", { tipo: "perfil_proprio", pessoaId: "ass-1" })).toBe(false);
+    expect(pode(vis, "editar", { tipo: "perfil_proprio", pessoaId: "x" })).toBe(false);
+  });
+
+  it("Ver a foto de perfil: só a dona, nem o ADM vê a de outra pessoa (E78)", () => {
+    for (const q of [adm, admCom, admAtd, com, atd]) {
+      if (q.tipo !== "equipe") throw new Error("pessoa da equipe");
+      expect(pode(q, "ver", { tipo: "perfil_proprio", pessoaId: q.id })).toBe(true);
+      expect(pode(q, "ver", { tipo: "perfil_proprio", pessoaId: "outra-pessoa" })).toBe(false);
+      expect(pode(q, "ver", { tipo: "perfil_proprio" })).toBe(false);
+    }
+    expect(pode(ass, "ver", { tipo: "perfil_proprio", pessoaId: "ass-1" })).toBe(false);
+    expect(pode(vis, "ver", { tipo: "perfil_proprio", pessoaId: "x" })).toBe(false);
+  });
+
   it("Área do associado: só o próprio associado, com os próprios dados", () => {
     expect(pode(ass, "ver", { tipo: "area_associado", associadoId: "ass-1" })).toBe(true);
     expect(pode(ass, "ver", { tipo: "area_associado", associadoId: "ass-2" })).toBe(false);

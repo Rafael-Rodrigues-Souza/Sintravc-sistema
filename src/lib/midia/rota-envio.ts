@@ -20,6 +20,8 @@ export async function receberEnvio(
   request: Request,
   deps: { urlSite: string; agora?: Date },
   permissao: { pode: (quem: QuemDaEquipe) => boolean; recusa: string },
+  /** Limite próprio (ex.: a foto de perfil, E78). Sem ele, o da Mídia, do Parametro. */
+  limite?: { bytes: number; mensagem: string },
 ): Promise<Response | { quem: QuemDaEquipe; arquivo: File; formulario: FormData }> {
   if (request.headers.get("origin") !== new URL(deps.urlSite).origin) {
     return json(403, { erro: "Envio recusado. Abra o painel pelo endereço oficial e tente de novo." });
@@ -31,16 +33,19 @@ export async function receberEnvio(
   }
   if (!permissao.pode(pessoa.quem)) return json(403, { erro: permissao.recusa });
 
-  const limites = await limitesDaMidia();
+  const { bytes, mensagem } = limite ?? (await limiteDaMidia());
   const tamanho = Number(request.headers.get("content-length") ?? 0);
-  if (tamanho > limites.tamanhoMaximoBytes + FOLGA_DO_FORMULARIO) {
-    return json(413, { erro: erroDeTamanho(limites.tamanhoMaximoBytes).message });
-  }
+  if (tamanho > bytes + FOLGA_DO_FORMULARIO) return json(413, { erro: mensagem });
 
   const formulario = await request.formData().catch(() => null);
   const arquivo = formulario?.get("arquivo");
   if (!formulario || !(arquivo instanceof File)) return json(400, { erro: "Escolha um arquivo para enviar." });
   return { quem: pessoa.quem, arquivo, formulario };
+}
+
+async function limiteDaMidia() {
+  const { tamanhoMaximoBytes } = await limitesDaMidia();
+  return { bytes: tamanhoMaximoBytes, mensagem: erroDeTamanho(tamanhoMaximoBytes).message };
 }
 
 /** Resposta de erro esperado do envio (formato, tamanho), ou null se o erro é outro. */

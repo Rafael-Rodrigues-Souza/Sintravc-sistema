@@ -108,6 +108,7 @@ export default async function PaginaEquipe() {
                         email: integrante.email,
                         perfil: integrante.perfil,
                         situacao: integrante.situacao,
+                        temFoto: integrante.temFoto,
                       }}
                       servicos={servicos.get(integrante.id) ?? []}
                       perfis={perfis}

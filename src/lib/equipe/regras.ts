@@ -1,9 +1,26 @@
+import { z } from "zod";
+
 /**
  * Regras da equipe que a tela também usa, sem acesso ao banco (E41).
  */
 
 /** Motivo do redefinir e do desativar: até 500 caracteres. Limite técnico, fora do Parametro (E41, E71). */
 export const MOTIVO_EQUIPE_MAXIMO = 500;
+
+/**
+ * Nome da pessoa da equipe: até 80 caracteres. Limite técnico, fora do Parametro (E78, E71). Vale no
+ * convite, no Editar acesso da Equipe e no Editar perfil.
+ */
+export const NOME_MAXIMO = 80;
+
+/** O nome da pessoa: obrigatório, sem espaços nas pontas, até `NOME_MAXIMO`. Só a frase do vazio muda. */
+export function esquemaDoNome(seVazio = "Informe o nome da pessoa.") {
+  return z
+    .string()
+    .trim()
+    .min(1, { error: seVazio })
+    .max(NOME_MAXIMO, { error: `O nome pode ter até ${NOME_MAXIMO} caracteres.` });
+}
 
 /**
  * Que ações valem para cada situação da pessoa da equipe (E41). Um lugar só para o menu ⋯ da tela

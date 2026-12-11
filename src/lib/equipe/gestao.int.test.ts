@@ -9,6 +9,7 @@ import { banco } from "@/lib/db";
 import { atividade, convite, duasEtapas, pessoaEquipe, servico, servicoResponsavel, sessao, tokenSenha } from "@/lib/db/schema";
 import type { Mensagem } from "@/lib/email";
 import type { Perfil } from "@/lib/permissoes";
+import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
 import { erroDe } from "@/testes/erro-de";
 
 import { convidarPessoa, reenviarConvite } from "./convite";
@@ -160,6 +161,22 @@ describe("desativarAcesso e reativarAcesso (RF76, N5, E41)", () => {
       { acao: "equipe.desativar", atorId: quem.id, motivo: "saiu da empresa", detalhe: { perfil: "ATD", servicosRemovidos: [nome] } },
     ]);
     expect(await entrarCom(paulo)).toBe("invalido");
+  });
+
+  it("desativar apaga a foto de perfil, no banco e no armazenamento, e anota na Atividade (E78)", async () => {
+    const quem = await adm();
+    const p = await pessoaAtiva();
+    const { armazenamento, objetos } = armazenamentoEmMemoria();
+    const chave = `perfil/${p.id}-abc123.webp`;
+    await armazenamento.enviar({ chave, conteudo: new Uint8Array([1, 2, 3]), tipo: "image/webp" });
+    await banco().update(pessoaEquipe).set({ imagem: chave }).where(eq(pessoaEquipe.id, p.id));
+
+    await desativarAcesso(p.id, { motivo: "saiu" }, { quem, armazenamento });
+
+    expect((await situacaoDe(p.id))?.imagem).toBeNull();
+    expect(objetos.has(chave)).toBe(false);
+    const [desativou] = (await acoesDe(p.id)).filter((a) => a.acao === "equipe.desativar");
+    expect(desativou?.detalhe).toMatchObject({ fotoApagada: true });
   });
 
   it("o motivo é obrigatório", async () => {

@@ -8,6 +8,8 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { ambienteE2E, URL_MAILPIT } from "../playwright.config";
 
+import { sairDoPainel } from "./entrar";
+
 // Convite da equipe (issue #5; US29, US40). O e-mail chega no Mailpit (E32).
 type Pessoas = Record<"adm" | "com" | "bloqueio" | "expira", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
@@ -38,7 +40,7 @@ async function entrarComApp(page: Page, email: string, senha: string, segredo: s
 }
 
 async function sair(page: Page) {
-  await page.getByRole("button", { name: "Sair do painel" }).click();
+  await sairDoPainel(page);
   await expect(page).toHaveURL(/\/painel\/entrar$/);
 }
 

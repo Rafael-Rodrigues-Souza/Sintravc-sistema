@@ -71,7 +71,8 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
       await expect(folhaMais(page).getByRole("link", { name: area })).toBeVisible();
     }
     await expect(folhaMais(page).getByRole("link", { name: "Conteúdos" })).toHaveCount(0);
-    await expect(folhaMais(page).getByRole("button", { name: "Sair do painel" })).toBeVisible();
+    // O Sair fica só na folha “Sua conta” (E78).
+    await expect(folhaMais(page).getByRole("button", { name: /Sair/ })).toHaveCount(0);
     await tocarEm(page, caixa.width / 2, Math.max(8, caixa.y / 2), hasTouch);
     await expect(folhaMais(page)).toBeHidden();
 
@@ -94,14 +95,21 @@ test.describe("barra de baixo do painel", { tag: "@responsivo" }, () => {
     await expect(mais).toHaveAttribute("aria-current", "page");
     await semRolagemLateral(page);
 
-    // O avatar do topo abre o mesmo “Mais”: uma folha só na página.
-    await apertar(page.getByRole("button", { name: /Abrir o menu Mais/ }), hasTouch);
+    // O “Mais” da barra abre uma folha só na página.
+    await apertar(mais, hasTouch);
     await expect(folhaMais(page)).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Mais", includeHidden: true })).toHaveCount(1);
     // Com a folha aberta, o resto da página fica aria-hidden: a barra se acha pelo id.
     await expect(page.locator("#barra-de-baixo").getByRole("button", { name: "Mais", includeHidden: true })).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Escape");
     await expect(folhaMais(page)).toBeHidden();
+
+    // O avatar do topo abre a folha “Sua conta”, e não o “Mais” (E78).
+    await apertar(page.getByRole("button", { name: "Sua conta" }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Sua conta" })).toBeVisible();
+    await expect(folhaMais(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Sua conta" })).toBeHidden();
   });
 
   test("Comunicação: o “+” abre o menu Criar com Edital e Acordo travados, e o “Mais” não tem Administração", async ({ page, hasTouch }, testInfo) => {

@@ -7,6 +7,8 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { ambienteE2E } from "../playwright.config";
 
+import { sairDoPainel } from "./entrar";
+
 type Pessoas = Record<"adm" | "com" | "bloqueio" | "expira", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
 
@@ -132,7 +134,7 @@ test("sessão com mais de 12 h acaba, mesmo em uso", async ({ page }) => {
 
 test("Sair encerra a sessão", async ({ page }) => {
   await entrar(page, pessoas.adm);
-  await page.getByRole("button", { name: "Sair do painel" }).click();
+  await sairDoPainel(page);
   await expect(page).toHaveURL(/\/painel\/entrar$/);
 
   await page.goto("/painel");

@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { enviarSemFalhar } from "@/lib/acesso/avisos";
+import { armazenamentoS3, type Armazenamento } from "@/lib/armazenamento";
 import { pedirNovaSenha } from "@/lib/acesso/nova-senha";
 import { registrarAtividade } from "@/lib/atividade";
 import { quandoNaBahia } from "@/lib/datas";
@@ -10,9 +11,10 @@ import { convite, duasEtapas, pessoaEquipe, servico, servicoResponsavel, sessao,
 import { enviarEmail, type Enviar } from "@/lib/email";
 import { mensagemDuasEtapasRedefinidas } from "@/lib/email/modelos";
 import { lerParametro } from "@/lib/parametros";
+import { apagarFotoSemFalhar } from "@/lib/perfil/gravar";
 import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
-import { acoesDaSituacao, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
+import { acoesDaSituacao, esquemaDoNome, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
 
 /**
  * O Administrador geral gerencia a equipe (RF76, US43, E41): editar o acesso, desativar, reativar,
@@ -113,7 +115,7 @@ const ator = (quem: QuemGerencia) => ({ tipo: "pessoa", id: quem.id }) as const;
 // --- Editar acesso ---------------------------------------------------------------
 
 const esquemaEdicao = z.object({
-  nome: z.string().trim().min(1, { error: "Informe o nome da pessoa." }),
+  nome: esquemaDoNome(),
   perfil: z.enum(PERFIS, { error: "Escolha o perfil." }),
 });
 
@@ -175,16 +177,17 @@ export async function editarAcesso(
 export async function desativarAcesso(
   pessoaId: string,
   pedido: { motivo: string },
-  { quem }: { quem: QuemGerencia },
+  { quem, armazenamento = armazenamentoS3 }: { quem: QuemGerencia; armazenamento?: Armazenamento },
 ): Promise<{ servicosRemovidos: string[] }> {
   const motivo = conferirMotivo(pedido.motivo, "Escreva o motivo para desativar.");
-  return banco().transaction(async (tx) => {
+  const { servicosRemovidos, fotoAntiga } = await banco().transaction(async (tx) => {
     const adms = await travarAdmsAtivos(tx);
     const pessoa = await travarPessoa(tx, pessoaId, quem, "desativar");
     await exigirMinimoDeAdms(adms, pessoa, `desativar o acesso de ${pessoa.nome}`);
 
     const servicosRemovidos = await sairDosServicos(tx, pessoa.id);
-    await tx.update(pessoaEquipe).set({ situacao: "desativada" }).where(eq(pessoaEquipe.id, pessoa.id));
+    // A foto de perfil é dado pessoal e sai junto (LGPD, E78); quem voltar envia de novo.
+    await tx.update(pessoaEquipe).set({ situacao: "desativada", imagem: null }).where(eq(pessoaEquipe.id, pessoa.id));
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
     // Um link de nova senha ainda aberto não volta a valer se a pessoa for reativada.
     const agora = new Date();
@@ -199,10 +202,16 @@ export async function desativarAcesso(
       area: "equipe",
       alvo: alvo(pessoa),
       motivo,
-      detalhe: { perfil: pessoa.perfil, ...(servicosRemovidos.length > 0 && { servicosRemovidos }) },
+      detalhe: {
+        perfil: pessoa.perfil,
+        ...(servicosRemovidos.length > 0 && { servicosRemovidos }),
+        ...(pessoa.imagem && { fotoApagada: true }),
+      },
     });
-    return { servicosRemovidos };
+    return { servicosRemovidos, fotoAntiga: pessoa.imagem };
   });
+  if (fotoAntiga) await apagarFotoSemFalhar(armazenamento, fotoAntiga);
+  return { servicosRemovidos };
 }
 
 /**
