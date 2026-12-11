@@ -46,29 +46,41 @@ test.describe("Menu da conta no computador", () => {
     await expect(page.getByRole("button", { name: /^Sua conta: /, includeHidden: true })).toHaveAttribute("aria-expanded", "true");
     await expect(menu(page).getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(menu(page).getByRole("menuitemradio", { name: "Claro" })).toBeFocused();
-    await expect(menu(page).getByRole("menuitemradio", { name: "Igual ao aparelho" })).toHaveAttribute("aria-checked", "true");
+    await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
+    await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect(menu(page).getByRole("menuitemradio", { name: "Tema escuro" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu(page)).toBeHidden();
     await expect(cartao(page)).toBeFocused();
   });
 
-  test("tema: Escuro vale na hora e depois de recarregar; Igual ao aparelho segue o aparelho (CA-US44.4)", async ({ page }) => {
+  test("tema: segue o aparelho até o clique no sol ou na lua; depois vale a escolha, mesmo ao recarregar (CA-US44.4)", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await entrarComo(page, pessoas.perfil, "/painel");
     const html = page.locator("html");
 
-    await cartao(page).click();
-    await menu(page).getByRole("menuitemradio", { name: "Escuro" }).click();
-    await expect(html).toHaveClass(/\bdark\b/);
-    await page.reload();
-    await expect(html).toHaveClass(/\bdark\b/);
-
-    await cartao(page).click();
-    await expect(menu(page).getByRole("menuitemradio", { name: "Escuro" })).toHaveAttribute("aria-checked", "true");
-    await menu(page).getByRole("menuitemradio", { name: "Igual ao aparelho" }).click();
+    // Sem escolha: o painel acompanha o aparelho.
     await expect(html).not.toHaveClass(/\bdark\b/);
     await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    // Escolhe o sol com o aparelho escuro: o menu fica aberto e o painel clareia.
+    await cartao(page).click();
+    await expect(menu(page).getByRole("menuitemradio", { name: "Tema escuro" })).toHaveAttribute("aria-checked", "true");
+    await menu(page).getByRole("menuitemradio", { name: "Tema claro" }).click();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+
+    // A escolha vale sobre o aparelho, também depois de recarregar.
+    await page.reload();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await cartao(page).click();
+    await menu(page).getByRole("menuitemradio", { name: "Tema escuro" }).click();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
     await expect(html).toHaveClass(/\bdark\b/);
   });
 
@@ -159,9 +171,9 @@ test.describe("Menu da conta no celular e no tablet @responsivo", () => {
       await semAnimacao(page);
       await expect(folha.getByText(pessoas.perfilVer.nome, { exact: true })).toBeVisible();
       if (toque) expect(await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "[role=dialog]" })).toEqual([]);
-      await apertar(folha.getByRole("radio", { name: "Escuro" }), toque);
+      await apertar(folha.getByRole("button", { name: "Tema escuro" }), toque);
       await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-      await expect(folha.getByRole("radio", { name: "Escuro" })).toHaveAttribute("aria-checked", "true");
+      await expect(folha.getByRole("button", { name: "Tema escuro" })).toHaveAttribute("aria-pressed", "true");
       await apertar(folha.getByRole("button", { name: "Editar perfil" }), toque);
     } else {
       // Do iPad deitado em diante: o cartão do pé do menu lateral abre o menu pequeno.
@@ -171,9 +183,9 @@ test.describe("Menu da conta no celular e no tablet @responsivo", () => {
       if (toque) expect(await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "[role=menu]" })).toEqual([]);
       const caixaDoMenu = (await menu(page).boundingBox())!;
       expect(caixaDoMenu.y, "o menu cabe na tela, acima do cartão").toBeGreaterThanOrEqual(0);
-      await apertar(menu(page).getByRole("menuitemradio", { name: "Escuro" }), toque);
+      await apertar(menu(page).getByRole("menuitemradio", { name: "Tema escuro" }), toque);
       await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-      await apertar(cartao(page), toque);
+      // O menu continua aberto depois de escolher o tema.
       await apertar(menu(page).getByRole("menuitem", { name: "Editar perfil" }), toque);
     }
 

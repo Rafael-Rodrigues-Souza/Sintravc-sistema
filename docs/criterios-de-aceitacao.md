@@ -727,9 +727,9 @@ Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel p
 
 **Dado que** abri o menu da conta
 
-**Quando** escolho Claro, Escuro ou Igual ao aparelho
+**Quando** ainda não escolhi um tema, ou toco no sol ou na lua
 
-**Então** o painel muda na hora e continua assim neste navegador
+**Então** sem escolha o painel segue o tema do aparelho; depois da escolha, muda na hora e continua assim neste navegador, mesmo que o aparelho mude
 
 **CA-US44.5 · Só a própria pessoa**
 

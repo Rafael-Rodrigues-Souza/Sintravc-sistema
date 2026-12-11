@@ -1,41 +1,23 @@
 "use client";
 
-import { Check, ChevronsUpDown, LogOut, UserPen } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ChevronsUpDown, LogOut, UserPen } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { DropdownMenu, RadioGroup as RadioGroupPrimitive } from "radix-ui";
-import { createContext, useCallback, useContext, useRef, useState, useSyncExternalStore } from "react";
+import { DropdownMenu } from "radix-ui";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 
 import { AvatarDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
 import { EditarPerfil } from "@/components/painel/editar-perfil";
 import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
+import { AlternarTemaSite } from "@/components/site/alternar-tema-site";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { armazemDoNavegador, limparAoSair } from "@/lib/conteudos/fila-rascunho";
 import { NOME_DO_PERFIL } from "@/lib/permissoes";
-import { cn } from "@/lib/utils";
 
 /**
  * Menu da conta (US44, E78): o avatar abre Editar perfil, Tema e Sair. No computador, um menu pequeno
  * que sobe do cartão do pé do menu lateral; no celular e no tablet em pé, a folha “Sua conta”, aberta
  * pelo avatar do topo. Sem frame no Figma: E23 e E50.
  */
-
-// --- Tema ---------------------------------------------------------------------------
-
-export const OPCOES_DO_TEMA = [
-  { valor: "light", rotulo: "Claro" },
-  { valor: "dark", rotulo: "Escuro" },
-  { valor: "system", rotulo: "Igual ao aparelho" },
-] as const;
-
-const semInscricao = () => () => {};
-
-/** O tema escolhido neste navegador (E78). Só depois de montar: no servidor, o next-themes não sabe qual é. */
-function useTemaEscolhido() {
-  const { theme, setTheme } = useTheme();
-  const montado = useSyncExternalStore(semInscricao, () => true, () => false);
-  return { tema: montado ? (theme ?? "system") : undefined, setTheme };
-}
 
 // --- Estado compartilhado ----------------------------------------------------------
 
@@ -100,7 +82,6 @@ const ITEM_DO_MENU =
 /** O cartão do pé do menu lateral vira o botão do menu da conta (E78). */
 export function MenuDaConta() {
   const { pessoa, sair, abrirEditar } = useConta();
-  const { tema, setTheme } = useTemaEscolhido();
 
   return (
     <DropdownMenu.Root>
@@ -136,19 +117,11 @@ export function MenuDaConta() {
             Editar perfil
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-2 my-1 h-px bg-borda-padrao" />
-          <DropdownMenu.Label className="px-3 pt-1 pb-0.5 texto-etiqueta text-texto-terciario">Tema</DropdownMenu.Label>
-          <DropdownMenu.RadioGroup value={tema} onValueChange={setTheme}>
-            {OPCOES_DO_TEMA.map((opcao) => (
-              <DropdownMenu.RadioItem key={opcao.valor} value={opcao.valor} className={ITEM_DO_MENU}>
-                <span className="flex size-[18px] items-center justify-center">
-                  <DropdownMenu.ItemIndicator>
-                    <Check aria-hidden className="size-[18px] text-destaque-azul" />
-                  </DropdownMenu.ItemIndicator>
-                </span>
-                {opcao.rotulo}
-              </DropdownMenu.RadioItem>
-            ))}
-          </DropdownMenu.RadioGroup>
+          {/* O mesmo sol e lua do site (E78): segue o aparelho até a pessoa escolher. */}
+          <div className="flex min-h-11 items-center justify-between gap-3 px-3">
+            <span className="texto-pequeno text-texto-primario">Tema</span>
+            <AlternarTemaSite noMenu />
+          </div>
           <DropdownMenu.Separator className="mx-2 my-1 h-px bg-borda-padrao" />
           <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={() => sairDoPainel(pessoa, sair)}>
             <LogOut aria-hidden className="size-[18px] text-texto-secundario" />
@@ -188,7 +161,6 @@ const LINHA_DA_FOLHA =
 
 function FolhaSuaConta() {
   const { pessoa, sair, folhaAberta, mudarFolha, abrirEditar } = useConta();
-  const { tema, setTheme } = useTemaEscolhido();
   // Ao girar o tablet, a folha fecha pelo botão do topo, que some da tela (useFecharQuandoSumir).
 
   return (
@@ -207,20 +179,9 @@ function FolhaSuaConta() {
             <UserPen aria-hidden className="size-5 text-texto-secundario" />
             Editar perfil
           </button>
-          <div className="flex flex-col gap-1 border-t border-borda-padrao pt-3">
-            <p id="folha-conta-tema" className="pb-1 pl-3 texto-etiqueta text-texto-terciario">
-              Tema
-            </p>
-            <RadioGroupPrimitive.Root value={tema} onValueChange={setTheme} aria-labelledby="folha-conta-tema" className="flex flex-col gap-1">
-              {OPCOES_DO_TEMA.map((opcao) => (
-                <RadioGroupPrimitive.Item key={opcao.valor} value={opcao.valor} className={cn(LINHA_DA_FOLHA, "group")}>
-                  <span className="flex size-5 items-center justify-center">
-                    <Check aria-hidden className="size-5 text-destaque-azul opacity-0 group-data-[state=checked]:opacity-100" />
-                  </span>
-                  {opcao.rotulo}
-                </RadioGroupPrimitive.Item>
-              ))}
-            </RadioGroupPrimitive.Root>
+          <div className="flex min-h-12 items-center justify-between gap-3 border-t border-borda-padrao px-3 pt-3">
+            <span className="texto-navegacao text-texto-primario">Tema</span>
+            <AlternarTemaSite />
           </div>
           <div className="border-t border-borda-padrao pt-3">
             <button type="button" className={LINHA_DA_FOLHA} onClick={() => sairDoPainel(pessoa, sair)}>
