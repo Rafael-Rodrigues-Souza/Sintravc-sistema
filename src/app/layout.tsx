@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 
 import { ProvedorTema } from "@/components/provedor-tema";
@@ -43,6 +43,17 @@ export function generateMetadata(): Metadata {
     openGraph: { ...OPEN_GRAPH_DO_SITE, type: "website" },
   };
 }
+
+/**
+ * Cor da barra do navegador no celular (#112): o `--fundo-cabecalho` do globals.css (o topo do site), claro e escuro. Segue
+ * o tema do aparelho: a meta não sabe da escolha feita no botão de tema do site.
+ */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#070f1e" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
