@@ -66,7 +66,7 @@ Os tamanhos ficam só no objeto `RESPONSIVO` do `playwright.config.ts`. No celul
 - A foto ocupa a seção marinha de ponta a ponta. O texto fica sobre um degradê marinho forte do lado dele (embaixo no celular, à esquerda no computador). É isso que garante o contraste com qualquer foto.
 - Tipos: notícia (com capa), episódio, programa e Chamada (foto, frase, texto de apoio e botão para um destino fechado).
 - Altura da tela: do fim do topo até quase o fim da janela, com uma sobra pequena para o começo da próxima seção aparecer, e com mínimo e máximo.
-- Controles: Anterior, Próximo e os traços (um por slide; o atual mais longo e amarelo; tocar leva ao slide), deslize e ←/→. Sem botão Pausar: a troca para com o mouse em cima ou o foco dentro, para de vez quando a pessoa passa os slides e não acontece com “reduzir movimento” (como a faixa do E58).
+- Controles: Anterior, Próximo e os traços (um por slide; o atual mais longo e amarelo; tocar leva ao slide), deslize e ←/→. Sem botão Pausar: a troca pausa com o mouse em cima, o dedo pressionado ou o foco do teclado dentro, volta depois das setas, dos traços e do deslize (o relógio recomeça do zero), para de vez quando a pessoa usa o teclado e não acontece com “reduzir movimento” (E80).
 
 ### Cartões
 

@@ -28,11 +28,12 @@ const botaoRedondo =
  *   fim da janela, com uma sobra para aparecer o começo da próxima seção (`ALTURA_DO_CARROSSEL`). O topo é medido no navegador (e de novo
  *   quando a janela muda ou a faixa fecha); antes disso, vale uma reserva. Com mínimo e máximo, para
  *   telas baixas e muito altas. São medidas de layout, não regra: ficam aqui (como no E62).
- * - Troca sozinho a cada `intervaloSegundos`, na regra da faixa de comunicado (E58): para enquanto o
- *   mouse está em cima ou o foco do teclado está dentro, para de vez quando a pessoa usa as setas, os
- *   traços ou o deslize, e não troca sozinho com “reduzir movimento”. Sem botão Pausar (E63, decisão do
- *   Rafael). A troca automática só começa num efeito, depois de ler a preferência: o servidor e o
- *   navegador desenham o mesmo HTML (lição do E58).
+ * - Troca sozinho a cada `intervaloSegundos` (E80). O relógio recomeça do zero a cada troca, também
+ *   depois das setas, dos traços e do deslize. Pausa enquanto o mouse de verdade está em cima, o dedo
+ *   está pressionado no carrossel ou o foco do teclado está dentro. Usar o teclado (← e →, ou Enter nas
+ *   setas e traços) para a troca de vez, como no padrão do W3C. Não troca sozinho com “reduzir
+ *   movimento”. Sem botão Pausar (E63). A troca automática só começa num efeito, depois de ler a
+ *   preferência: o servidor e o navegador desenham o mesmo HTML (lição do E58).
  * - Setas e traços (um por slide, o atual mais longo e amarelo; tocar num traço vai ao slide), ← e →
  *   com o foco dentro, e deslize do dedo de lado.
  */
@@ -47,8 +48,9 @@ export function CarrosselHome({
   modo?: "site" | "previa";
 }) {
   const [atual, setAtual] = React.useState(0);
-  /** A pessoa já passou os slides (setas, traços, deslize, teclado): a troca automática para de vez. */
-  const [passouPelaPessoa, setPassouPelaPessoa] = React.useState(false);
+  /** A pessoa passou um slide pelo teclado: a troca automática para de vez (E80). */
+  const [parouPeloTeclado, setParouPeloTeclado] = React.useState(false);
+  /** Mouse de verdade em cima ou dedo pressionado (E80). */
   const [emUso, setEmUso] = React.useState(false);
   const [focoDentro, setFocoDentro] = React.useState(false);
   const [anunciar, setAnunciar] = React.useState(false);
@@ -66,20 +68,21 @@ export function CarrosselHome({
     return () => consulta.removeEventListener("change", ler);
   }, []);
 
-  const trocaSozinho = varios && modo === "site" && reduzMovimento === false && !passouPelaPessoa && !emUso && !focoDentro;
+  const trocaSozinho = varios && modo === "site" && reduzMovimento === false && !parouPeloTeclado && !emUso && !focoDentro;
 
+  // Um relógio por slide: cada troca (sozinha ou da pessoa) e cada volta da pausa contam do zero (E80).
   React.useEffect(() => {
     if (!trocaSozinho) return;
-    const relogio = window.setInterval(() => setAtual((i) => vizinhoNaFila(i, 1, total)), intervaloSegundos * 1000);
-    return () => window.clearInterval(relogio);
-  }, [trocaSozinho, total, intervaloSegundos]);
+    const relogio = window.setTimeout(() => setAtual(vizinhoNaFila(indice, 1, total)), intervaloSegundos * 1000);
+    return () => window.clearTimeout(relogio);
+  }, [trocaSozinho, indice, total, intervaloSegundos]);
 
-  function irPara(i: number) {
+  function irPara(i: number, peloTeclado = false) {
     setAnunciar(true);
-    setPassouPelaPessoa(true);
+    if (peloTeclado) setParouPeloTeclado(true);
     setAtual(i);
   }
-  const ir = (passo: -1 | 1) => irPara(vizinhoNaFila(indice, passo, total));
+  const ir = (passo: -1 | 1, peloTeclado = false) => irPara(vizinhoNaFila(indice, passo, total), peloTeclado);
   const deslize = useDeslize(ir);
 
   // A altura da tela menos o topo (cabeçalho e faixa), medida no navegador.
@@ -98,10 +101,10 @@ export function CarrosselHome({
 
   const controles = varios ? (
     <div className="flex items-center gap-3">
-      <button type="button" onClick={() => ir(-1)} aria-label={t.anterior} className={botaoRedondo}>
+      <button type="button" onClick={(e) => ir(-1, e.detail === 0)} aria-label={t.anterior} className={botaoRedondo}>
         <IconeFigma src="/site/icone-seta-esquerda.svg" tamanho={18} />
       </button>
-      <button type="button" onClick={() => ir(1)} aria-label={t.proximo} className={botaoRedondo}>
+      <button type="button" onClick={(e) => ir(1, e.detail === 0)} aria-label={t.proximo} className={botaoRedondo}>
         <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
       </button>
       <div className="ml-1 flex items-center" data-testid="tracos-carrossel">
@@ -109,7 +112,7 @@ export function CarrosselHome({
           <button
             key={s.chave}
             type="button"
-            onClick={() => irPara(i)}
+            onClick={(e) => irPara(i, e.detail === 0)}
             aria-label={`Ir para o destaque ${i + 1} de ${total}`}
             aria-current={i === indice ? "true" : undefined}
             className="group flex h-11 min-w-11 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo"
@@ -135,8 +138,12 @@ export function CarrosselHome({
       data-testid="carrossel-home"
       // Só depois da hidratação: diz qual preferência de movimento o carrossel leu (os testes esperam por ela).
       data-movimento={reduzMovimento === null ? undefined : reduzMovimento ? "reduzido" : "normal"}
-      onMouseEnter={() => setEmUso(true)}
-      onMouseLeave={() => setEmUso(false)}
+      // O toque simula o mouse: só o mouse de verdade pausa por estar em cima; o dedo, só pressionado (E80).
+      onPointerEnter={(e) => e.pointerType === "mouse" && setEmUso(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setEmUso(false)}
+      onPointerDown={(e) => e.pointerType === "touch" && setEmUso(true)}
+      onPointerUp={(e) => e.pointerType === "touch" && setEmUso(false)}
+      onPointerCancel={(e) => e.pointerType === "touch" && setEmUso(false)}
       onFocus={(e) => setFocoDentro(e.target.matches(":focus-visible"))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocoDentro(false);
@@ -145,7 +152,7 @@ export function CarrosselHome({
         if (!varios || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
         if ((e.target as HTMLElement).closest("input, select, textarea")) return;
         e.preventDefault();
-        ir(e.key === "ArrowLeft" ? -1 : 1);
+        ir(e.key === "ArrowLeft" ? -1 : 1, true);
       }}
       // Altura da tela menos o topo e uma sobra, para o começo da próxima seção aparecer (E63, ALTURA_DO_CARROSSEL).
       style={{ minHeight: alturaMinimaDoCarrossel(topo) }}
