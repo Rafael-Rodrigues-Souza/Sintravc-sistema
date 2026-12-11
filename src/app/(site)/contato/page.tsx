@@ -102,7 +102,7 @@ export default async function PaginaContato() {
               <span className="flex size-11 items-center justify-center rounded-[12px] bg-destaque-amarelo text-destaque-amarelo-texto">
                 <IconeFigma src="/site/icone-whatsapp.svg" tamanho={22} />
               </span>
-              <span className="texto-etiqueta rounded-full bg-destaque-amarelo px-2.5 py-1 text-destaque-amarelo-texto">Mais rápido</span>
+              <span className="texto-selo rounded-full bg-destaque-amarelo px-2.5 py-1 text-destaque-amarelo-texto">Mais rápido</span>
             </div>
             <h3 className="texto-titulo-card-grande mt-2">WhatsApp</h3>
             <p className="font-bold text-destaque-amarelo">{numeroDoWhatsapp}</p>

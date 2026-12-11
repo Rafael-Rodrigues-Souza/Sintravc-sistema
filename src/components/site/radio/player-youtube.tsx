@@ -119,7 +119,7 @@ variante === "topo" ? "size-14 sm:size-[72px]" : "size-12 drop-shadow-md",
             )}
           />
           {selo ? (
-            <span className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-fundo-marinho-profundo py-1.5 pr-3 pl-2.5 texto-etiqueta text-texto-invertido uppercase sm:top-4 sm:left-4">
+            <span className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-fundo-marinho-profundo py-1.5 pr-3 pl-2.5 texto-selo text-texto-invertido sm:top-4 sm:left-4">
               <IconeFigma src="/site/icone-youtube.svg" tamanho={16} />
               {selo}
             </span>

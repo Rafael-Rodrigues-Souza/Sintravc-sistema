@@ -15,7 +15,7 @@ export function SeloCategoria({ nome, cor, className }: { nome: string; cor: Cor
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 texto-etiqueta uppercase",
+        "inline-flex items-center rounded-full px-2.5 py-1 texto-selo",
         COR_DA_CATEGORIA[cor] ?? COR_DA_CATEGORIA.azul,
         className,
       )}

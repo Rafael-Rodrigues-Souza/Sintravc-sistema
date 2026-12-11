@@ -41,7 +41,7 @@ export function BlocoDestaque({ noticia }: { noticia: Destaque }) {
         </>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-2.5 py-1 texto-etiqueta text-destaque-marinho-fixo uppercase">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-destaque-amarelo px-2.5 py-1 texto-selo text-destaque-marinho-fixo">
           <IconeFigma src="/site/icone-estrela.svg" tamanho={13} />
           {NOTICIAS_PAGINA.destaque}
         </span>

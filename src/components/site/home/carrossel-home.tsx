@@ -257,7 +257,7 @@ function Selo({ selo }: { selo: SeloDoSlide }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-etiqueta uppercase",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 texto-selo",
         selo.tom === "amarelo" && "bg-destaque-amarelo text-destaque-amarelo-texto",
         selo.tom === "escuro" && "bg-sobre-escuro-chip text-texto-invertido",
         selo.tom === "ao-vivo" && "bg-sobre-escuro-chip text-texto-invertido",

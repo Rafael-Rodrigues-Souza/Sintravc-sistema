@@ -15,7 +15,7 @@ export function Carteirinha() {
         <div className="relative flex aspect-[1.6] -rotate-[4deg] flex-col justify-between overflow-hidden rounded-[22px] border border-sobre-escuro-borda bg-gradient-to-br from-destaque-azul to-fundo-marinho-profundo p-5 text-texto-invertido shadow-[0_24px_48px_rgb(0_0_0/0.35)] sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <Logo sempreBranca href={null} alt="" className="h-9 sm:h-11" />
-            <span className="rounded-full bg-destaque-amarelo px-3 py-1 texto-etiqueta text-destaque-amarelo-texto uppercase">{t.selo}</span>
+            <span className="rounded-full bg-destaque-amarelo px-3 py-1 texto-selo text-destaque-amarelo-texto">{t.selo}</span>
           </div>
           <span className="h-7 w-10 rounded-[6px] bg-sobre-escuro-borda sm:h-8 sm:w-11" />
           <div className="flex flex-col gap-1">
