@@ -1,0 +1,137 @@
+# Homologação e produção no servidor (E81; docs/implantacao.md). Quem usa é o implantar.sh:
+#   docker compose -f infra/deploy/compose.yml --env-file /opt/sintravc/<ambiente>.env ...
+# Os valores e os segredos ficam só no arquivo do servidor (modelo em ambiente.exemplo).
+
+name: sintravc-${AMBIENTE:?falta AMBIENTE no arquivo do ambiente}
+
+# Logs com tamanho máximo, para não guardar mais que o necessário (#103).
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.10.2-alpine
+    <<: *logs
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST:?falta SITE_HOST}
+      SENHA: ${SENHA_HASH:+ligada}
+      SENHA_USUARIO: ${SENHA_USUARIO:-sintravc}
+      SENHA_HASH: ${SENHA_HASH:-}
+    volumes:
+      # A pasta, e não o arquivo: o checkout novo troca o arquivo e o implantar.sh recarrega.
+      - ./:/etc/caddy:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+
+  app:
+    # O implantar.sh marca a versão nova como "no-ar" só depois da migração.
+    image: sintravc-${AMBIENTE}:no-ar
+    <<: *logs
+    restart: unless-stopped
+    env_file: /opt/sintravc/${AMBIENTE}.env
+    # Dá tempo de a fila de tarefas parar com calma (E44).
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/saude').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Roda só no implantar.sh, antes de trocar a versão do app.
+  migrar:
+    profiles: ["implantar"]
+    image: sintravc-${AMBIENTE}-migrar:nova
+    env_file: /opt/sintravc/${AMBIENTE}.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.6-alpine
+    <<: *logs
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sintravc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}
+      POSTGRES_DB: sintravc
+      TZ: UTC
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sintravc -d sintravc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Só na homologação (COMPOSE_PROFILES=servicos-locais): arquivos e e-mails no próprio servidor,
+  # enquanto não há R2 (D3) nem SMTP (D2).
+  minio:
+    profiles: ["servicos-locais"]
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    <<: *logs
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: sintravc
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - minio:/data
+
+  minio-init:
+    profiles: ["servicos-locais"]
+    image: pgsty/mc:RELEASE.2026-10-26T00-00-00Z
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until mc alias set local http://minio:9000 sintravc "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+          echo "Esperando o MinIO..."; sleep 1;
+        done
+        mc mb --ignore-existing local/sintravc
+        mc anonymous set download local/sintravc
+    restart: "no"
+
+  mailpit:
+    profiles: ["servicos-locais"]
+    image: axllent/mailpit:v1.33.0
+    <<: *logs
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: mailpit
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "1000"
+
+  # Backup (T09, E76; docs/backup.md). O implantar.sh roda "backup agora" antes da migração da
+  # produção; o destino e a ligação diária são da #103.
+  backup:
+    profiles: ["backup"]
+    build: ../backup
+    <<: *logs
+    restart: unless-stopped
+    env_file: /opt/sintravc/${AMBIENTE}.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  caddy_dados:
+  caddy_config:
+  postgres:
+  minio:

@@ -1,0 +1,38 @@
+# Entrada do servidor (E81; docs/implantacao.md). HTTPS automático (Let's Encrypt) no SITE_HOST.
+
+# Senha da homologação: o compose põe SENHA=ligada quando o SENHA_HASH tem valor. Vazio, a senha sai
+# (prévia do link no WhatsApp, por exemplo) e o Mailpit fecha, porque os convites têm link de acesso.
+(senha-) {
+	handle /mailpit* {
+		respond "Mailpit fechado com a senha desligada." 403
+	}
+}
+
+(senha-ligada) {
+	basic_auth {
+		{$SENHA_USUARIO} {$SENHA_HASH}
+	}
+}
+
+{$SITE_HOST} {
+	import senha-{$SENHA}
+
+	encode zstd gzip
+
+	# Arquivos (MinIO só na homologação; na produção ficam no R2, D3). Mesma origem: a senha vale.
+	handle_path /arquivos/* {
+		reverse_proxy minio:9000
+	}
+
+	# Caixa de e-mails da homologação (D2 pendente).
+	handle /mailpit* {
+		reverse_proxy mailpit:8025
+	}
+
+	handle {
+		# Segura o pedido durante os segundos em que o container do app é trocado.
+		reverse_proxy app:3000 {
+			lb_try_duration 30s
+		}
+	}
+}
