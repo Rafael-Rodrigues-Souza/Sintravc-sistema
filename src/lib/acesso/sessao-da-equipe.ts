@@ -6,6 +6,7 @@ import { cache } from "react";
 import { banco } from "@/lib/db";
 import { pessoaEquipe, sessao } from "@/lib/db/schema";
 import { lerParametro } from "@/lib/parametros";
+import { enderecoDaFoto } from "@/lib/perfil/endereco";
 import { areasDoPainel, type AreaDoPainel, type Perfil, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { auth } from "./auth";
@@ -22,6 +23,8 @@ export type PessoaLogada = {
   nome: string;
   email: string;
   perfil: Perfil;
+  /** Endereço da foto de perfil no painel, ou null (ficam as iniciais, E78). */
+  foto: string | null;
   /** Para pode(), exigir() e o menu. Sempre uma pessoa da equipe. */
   quem: QuemDaEquipe;
 };
@@ -94,6 +97,7 @@ export async function conferirSessaoDaEquipe(
     nome: pessoa.nome,
     email: pessoa.email,
     perfil: pessoa.perfil,
+    foto: enderecoDaFoto(pessoa.imagem),
     quem: { tipo: "equipe", id: pessoa.id, perfil: pessoa.perfil },
   };
 }

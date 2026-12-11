@@ -8,7 +8,8 @@ import { pessoaEquipe } from "@/lib/db/schema";
 import { NOME_MAXIMO } from "@/lib/equipe/regras";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
-import { ErroPerfil, novaChaveDaFoto, prepararFoto } from "./foto";
+import { novaChaveDaFoto } from "./endereco";
+import { ErroPerfil, prepararFoto } from "./foto";
 
 export { ErroPerfil } from "./foto";
 

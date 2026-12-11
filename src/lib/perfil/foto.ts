@@ -1,5 +1,3 @@
-import { randomBytes } from "node:crypto";
-
 import { fileTypeFromBuffer } from "file-type";
 import decodificarHeic from "heic-decode";
 import sharp, { type Sharp } from "sharp";
@@ -13,9 +11,6 @@ import sharp, { type Sharp } from "sharp";
 export const FOTO_TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024;
 /** Lado da foto gravada, em pixels: o avatar maior do painel tem 96 px, com folga para tela retina. */
 export const FOTO_LADO_PX = 256;
-
-const PREFIXO = "perfil/";
-const ROTA = "/api/equipe/foto/";
 
 /** Erro esperado do perfil. A mensagem vai para a tela; `campo` diz onde mostrar no formulário. */
 export class ErroPerfil extends Error {
@@ -60,19 +55,4 @@ export async function prepararFoto(bytes: Uint8Array): Promise<Uint8Array> {
   } catch {
     throw new ErroPerfil(MENSAGEM_FOTO, "foto");
   }
-}
-
-/** Chave nova a cada troca: o endereço muda, então a foto nova aparece na hora, apesar do cache. */
-export function novaChaveDaFoto(pessoaId: string): string {
-  return `${PREFIXO}${pessoaId}-${randomBytes(8).toString("hex")}.webp`;
-}
-
-/** Endereço da foto no painel, ou null sem foto. */
-export function enderecoDaFoto(chave: string | null | undefined): string | null {
-  return chave?.startsWith(PREFIXO) ? `${ROTA}${chave.slice(PREFIXO.length)}` : null;
-}
-
-/** A chave de um nome de arquivo pedido à rota, ou null se o nome não tem o formato da foto. */
-export function chaveDoArquivoDaFoto(arquivo: string): string | null {
-  return /^[0-9a-f-]{36}-[0-9a-f]{16}\.webp$/.test(arquivo) ? `${PREFIXO}${arquivo}` : null;
 }

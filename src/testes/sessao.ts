@@ -6,6 +6,11 @@ import type { Perfil } from "@/lib/permissoes";
 
 /** Entra de verdade (senha + código) e devolve o cabeçalho Cookie da sessão (para testar rotas). */
 export async function sessaoDe(perfil: Perfil): Promise<string> {
+  return (await sessaoComPessoaDe(perfil)).cookie;
+}
+
+/** Como sessaoDe, e devolve também o id da pessoa. */
+export async function sessaoComPessoaDe(perfil: Perfil): Promise<{ cookie: string; id: string }> {
   const sufixo = randomUUID().slice(0, 8);
   const p = await criarPessoaDeTeste({
     nome: `Rota ${sufixo}`,
@@ -20,5 +25,5 @@ export async function sessaoDe(perfil: Perfil): Promise<string> {
     { cabecalhos: new Headers({ cookie: cookiesDe(primeira.cabecalhos) }) },
   );
   if (final.tipo !== "entrou") throw new Error(`código: ${final.tipo}`);
-  return cookiesDe(final.cabecalhos);
+  return { cookie: cookiesDe(final.cabecalhos), id: p.id };
 }
