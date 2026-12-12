@@ -149,6 +149,6 @@ Mesmo caminho, com três diferenças:
 
 Guarde a `BETTER_AUTH_SECRET` da produção fora do servidor, junto com a chave do backup (E36).
 
-## Cloudflare (depois da D14)
+## Cloudflare (#117, depois da D14)
 
-Com o domínio e a conta no Cloudflare, uma issue própria troca a entrada: Cloudflare Tunnel (sem porta 80 e 443 abertas, o servidor só recebe pelo Cloudflare), HTTPS pelo Cloudflare, `cf-connecting-ip` em `src/lib/acesso/ip.ts` e o endereço definitivo. O Caddy continua atrás do túnel, com a senha da homologação.
+Com o domínio e a conta no Cloudflare, a #117 troca a entrada: Cloudflare Tunnel (sem porta 80 e 443 abertas, o servidor só recebe pelo Cloudflare), HTTPS pelo Cloudflare, `cf-connecting-ip` em `src/lib/acesso/ip.ts` e o endereço definitivo. O Caddy continua atrás do túnel, com a senha da homologação.
