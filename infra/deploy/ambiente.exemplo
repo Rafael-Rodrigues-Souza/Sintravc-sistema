@@ -1,0 +1,63 @@
+# Modelo do /opt/sintravc/<ambiente>.env no servidor (E81; docs/implantacao.md).
+# Copie, preencha e proteja:  chmod 600 /opt/sintravc/homolog.env
+# Este arquivo preenchido NUNCA vai para o repositório. É lido pelo docker compose e passado ao app.
+# Escreva os valores sem aspas, menos o SENHA_HASH (aspas simples, por causa dos $ do hash).
+
+# --- Ambiente -----------------------------------------------------------------
+# homolog ou producao. Dá o nome do projeto no Docker e das imagens.
+AMBIENTE=homolog
+# Só na homologação: MinIO e Mailpit no próprio servidor (sem R2 e sem SMTP ainda, D2 e D3).
+# Na produção, deixe vazio. Com o backup ligado (#103): COMPOSE_PROFILES=backup
+COMPOSE_PROFILES=servicos-locais
+
+# --- Endereço -----------------------------------------------------------------
+# Sem domínio (D14): o IP público com o sslip.io, com hífens. Ex.: homolog.203-0-113-10.sslip.io
+SITE_HOST=homolog.IP-COM-HIFENS.sslip.io
+# O mesmo endereço, com https://
+URL_SITE=https://homolog.IP-COM-HIFENS.sslip.io
+# Só a produção é indexada (E75).
+INDEXAR_SITE=false
+
+# --- Senha da homologação (E81) ----------------------------------------------
+# Hash gerado com:  docker run --rm caddy:2.10.2-alpine caddy hash-password --plaintext 'a senha'
+# Vazio (SENHA_HASH=) desliga a senha. Na produção, deixe vazio.
+SENHA_USUARIO=sintravc
+SENHA_HASH='$2a$14$...'
+
+# --- Banco ----------------------------------------------------------------------
+# Gere com:  openssl rand -hex 24   (só letras e números: vai dentro da DATABASE_URL)
+POSTGRES_PASSWORD=
+DATABASE_URL=postgres://sintravc:A_MESMA_SENHA@postgres:5432/sintravc
+
+# --- Acesso da equipe (E36) -----------------------------------------------------
+# Gere com:  openssl rand -base64 32   Uma por ambiente.
+# Guarde a da produção fora do servidor, junto com a chave do backup: se ela se perder, toda a
+# equipe refaz as duas etapas e um backup restaurado não serve para entrar no painel.
+BETTER_AUTH_SECRET=
+
+# --- E-mail -----------------------------------------------------------------------
+# Homologação: o Mailpit do servidor, em https://<SITE_HOST>/mailpit
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_SECURE=false
+SMTP_USUARIO=
+SMTP_SENHA=
+EMAIL_REMETENTE=SINTRAVC <nao-responda@sintravc.local>
+
+# --- Arquivos (S3) ----------------------------------------------------------------
+# Homologação: o MinIO do servidor. Gere a senha com:  openssl rand -hex 24
+MINIO_ROOT_PASSWORD=
+S3_ENDPOINT=http://minio:9000
+S3_REGIAO=us-east-1
+S3_BUCKET=sintravc
+S3_CHAVE_ACESSO=sintravc
+S3_CHAVE_SECRETA=A_MESMA_SENHA_DO_MINIO
+S3_FORCAR_CAMINHO=true
+S3_URL_PUBLICA=https://homolog.IP-COM-HIFENS.sslip.io/arquivos/sintravc
+
+# --- YouTube (E61, opcional) -----------------------------------------------------
+YOUTUBE_API_KEY=
+
+# --- Backup (só produção, #103; docs/backup.md e .env.example) ---------------------
+# BACKUP_CHAVE_PUBLICA=age1...
+# BACKUP_ALERTA_EMAIL=...

@@ -246,7 +246,7 @@ Consulta de filiação, dados cadastrais e dependentes (login, primeiro acesso, 
 | RNF11 | Disponibilidade | Se a API do sindicato estiver fora do ar, o site público continua funcionando; login, agendamento e balcão usam a última consulta de até 24 h e, sem ela, mostram aviso de indisponibilidade (E22). |
 | RNF12 | Atualização | Alterações em Configurações › Site visíveis no site em até 1 minuto. |
 | RNF13 | Confiabilidade | Tarefas agendadas (publicações, lembretes, pendências, verificação diária) com nova tentativa em caso de falha. |
-| RNF14 | Hospedagem | Docker num servidor (VPS) atrás do Cloudflare (DNS, CDN, certificado, WAF); arquivos no Cloudflare R2; ambientes de homologação e produção via GitHub Actions; backup diário criptografado no servidor do sindicato com teste trimestral (E26–E28). |
+| RNF14 | Hospedagem | Docker num servidor (VPS) atrás do Cloudflare (DNS, CDN, certificado, WAF); arquivos no Cloudflare R2; ambientes de homologação e produção via GitHub Actions (homologação provisória sem Cloudflare até a D14, E81); backup diário criptografado no servidor do sindicato com teste trimestral (E26–E28, E81). |
 | RNF15 | Manutenção | Código em TypeScript, testes automáticos das regras de agendamento e monitoramento de erros. |
 
 ## 4. Integrações externas

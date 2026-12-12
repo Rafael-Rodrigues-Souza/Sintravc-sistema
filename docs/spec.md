@@ -372,7 +372,7 @@ Valem os RNF01–RNF15 de `requisitos.md`, com os ajustes de E05, E22, E26, E28,
   - Cloudflare na frente: DNS, CDN, certificado e WAF;
   - VPS com Docker para a aplicação e o Postgres;
   - Cloudflare R2 para arquivos;
-  - homologação e produção via GitHub Actions;
+  - homologação e produção via GitHub Actions, num runner próprio do servidor; até haver domínio (D14), a homologação roda numa VPS da Oracle com HTTPS do Caddy em sslip.io, sem Cloudflare (E81, `docs/implantacao.md`);
   - backup diário criptografado, com teste trimestral.
 - **Qualidade:** testes automáticos das regras de agendamento (lista em `stack.md` §6); testes de permissão por perfil; monitoramento com Sentry.
 

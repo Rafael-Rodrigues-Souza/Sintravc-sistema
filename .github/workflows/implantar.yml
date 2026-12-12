@@ -1,0 +1,49 @@
+name: Implantar
+
+# E81 (detalha E28; docs/implantacao.md). Homologação: cada push na main, depois do CI verde. Produção:
+# tag v*, com backup e migração antes. Roda no runner próprio de cada servidor: não gasta minutos e o
+# GitHub não guarda segredo nenhum (ficam em /opt/sintravc/<ambiente>.env). Nunca roda em PR.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homolog:
+    name: Homologação
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      || github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, sintravc-homolog]
+    timeout-minutes: 45
+    concurrency:
+      group: implantar-homolog
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # No workflow_run, o commit que passou no CI (a main pode ter andado).
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Implantar
+        run: sh infra/deploy/implantar.sh homolog
+
+  producao:
+    name: Produção
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # O runner da produção só existe no servidor de produção (ainda não definido, E81).
+    runs-on: [self-hosted, sintravc-producao]
+    timeout-minutes: 60
+    concurrency:
+      group: implantar-producao
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Implantar
+        run: sh infra/deploy/implantar.sh producao
