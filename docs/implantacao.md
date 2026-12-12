@@ -34,6 +34,14 @@ No console da Oracle: **Networking › Virtual Cloud Networks ›** a rede da VP
 - origem `0.0.0.0/0`, TCP, porta de destino `80`;
 - origem `0.0.0.0/0`, TCP, porta de destino `443`.
 
+O Ubuntu da Oracle também fecha as portas no próprio firewall (iptables). Abra as duas e grave:
+
+```sh
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo netfilter-persistent save
+```
+
 A porta 22 (SSH) já vem aberta. Não abra outras: o banco, o MinIO e o Mailpit não têm porta para fora.
 
 ### 2. Memória de troca (swap)
@@ -89,8 +97,7 @@ exit   # volta para o seu usuário
 Como serviço, para voltar sozinho quando a VPS reinicia:
 
 ```sh
-cd /home/github-runner/actions-runner
-sudo ./svc.sh install github-runner && sudo ./svc.sh start
+sudo bash -c "cd /home/github-runner/actions-runner && ./svc.sh install github-runner; ./svc.sh start; ./svc.sh status"
 ```
 
 Em **Settings › Actions › Runners**, o `oracle-homolog` aparece como **Idle**.
