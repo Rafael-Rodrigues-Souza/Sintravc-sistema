@@ -116,7 +116,7 @@ homolog --profile implantar run --rm migrar pnpm criar-admin --email ana@exemplo
 
 O convite chega em `https://<SITE_HOST>/mailpit`.
 
-**Antes do merge da #2**, um gatilho temporário no `implantar.yml` (push nas branches `2-implantar` e `teste-implantar-*`) fez o primeiro deploy e os testes de falha pelo próprio runner, sem clonar o repositório na VPS. Ele sai antes de o PR sair do rascunho.
+**Antes do merge da #2**, um gatilho temporário no `implantar.yml` (push nas branches `2-implantar` e `teste-implantar-*`) fez o primeiro deploy e os testes de falha pelo próprio runner, sem clonar o repositório na VPS. Ele saiu antes do merge: hoje só a `main`, as tags e o disparo manual fazem deploy.
 
 ## No dia a dia
 
