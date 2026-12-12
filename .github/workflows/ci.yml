@@ -48,8 +48,9 @@ jobs:
           # rascunho. O ready_for_review roda só os perfis (o commit já passou no desktop).
           e2e=()
           if [ "$codigo" = true ]; then
+            # Os perfis em dois jobs de ~20 min, com folga no limite de 40 (E82).
             [ "$ACAO" != ready_for_review ] && e2e+=('{"nome":"desktop"}')
-            [ "$RASCUNHO" != true ] && e2e+=('{"nome":"perfis"}')
+            [ "$RASCUNHO" != true ] && e2e+=('{"nome":"perfis-1"}' '{"nome":"perfis-2"}')
           fi
           e2e=$(IFS=,; echo "[${e2e[*]}]")
           echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
@@ -117,14 +118,15 @@ jobs:
       - name: Testes
         run: pnpm test
 
-  # Ponta a ponta em dois jobs (E48, E77), só depois do verificar passar. O desktop (chromium, com o
-  # fluxo principal e a varredura da janela) roda no rascunho. Os perfis de RESPONSIVO rodam juntos,
-  # só fora do rascunho: o rascunho não pode ser mesclado, então nada entra sem eles. Uma falha num
-  # perfil não para os outros e aparece com o nome do perfil. O notebook fica fora: tem a mesma tela
+  # Ponta a ponta em três jobs (E48, E77, E82), só depois do verificar passar. O desktop (chromium,
+  # com o fluxo principal e a varredura da janela) roda no rascunho. Os perfis de RESPONSIVO rodam em
+  # dois jobs de ~20 min (num só, passavam do limite de 40), só fora do rascunho: o rascunho não pode
+  # ser mesclado, então nada entra sem eles. Uma falha num perfil não para os outros e aparece com o
+  # nome do perfil. O notebook fica fora: tem a mesma tela
   # do chromium (Desktop Chrome, 1280x720, sem toque), que já roda os @responsivo.
   e2e:
-    # Nome sem ${{ matrix }}: o GitHub junta "(desktop)" ou "(perfis)" sozinho, e o job pulado (push na
-    # main) aparece como "Ponta a ponta", e não com a expressão crua (#112).
+    # Nome sem ${{ matrix }}: o GitHub junta "(desktop)", "(perfis-1)" ou "(perfis-2)" sozinho, e o job
+    # pulado (push na main) aparece como "Ponta a ponta", e não com a expressão crua (#112).
     name: Ponta a ponta
     needs: [mudancas, verificar]
     # Sem o verificar (ready_for_review), roda; com ele, só se passou.
@@ -194,7 +196,15 @@ jobs:
           echo "O MinIO não respondeu." && docker logs minio && exit 1
 
       - name: Testes de ponta a ponta
-        run: pnpm test:e2e ${{ matrix.nome == 'desktop' && '--project=chromium' || '--project=celular-pequeno --project=celular --project=tablet-em-pe --project=ipad-em-pe --project=ipad-deitado --project=tablet-deitado --project=computador' }}
+        env:
+          NOME: ${{ matrix.nome }}
+        run: |
+          case "$NOME" in
+            desktop) projetos="chromium" ;;
+            perfis-1) projetos="celular-pequeno celular tablet-em-pe ipad-em-pe" ;;
+            perfis-2) projetos="ipad-deitado tablet-deitado computador" ;;
+          esac
+          pnpm test:e2e $(printf -- '--project=%s ' $projetos)
 
       - name: Relatório do Playwright (se falhar)
         if: failure()
