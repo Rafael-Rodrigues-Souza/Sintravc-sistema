@@ -7,7 +7,7 @@ import { RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { publicarNoticiaPelaTela } from "./noticias";
-import { adicionarChamadaPelaTela, adicionarDestaquePelaTela, episodioNoAr, esperarSalvo, itensDoCarrossel, limparHome, ordemNaHome, ordemNoPainel } from "./pagina-inicial";
+import { adicionarChamadaPelaTela, adicionarDestaquePelaTela, conferirMovimentoDaHome, episodioNoAr, esperarSalvo, itensDoCarrossel, limparHome, ordemNaHome, ordemNoPainel } from "./pagina-inicial";
 import { consultar } from "./banco";
 import { campoDaqui } from "./radio";
 import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
@@ -89,6 +89,7 @@ test("CA-US26.1 · reordenar pelo teclado e pelo menu, a prévia confere com o s
   await expect(previa.getByText("Prévia · rascunho")).toBeVisible();
   const ordemDaPrevia = await ordemNaHome(previa);
   expect(ordemDaPrevia).toEqual([episodio, PROGRAMA, noticia]);
+  await conferirMovimentoDaHome(previa, false);
   await previa.close();
 
   await page.getByRole("button", { name: "Publicar alterações" }).first().click();

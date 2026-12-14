@@ -71,7 +71,7 @@ export function UltimoPrograma({ episodio, programa, agora }: { episodio: Episod
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href={`${LINKS.radio.href}#episodios`}
-                className="alvo-toque inline-flex h-12 grow items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie px-6 texto-botao whitespace-nowrap text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo sm:grow-0"
+                className="botao-que-levanta alvo-toque inline-flex h-12 grow items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie px-6 texto-botao whitespace-nowrap text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo sm:grow-0"
               >
                 {t.todosOsProgramas}
               </Link>

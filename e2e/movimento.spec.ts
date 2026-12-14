@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { apertar } from "./entrar";
-import { entrarComo, entrarComoAdm, pessoas } from "./responsivo";
+import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
+import { entrarComo, entrarComoAdm, pessoas, semAnimacao } from "./responsivo";
 
-/** Movimento da interface (E83): a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
+/** Movimento da interface (E83): os cartões e botões da Home, a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
 
 type Quadro = { nome: string; alvo: string; transform: string };
 
@@ -28,8 +29,30 @@ const vistas = (page: Page) => page.evaluate(() => (window as unknown as { vista
 const entrada = async (page: Page, papel: string) => (await vistas(page)).find((v) => v.alvo === papel)?.transform;
 const PARADO = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
 
+test("no toque, o cartão da Home não levanta nem perde o lugar @responsivo", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "só nos aparelhos de toque");
+  await page.goto("/");
+  const cartao = page.getByTestId("acesso-rapido").getByRole("link").first();
+  await cartao.scrollIntoViewIfNeeded();
+  await cartao.hover();
+  await semAnimacao(page);
+  expect(await cartao.evaluate((e) => getComputedStyle(e).translate)).toBe("none");
+});
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   const reduz = reducedMotion === "reduce";
+
+  test(`Home: com o mouse em cima, o cartão ${reduz ? "ganha sombra sem sair do lugar, com menos movimento pedido" : "levanta e ganha sombra, sem tremer na beira de baixo"}; a seta ${reduz ? "não sobe" : "sobe"} e o traço fica parado`, async ({ page }) => {
+    await limparHome();
+    await carrosselComDois(`Home e2e movimento ${Date.now()}`);
+    try {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      await conferirMovimentoDaHome(page, reduz);
+    } finally {
+      await limparHome();
+    }
+  });
 
   test(`painel: o sino e o painel lateral (na tela estreita, a folha de baixo) ${reduz ? "só esmaecem, com menos movimento pedido" : "entram deslizando"} @responsivo`, async ({ page, hasTouch }) => {
     await page.emulateMedia({ reducedMotion });

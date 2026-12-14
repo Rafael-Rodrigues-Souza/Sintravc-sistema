@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { RESPONSIVO } from "../playwright.config";
 import { ALTURA_DO_CARROSSEL } from "../src/components/site/home/altura-do-carrossel";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { publicarNoticiaPelaTela } from "./noticias";
-import { apagarNoticiaComCapa, carrosselMisturado, episodioNoAr, limparHome, ordemNaHome } from "./pagina-inicial";
+import { apagarNoticiaComCapa, carrosselComDois, carrosselMisturado, episodioNoAr, limparHome, ordemNaHome } from "./pagina-inicial";
 import { consultar } from "./banco";
-import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
+import { assentar, entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 /**
  * Home pública (US01, RF01, RN41, P6, E62, E63): carrossel com Anterior, Próximo, traços, teclado e
@@ -19,19 +20,6 @@ import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
 
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com", PessoaDeTeste>;
 const PROGRAMA = "A voz dos rodoviários de Conquista";
-
-/** Publica direto no banco um carrossel com o programa e um episódio (o painel tem os próprios e2e). */
-async function carrosselComDois(titulo: string) {
-  const id = await episodioNoAr(titulo);
-  await consultar((sql) => sql`delete from destaque_home where versao = 'publicado' returning id`);
-  await consultar(
-    (sql) => sql`
-      insert into destaque_home (versao, posicao, item_tipo, item_id)
-      values ('publicado', 1, 'programa', null), ('publicado', 2, 'episodio', ${id})
-      returning id`,
-  );
-  return id;
-}
 
 const carrossel = (page: Page) => page.getByTestId("carrossel-home");
 const ativo = (page: Page) => page.locator("[data-testid=slide-home][data-ativo]");
@@ -193,6 +181,161 @@ test("a seção do carrossel ocupa a tela abaixo do topo, com uma sobra para o c
     expect(Math.abs(fim - (topo + esperada))).toBeLessThanOrEqual(2);
     expect(fim).toBeLessThan(altura);
   }
+});
+
+/**
+ * A altura do carrossel em cada quadro, desde que ele aparece: mais de uma medida é um pulo
+ * da página na frente da pessoa.
+ */
+function medirAlturas() {
+  const alturas: number[] = [];
+  Object.assign(window, { alturas });
+  const medir = () => {
+    const altura = document.querySelector("[data-testid=carrossel-home]")?.getBoundingClientRect().height;
+    if (altura && Math.abs(altura - (alturas.at(-1) ?? 0)) > 1) alturas.push(altura);
+    requestAnimationFrame(medir);
+  };
+  requestAnimationFrame(medir);
+}
+const alturas = (page: Page) => page.evaluate(() => (window as unknown as { alturas: number[] }).alturas);
+
+const TITULO_LONGO = "Home e2e faixa: assembleia geral na sede do sindicato, nesta sexta-feira, para votar a proposta das empresas e o calendário de lutas";
+
+/** Um comunicado no ar, direto no banco (o fluxo pela tela tem os próprios e2e, em comunicados.spec). */
+async function comunicadoNoAr() {
+  await consultar(
+    (sql) => sql`
+      insert into comunicado (titulo, texto, ordem_fila, inicio, fim, estado, ja_publicado, criado_por, atualizado_por)
+      select ${TITULO_LONGO}, 'Texto de teste.', 1, now() - interval '1 hour', now() + interval '1 day', 'publicado', true, id, id
+      from pessoa_equipe where perfil = 'COM' order by criado_em limit 1 returning id`,
+  );
+}
+const tirarComunicado = () => consultar((sql) => sql`delete from comunicado where titulo = ${TITULO_LONGO} returning id`);
+
+for (const comFaixa of [false, true]) {
+  test(`a Home abre com o carrossel já na altura final, sem pular, ${comFaixa ? "com a faixa de comunicado de título longo" : "sem faixa de comunicado"} @responsivo`, async ({ page }) => {
+    if (comFaixa) await comunicadoNoAr();
+    try {
+      await page.addInitScript(medirAlturas);
+      await page.goto("/");
+      await expect(page.getByTestId("faixa-comunicado")).toHaveCount(comFaixa ? 1 : 0);
+      await expect(carrossel(page)).toHaveAttribute("data-movimento", /./);
+      await page.waitForLoadState("load");
+      await assentar(page);
+      expect(await alturas(page)).toHaveLength(1);
+    } finally {
+      await tirarComunicado();
+    }
+  });
+}
+
+/** Onde o carrossel deve terminar, com o topo em que ele está agora. */
+async function alturaCerta(page: Page) {
+  const { minimo, maximo, sobra } = ALTURA_DO_CARROSSEL;
+  await expect(async () => {
+    const caixa = (await carrossel(page).boundingBox())!;
+    const topo = caixa.y + (await page.evaluate(() => scrollY));
+    const esperada = Math.min(maximo, Math.max(minimo, page.viewportSize()!.height - topo - sobra));
+    expect(Math.abs(caixa.height - esperada)).toBeLessThanOrEqual(2);
+  }).toPass({ timeout: 5_000 });
+}
+
+test("a altura do carrossel continua certa com a fonte atrasada, ao fechar a faixa e ao chegar por um link do site, sem pulo na chegada (E83)", async ({ page }) => {
+  await comunicadoNoAr();
+  try {
+    const { largura, altura } = RESPONSIVO.perfis.computador;
+    await page.setViewportSize({ width: largura, height: altura });
+    let soltar!: () => void;
+    const atraso = new Promise<void>((ok) => (soltar = ok));
+    let fontes = 0;
+    await page.route(/\.woff2/, async (rota) => {
+      fontes++;
+      await atraso;
+      await rota.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", /./);
+    await alturaCerta(page);
+    expect(fontes, "o teste precisa ter atrasado alguma fonte").toBeGreaterThan(0);
+    soltar();
+    await page.evaluate(() => document.fonts.ready.then(() => null));
+    await assentar(page);
+    await alturaCerta(page);
+
+    const antes = (await carrossel(page).boundingBox())!.y;
+    await page.getByRole("button", { name: "Fechar comunicado" }).click();
+    await expect(page.getByTestId("faixa-comunicado")).toHaveCount(0);
+    expect((await carrossel(page).boundingBox())!.y).toBeLessThan(antes);
+    await alturaCerta(page);
+
+    // Por um link do site, sem recarregar: o script da moldura não roda de novo, e quem mede é o carrossel.
+    await page.goto("/contato");
+    await page.evaluate(medirAlturas);
+    await page.getByRole("banner").getByRole("link", { name: /SINTRAVC/ }).first().click();
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", /./);
+    await assentar(page);
+    expect(await alturas(page)).toHaveLength(1);
+    await alturaCerta(page);
+  } finally {
+    await tirarComunicado();
+  }
+});
+
+test("sem JavaScript, o carrossel fica com a reserva fixa do topo (E83)", async ({ browser }) => {
+  const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: RESPONSIVO.perfis.computador.largura, height: RESPONSIVO.perfis.computador.altura } });
+  const page = await contexto.newPage();
+  await page.goto("/");
+  const { minimo, maximo, sobra, reservaDoTopo } = ALTURA_DO_CARROSSEL;
+  const esperada = Math.min(maximo, Math.max(minimo, page.viewportSize()!.height - reservaDoTopo - sobra));
+  expect(Math.abs((await carrossel(page).boundingBox())!.height - esperada)).toBeLessThanOrEqual(2);
+  await contexto.close();
+});
+
+test("ao abrir, o primeiro slide não anima e a foto dele carrega logo; a capa do último programa, no meio da página, só ao chegar perto", async ({ page }) => {
+  await carrosselComDois(`Home e2e abrir ${Date.now()}`);
+  await page.addInitScript(() => {
+    const iniciadas: string[] = [];
+    Object.assign(window, { iniciadas });
+    document.addEventListener("transitionrun", (e) => {
+      if ((e.target as Element).closest("[data-testid=slide-home]")) iniciadas.push(e.propertyName);
+    });
+  });
+  await page.goto("/");
+  await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+  await assentar(page);
+  const iniciadas = () => page.evaluate(() => (window as unknown as { iniciadas: string[] }).iniciadas);
+  expect(await iniciadas()).toEqual([]);
+  const foto = ativo(page).locator("img").first();
+  await expect(foto).toHaveAttribute("loading", "eager");
+  await expect(foto).toHaveAttribute("fetchpriority", "high");
+  await expect(page.getByRole("region", { name: "Último programa" }).locator("img").first()).toHaveAttribute("loading", "lazy");
+  // Na troca, sim: a foto assenta e o texto sobe.
+  await traco(page, 2, 2).click();
+  await expect.poll(iniciadas).toEqual(expect.arrayContaining(["scale", "translate"]));
+});
+
+test("carrossel: o degradê cobre a foto também no meio da troca (a logo da capa do Rádio não aparece)", async ({ page }) => {
+  await carrosselComDois(`Home e2e degradê ${Date.now()}`);
+  await page.goto("/");
+  await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+  // Só a foto e o degradê: o texto esmaece de propósito.
+  await page.addStyleTag({ content: "[data-testid=slide-home] > :not(img, [aria-hidden]) { visibility: hidden !important; }" });
+  const caixa = (await carrossel(page).boundingBox())!;
+  // O canto de cima, do lado do texto: ali o degradê é sólido, e a capa do programa tem a logo.
+  const canto = async () =>
+    sharp(await page.screenshot({ clip: { x: 0, y: caixa.y, width: caixa.width * 0.2, height: 120 } })).greyscale().raw().toBuffer();
+  const parado = await canto();
+  await traco(page, 2, 2).click();
+  // Congela no meio da troca, com o slide do programa já esmaecendo.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = 60;
+    }
+  });
+  const noMeio = await canto();
+  const maior = noMeio.reduce((m, v, i) => Math.max(m, Math.abs(v - parado[i]!)), 0);
+  expect(maior).toBeLessThanOrEqual(4);
 });
 
 test("sem a lista “Em destaque” (E63); últimas notícias com o seletor de categoria", async ({ page }) => {

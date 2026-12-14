@@ -22,7 +22,7 @@ export function FilieSe({ linkFiliacao, naPaginaDosBeneficios = false }: { linkF
           </p>
         </div>
         <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <Button asChild variant="marinho">
+          <Button asChild variant="marinho" className="botao-que-levanta">
             <a href={linkFiliacao} target="_blank" rel="noopener noreferrer">
               <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
               Filiar-se pelo WhatsApp
@@ -34,7 +34,7 @@ export function FilieSe({ linkFiliacao, naPaginaDosBeneficios = false }: { linkF
             className="texto-botao alvo-toque inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-marinho-fixo"
           >
             Conhecer os benefícios
-            <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
+            <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} className="mov-anda" />
           </Link>
           )}
         </div>

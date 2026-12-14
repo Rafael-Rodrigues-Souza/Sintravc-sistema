@@ -50,7 +50,7 @@ export function UltimasNoticias({
           className="alvo-toque hidden items-center gap-2 rounded-[8px] texto-botao text-destaque-azul outline-none hover:underline hover:underline-offset-2 focus-visible:ring-[3px] focus-visible:ring-ring lg:inline-flex"
         >
           {t.verTodas}
-          <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
+          <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} className="mov-anda" />
         </Link>
       </div>
 
@@ -58,7 +58,9 @@ export function UltimasNoticias({
 
       {primeira ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-6" data-testid="ultimas-noticias">
-          <CartaoNoticia noticia={primeira} principal className="w-full" />
+          <div className="area-do-cartao flex min-w-0">
+            <CartaoNoticia noticia={primeira} principal className="w-full" />
+          </div>
           {outras.length > 0 ? (
             <ul className={cn("flex flex-col divide-y divide-borda-padrao rounded-[24px] border border-borda-padrao bg-fundo-superficie px-4 lg:px-7", outras.length < 3 && "self-start")}>
               {outras.map((n, i) => (
@@ -76,7 +78,7 @@ export function UltimasNoticias({
           </span>
           <h3 className="texto-titulo-card text-texto-primario">{categoriaAtual ? t.semNoticiasNaCategoria : t.semNoticiasTitulo}</h3>
           {categoriaAtual ? (
-            <Button asChild variant="secundario">
+            <Button asChild variant="secundario" className="botao-que-levanta">
               <Link href="/#ultimas-noticias" scroll={false}>
                 {t.verTodasAsCategorias}
               </Link>
@@ -88,7 +90,7 @@ export function UltimasNoticias({
       )}
 
       {primeira ? (
-        <Button asChild variant="secundario" className="w-full lg:hidden">
+        <Button asChild variant="secundario" className="botao-que-levanta w-full lg:hidden">
           <Link href={verTodas}>{t.verTodas}</Link>
         </Button>
       ) : null}
@@ -99,18 +101,18 @@ export function UltimasNoticias({
 /** Item compacto (Figma 33:712): miniatura, categoria, manchete e data. A manchete é o link. */
 function ItemCompacto({ noticia: n }: { noticia: NoticiaDoSite }) {
   return (
-    <article className="group relative flex items-center gap-4 py-4 focus-within:rounded-[12px] focus-within:ring-[3px] focus-within:ring-ring lg:gap-5 lg:py-5">
+    <article className="mov-linha group relative flex items-center gap-4 py-4 focus-within:rounded-[12px] focus-within:ring-[3px] focus-within:ring-ring lg:gap-5 lg:py-5">
       {n.capa ? (
         // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia
-        <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaDaLista} alt="" loading="lazy" className="h-[72px] w-24 shrink-0 rounded-[12px] object-cover lg:h-[96px] lg:w-[132px]" />
+        <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaDaLista} alt="" loading="lazy" className="mov-foto h-[72px] w-24 shrink-0 rounded-[12px] object-cover lg:h-[96px] lg:w-[132px]" />
       ) : (
-        <span aria-hidden className="flex h-[72px] w-24 shrink-0 items-center justify-center rounded-[12px] bg-fundo-superficie-alt text-texto-terciario lg:h-[96px] lg:w-[132px]">
+        <span aria-hidden className="mov-foto flex h-[72px] w-24 shrink-0 items-center justify-center rounded-[12px] bg-fundo-superficie-alt text-texto-terciario lg:h-[96px] lg:w-[132px]">
           <IconeFigma src="/site/icone-documento.svg" tamanho={24} />
         </span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+      <div className="mov-texto flex min-w-0 flex-1 flex-col items-start gap-1.5">
         {n.categoria ? <SeloCategoria nome={n.categoria.nome} cor={n.categoria.cor} /> : null}
-        <h3 className="line-clamp-3 texto-titulo-card-pequeno break-words text-texto-primario">
+        <h3 className="mov-titulo line-clamp-3 texto-titulo-card-pequeno break-words text-texto-primario">
           <Link href={n.href} className="outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:underline-offset-2">
             {n.titulo}
           </Link>

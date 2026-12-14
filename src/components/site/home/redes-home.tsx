@@ -37,21 +37,21 @@ export function RedesHome({ redes, contadores, depoisDasNoticias }: { redes: Con
           const contador = contadores[rede.chave as keyof ConfigSite["contadores"]] ?? null;
           const subtitulo = rede.chave === "instagram" ? (perfil(rede.href) ?? textos.subtitulo) : textos.subtitulo;
           return (
-            <li key={rede.chave} className="flex">
+            <li key={rede.chave} className="area-do-cartao flex">
               <a
                 href={rede.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  "group flex w-full flex-col gap-4 rounded-[20px] border p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:gap-5 lg:rounded-[24px] lg:p-7",
-                  escuro ? "border-fundo-marinho bg-fundo-marinho text-texto-invertido" : "border-borda-padrao bg-fundo-superficie text-texto-primario hover:shadow-[0_8px_24px_rgb(2_31_75/0.08)]",
+                  "cartao-interativo group flex w-full flex-col gap-4 rounded-[20px] border p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:gap-5 lg:rounded-[24px] lg:p-7",
+                  escuro ? "border-fundo-marinho bg-fundo-marinho text-texto-invertido" : "border-borda-padrao bg-fundo-superficie text-texto-primario",
                 )}
               >
                 <span className="flex items-center gap-3.5">
                   <span
                     aria-hidden
                     className={cn(
-                      "flex size-12 shrink-0 items-center justify-center rounded-[12px] lg:size-[52px]",
+                      "mov-icone flex size-12 shrink-0 items-center justify-center rounded-[12px] lg:size-[52px]",
                       escuro ? "bg-destaque-amarelo text-destaque-marinho-fixo" : "bg-destaque-azul-suave text-destaque-azul",
                     )}
                   >
@@ -61,7 +61,7 @@ export function RedesHome({ redes, contadores, depoisDasNoticias }: { redes: Con
                     <span className="texto-titulo-card break-words">{rede.nome}</span>
                     <span className={cn("texto-pequeno", escuro ? "text-texto-invertido-sec" : "text-texto-secundario")}>{subtitulo}</span>
                   </span>
-                  <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={20} className={cn("lg:hidden", escuro ? "text-destaque-amarelo" : "text-destaque-azul")} />
+                  <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={20} className={cn("mov-seta lg:hidden", escuro ? "text-destaque-amarelo" : "text-destaque-azul")} />
                 </span>
                 <span className={cn("hidden texto-corpo lg:block", escuro ? "text-texto-invertido-sec" : "text-texto-secundario")}>{textos.texto}</span>
                 {contador !== null ? (

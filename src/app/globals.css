@@ -588,6 +588,159 @@ html[data-trocando-tema] {
   }
 }
 
+/*
+ * Movimento das telas do site (E83): por enquanto, só a Home fica dentro de movimento-site. O cartão que é um
+ * link levanta com o mouse, e o ícone, a seta, a foto e o título respondem junto. No toque e com “reduzir
+ * movimento”, nada se desloca. area-do-cartao fica em volta do cartão e não se mexe: sem ela, o mouse parado
+ * na beira de baixo faria o cartão subir e descer sem parar.
+ */
+.movimento-site {
+  --sombra-cartao: 0 4px 8px rgb(2 31 75 / 0.05), 0 18px 36px rgb(2 31 75 / 0.14);
+  --sombra-amarela: 0 4px 8px rgb(120 90 0 / 0.08), 0 18px 36px rgb(190 145 0 / 0.28);
+  --sombra-botao: 0 8px 18px rgb(2 10 25 / 0.2);
+  --tom-do-cartao: color-mix(in oklab, var(--fundo-superficie), var(--destaque-azul-suave) 45%);
+
+  .area-do-cartao > .cartao-interativo {
+    transition-property: translate, scale, box-shadow, border-color, background-color, filter;
+  }
+  .area-do-cartao > .cartao-interativo,
+  .area-do-cartao :is(.mov-icone, .mov-seta, .mov-foto, .mov-titulo),
+  .mov-linha :is(.mov-foto, .mov-titulo, .mov-texto) {
+    transition-duration: var(--tempo-cartao);
+    transition-timing-function: var(--curva-macia);
+  }
+  .mov-icone {
+    transition-property: rotate, scale, background-color, color;
+  }
+  .mov-seta,
+  .mov-texto {
+    transition-property: translate;
+  }
+  .mov-foto {
+    transition-property: scale;
+  }
+  .mov-titulo {
+    transition-property: color;
+  }
+  /* A cor vem do título: com transição própria, o link correria atrás dele. */
+  .mov-titulo > a {
+    transition-property: text-decoration-color;
+  }
+  /* Só levanta quem tem a classe: ser pílula não basta (os traços do carrossel ficam parados). */
+  .botao-que-levanta {
+    transition-property: color, background-color, border-color, box-shadow, filter, opacity, scale, translate;
+    transition-duration: var(--tempo-painel);
+    transition-timing-function: var(--curva-macia);
+  }
+  :is(a, button) .mov-anda {
+    transition: translate var(--tempo-painel) var(--curva-macia);
+  }
+  /* O anel de foco do teclado aparece na hora. */
+  .botao-que-levanta:focus-visible {
+    transition-property: color, background-color, border-color, filter, opacity, scale, translate;
+  }
+  select:hover {
+    border-color: var(--borda-forte);
+  }
+  .area-do-cartao:active > .cartao-interativo {
+    scale: calc(1 - (1 - var(--escala-ao-apertar)) / 3);
+  }
+  /* Apertar responde na hora: a lentidão é só do mouse por cima. */
+  .area-do-cartao:active > .cartao-interativo,
+  .botao-que-levanta:active {
+    transition-duration: var(--tempo-toque);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .area-do-cartao:hover > .cartao-interativo {
+      --tw-shadow: var(--sombra-cartao);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+      &.bg-fundo-superficie {
+        border-color: var(--borda-forte);
+        background-color: var(--tom-do-cartao);
+      }
+      &.bg-destaque-amarelo {
+        --tw-shadow: var(--sombra-amarela);
+      }
+    }
+    .area-do-cartao:hover .mov-icone.bg-destaque-azul-suave {
+      background-color: var(--destaque-azul);
+      color: var(--fundo-superficie);
+    }
+    :is(.area-do-cartao, .mov-linha):hover .mov-titulo {
+      color: var(--destaque-azul);
+    }
+    .botao-que-levanta:hover {
+      --tw-shadow: var(--sombra-botao);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .area-do-cartao:hover:not(:active) > .cartao-interativo {
+      translate: 0 -6px;
+    }
+    .area-do-cartao:hover .mov-icone {
+      rotate: -5deg;
+      scale: 1.08;
+    }
+    .area-do-cartao:hover .mov-seta {
+      translate: 3px -3px;
+    }
+    .area-do-cartao:hover .mov-seta-reta,
+    :is(a, button):hover .mov-anda {
+      translate: 4px 0;
+    }
+    button:hover .mov-anda-volta {
+      translate: -3px 0;
+    }
+    :is(.area-do-cartao, .mov-linha):hover .mov-foto {
+      scale: 1.05;
+    }
+    .mov-linha:hover .mov-texto {
+      translate: 4px 0;
+    }
+    .botao-que-levanta:hover:not(:active) {
+      translate: 0 -2px;
+    }
+  }
+  /*
+   * Troca de slide: a foto assenta devagar e o texto sobe em sequência. O slide em si não se desloca, porque a
+   * foto se mede pela seção.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .slide-vivo > img {
+      scale: 1.06;
+      transition: scale 0s 250ms;
+    }
+    .slide-vivo > :not(img, .degrade-do-slide) {
+      translate: 0 18px;
+      transition: translate 0s 250ms;
+    }
+    .slide-vivo[data-ativo] > img {
+      scale: 1;
+      transition: scale 1400ms var(--curva-macia) 150ms;
+    }
+    .slide-vivo[data-ativo] > :not(img, .degrade-do-slide) {
+      translate: 0 0;
+      transition: translate 600ms var(--curva-saida) 200ms;
+    }
+    .slide-vivo[data-ativo] > :nth-child(4) {
+      transition-delay: 260ms;
+    }
+    .slide-vivo[data-ativo] > :nth-child(5) {
+      transition-delay: 320ms;
+    }
+    .slide-vivo[data-ativo] > :nth-child(6) {
+      transition-delay: 380ms;
+    }
+  }
+}
+.dark .movimento-site {
+  --sombra-cartao: 0 4px 8px rgb(0 0 0 / 0.3), 0 18px 36px rgb(0 0 0 / 0.55);
+  --sombra-amarela: 0 4px 8px rgb(0 0 0 / 0.3), 0 18px 36px rgb(255 204 0 / 0.16);
+  --tom-do-cartao: color-mix(in oklab, var(--fundo-superficie), var(--destaque-azul) 10%);
+}
+
 @layer base {
   * {
     @apply border-border;
