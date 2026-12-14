@@ -42,7 +42,7 @@ export async function Home({ categoria, versao = "publicado" }: { categoria: str
       <AcessoRapido linkWhatsApp={linkWhatsApp(config.contato.whatsappRecepcao)} />
       <UltimasNoticias noticias={noticias} categorias={categorias} categoriaAtual={categoria} total={total} />
       <UltimoPrograma episodio={episodio} programa={programa} agora={agora} />
-      <RedesHome redes={config.redes} contadores={config.contadores} />
+      <RedesHome redes={config.redes} contadores={config.contadores} depoisDasNoticias={!episodio} />
       <FilieSe linkFiliacao={linkFiliacao(config)} />
     </>
   );

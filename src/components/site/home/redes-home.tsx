@@ -21,13 +21,14 @@ const numero = (n: number) => n.toLocaleString("pt-BR");
  * Redes do sindicato (Figma 34:706 / 36:847; RF01, P6, E57, E62). Só as redes com link (E57). O
  * número de cada uma (“1.200 rodoviários já recebem os avisos por aqui”) vem da ConfigSite
  * (`contadores`, P6): sem número, a linha some. O cartão inteiro é o link. Os posts de exemplo do
- * Figma não entram (não há integração com as redes).
+ * Figma não entram (não há integração com as redes). `depoisDasNoticias`: sem a faixa do Rádio no meio,
+ * o espaço de cima diminui, para não somar com o das notícias.
  */
-export function RedesHome({ redes, contadores }: { redes: ConfigSite["redes"]; contadores: ConfigSite["contadores"] }) {
+export function RedesHome({ redes, contadores, depoisDasNoticias }: { redes: ConfigSite["redes"]; contadores: ConfigSite["contadores"]; depoisDasNoticias: boolean }) {
   const lista = redesComLink(redes);
   if (lista.length === 0) return null;
   return (
-    <section aria-labelledby="redes-home" className="conteudo-site flex flex-col gap-6 pt-11 pb-12 lg:gap-9 lg:pt-24 lg:pb-24">
+    <section aria-labelledby="redes-home" className={cn("conteudo-site flex flex-col gap-6 pb-12 lg:gap-9 lg:pb-24", depoisDasNoticias ? "pt-5 lg:pt-2" : "pt-11 lg:pt-24")}>
       <CabecalhoDeSecao id="redes-home" eyebrow={t.redesEyebrow} titulo={t.redesTitulo} texto={<span className="hidden lg:inline">{t.redesTexto}</span>} />
       <ul className={cn("grid gap-4 lg:gap-5", lista.length >= 3 ? "lg:grid-cols-3" : lista.length === 2 ? "lg:grid-cols-2" : "")} data-testid="redes-home">
         {lista.map((rede) => {

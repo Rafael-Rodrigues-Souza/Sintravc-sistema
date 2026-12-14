@@ -17,7 +17,7 @@ export function FilieSe({ linkFiliacao, naPaginaDosBeneficios = false }: { linkF
           <h2 id="filie-se-titulo" className="texto-titulo-secao-mobile lg:texto-titulo-secao">
             {FILIE_SE.titulo}
           </h2>
-          <p className="texto-corpo opacity-85 lg:texto-corpo-grande">
+          <p className="texto-corpo text-pretty opacity-85 lg:texto-corpo-grande">
             {FILIE_SE.texto}
           </p>
         </div>

@@ -26,7 +26,7 @@ const botaoRedondo =
  *
  * - Altura da tela (E63): a seção vai do fim do topo (cabeçalho e faixa de comunicado) até quase o
  *   fim da janela, com uma sobra para aparecer o começo da próxima seção (`ALTURA_DO_CARROSSEL`). O topo é medido no navegador (e de novo
- *   quando a janela muda ou a faixa fecha); antes disso, vale uma reserva. Com mínimo e máximo, para
+ *   quando a janela muda ou a faixa fecha); antes disso, vale a medida do script da moldura (E83). Com mínimo e máximo, para
  *   telas baixas e muito altas. São medidas de layout, não regra: ficam aqui (como no E62).
  * - Troca sozinho a cada `intervaloSegundos` (E80). O relógio recomeça do zero a cada troca, também
  *   depois das setas, dos traços e do deslize. Pausa enquanto o mouse de verdade está em cima, o dedo
@@ -88,7 +88,8 @@ export function CarrosselHome({
   // A altura da tela menos o topo (cabeçalho e faixa), medida no navegador.
   const secao = React.useRef<HTMLElement>(null);
   const [topo, setTopo] = React.useState<number | null>(null);
-  React.useEffect(() => {
+  // useLayoutEffect: quem chega por um link do site já vê a altura final, sem pulo (E83).
+  React.useLayoutEffect(() => {
     const medir = () => {
       if (secao.current) setTopo(Math.round(secao.current.getBoundingClientRect().top + window.scrollY));
     };

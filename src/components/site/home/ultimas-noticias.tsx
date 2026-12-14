@@ -57,12 +57,12 @@ export function UltimasNoticias({
       {total > 0 ? <SeletorDeCategoria categorias={categorias} atual={categoriaAtual} total={total} /> : null}
 
       {primeira ? (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-6" data-testid="ultimas-noticias">
-          <CartaoNoticia noticia={primeira} />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-6" data-testid="ultimas-noticias">
+          <CartaoNoticia noticia={primeira} principal className="w-full" />
           {outras.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-borda-padrao rounded-[24px] border border-borda-padrao bg-fundo-superficie px-4 lg:px-7">
+            <ul className={cn("flex flex-col divide-y divide-borda-padrao rounded-[24px] border border-borda-padrao bg-fundo-superficie px-4 lg:px-7", outras.length < 3 && "self-start")}>
               {outras.map((n, i) => (
-                <li key={n.id} className={cn(i === 3 && "hidden lg:block")}>
+                <li key={n.id} className={cn("flex flex-1 flex-col justify-center", i === 3 && "max-lg:hidden")}>
                   <ItemCompacto noticia={n} />
                 </li>
               ))}
@@ -104,7 +104,9 @@ function ItemCompacto({ noticia: n }: { noticia: NoticiaDoSite }) {
         // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia
         <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaDaLista} alt="" loading="lazy" className="h-[72px] w-24 shrink-0 rounded-[12px] object-cover lg:h-[96px] lg:w-[132px]" />
       ) : (
-        <span aria-hidden className="h-[72px] w-24 shrink-0 rounded-[12px] bg-fundo-superficie-alt lg:h-[96px] lg:w-[132px]" />
+        <span aria-hidden className="flex h-[72px] w-24 shrink-0 items-center justify-center rounded-[12px] bg-fundo-superficie-alt text-texto-terciario lg:h-[96px] lg:w-[132px]">
+          <IconeFigma src="/site/icone-documento.svg" tamanho={24} />
+        </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
         {n.categoria ? <SeloCategoria nome={n.categoria.nome} cor={n.categoria.cor} /> : null}

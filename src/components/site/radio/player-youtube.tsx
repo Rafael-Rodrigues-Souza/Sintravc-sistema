@@ -49,12 +49,15 @@ export function PlayerYoutube({
   episodio,
   variante,
   selo,
+  naHome = false,
   className,
 }: {
   episodio: EpisodioNoPlayer;
   variante: "topo" | "cartao";
   /** Selo no canto (só no topo): “Ep. 42 · Último programa”. */
   selo?: string;
+  /** Na Home o player fica no meio da página: a capa só carrega ao chegar perto, no tamanho menor. */
+  naHome?: boolean;
   className?: string;
 }) {
   const contexto = React.useContext(ContextoTocando);
@@ -99,9 +102,9 @@ export function PlayerYoutube({
           <img
             src={episodio.capa.url}
             srcSet={episodio.capa.srcSet}
-            sizes={variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
+            sizes={naHome ? TAMANHO_DA_IMAGEM.playerDaHome : variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
             alt=""
-            loading={variante === "topo" ? "eager" : "lazy"}
+            loading={variante === "topo" && !naHome ? "eager" : "lazy"}
             className="absolute inset-0 size-full object-cover"
           />
           {variante === "topo" ? <span aria-hidden className="absolute inset-0 bg-fundo-sobreposicao" /> : null}

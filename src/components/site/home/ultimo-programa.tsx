@@ -34,7 +34,7 @@ export function UltimoPrograma({ episodio, programa, agora }: { episodio: Episod
             <Cabecalho />
           </div>
           <div className="[grid-area:player] lg:self-center">
-            <PlayerYoutube episodio={episodio} variante="topo" selo={`Ep. ${episodio.numero} · ${RADIO_PAGINA.ultimoPrograma}`} className="rounded-[20px] lg:rounded-[24px]" />
+            <PlayerYoutube episodio={episodio} variante="topo" naHome selo={`Ep. ${episodio.numero} · ${RADIO_PAGINA.ultimoPrograma}`} className="rounded-[20px] lg:rounded-[24px]" />
           </div>
           <div className="flex min-w-0 flex-col gap-4 [grid-area:info] lg:gap-5">
             <p className="texto-titulo-card break-words text-texto-invertido">
