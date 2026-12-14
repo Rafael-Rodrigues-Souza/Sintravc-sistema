@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
+import { somarDias } from "../src/lib/datas";
 import { agendamentoNoBanco, agendamentosDo, amanha, limparAgenda, MARCA_PESSOA, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
@@ -95,6 +96,67 @@ test("horário lotado não aparece para marcar", async ({ page }) => {
   await escolherServicoEDia(page, servico.nome, dia);
   await expect(painel(page).getByRole("radio", { name: /^06h30/ })).toBeVisible();
   await expect(painel(page).getByRole("radio", { name: /^06h00/ })).toHaveCount(0);
+});
+
+/** Internet lenta: cada pedido da Agenda ao servidor (a busca dos horários, por exemplo) demora 1 s. */
+const internetLenta = (page: Page) =>
+  page.route("**/painel/agenda**", async (rota) => {
+    if (rota.request().method() === "POST") await new Promise((pronto) => setTimeout(pronto, 1_000));
+    await rota.continue();
+  });
+
+/** Abre o painel pelo horário livre das 06h30 de amanhã, que já vem escolhido. */
+async function abrirPeloHorario(page: Page, servico: string) {
+  await entrarComo(page, pessoas.adm, `/painel/agenda?dia=${amanha()}`);
+  await page.getByRole("link", { name: `Marcar às 06h30 em ${servico}` }).locator("visible=true").click();
+  await expect(painel(page).getByRole("radio", { name: /^06h30/ })).toBeChecked();
+}
+
+test("confirmar logo depois de escolher a pessoa, com os horários recarregando, marca o horário já escolhido", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino");
+  const rita = await pessoaNoBanco("Rita Depressa", { matricula: "MAT-E2E-5" });
+  await abrirPeloHorario(page, servico.nome);
+
+  await internetLenta(page);
+  await escolherPessoa(page, "MAT-E2E-5", rita.nome);
+  await expect(painel(page).getByText("Carregando os horários…")).toBeVisible();
+  await painel(page).getByRole("button", { name: "Confirmar agendamento" }).click();
+  await expect(page.getByText(/^Marcado: Rita Depressa/)).toBeVisible();
+  const gravados = await agendamentosDo(servico.id);
+  expect(gravados).toHaveLength(1);
+  expect(gravados[0]!.inicio.toISOString()).toBe(naBahia(amanha(), "06:30").toISOString());
+});
+
+test("Enter com os horários recarregando não envia nem mostra erro, e o horário continua escolhido", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino");
+  const rita = await pessoaNoBanco("Rita Teclado", { matricula: "MAT-E2E-6" });
+  await abrirPeloHorario(page, servico.nome);
+
+  await internetLenta(page);
+  await escolherPessoa(page, "MAT-E2E-6", rita.nome);
+  await expect(painel(page).getByText("Carregando os horários…")).toBeVisible();
+  await painel(page).getByLabel("Dia *").press("Enter");
+  await expect(painel(page).getByRole("radio", { name: /^06h30/ })).toBeChecked();
+  await expect(painel(page).getByText("Escolha um horário livre.")).toHaveCount(0);
+  await expect(painel(page).getByRole("button", { name: "Confirmar agendamento" })).toBeEnabled();
+  expect(await agendamentosDo(servico.id)).toHaveLength(0);
+});
+
+test("se a busca dos horários falha, o erro aparece e o Confirmar volta", async ({ page }) => {
+  const servico = await servicoDaAgenda("Salão feminino");
+  await abrirPeloHorario(page, servico.nome);
+
+  // A conexão cai 1 s depois do pedido: dá tempo de ver o botão desativado.
+  await page.route("**/painel/agenda**", async (rota) => {
+    if (rota.request().method() !== "POST") return rota.continue();
+    await new Promise((pronto) => setTimeout(pronto, 1_000));
+    await rota.abort();
+  });
+  const confirmar = painel(page).getByRole("button", { name: "Confirmar agendamento" });
+  await painel(page).getByLabel("Dia *").fill(somarDias(amanha(), 1));
+  await expect(confirmar).toBeDisabled();
+  await expect(painel(page).getByText("Sem conexão com o servidor.")).toBeVisible();
+  await expect(confirmar).toBeEnabled();
 });
 
 test("1 ativo no serviço impede outro; limite do mês pede a exceção com motivo", async ({ page }) => {
