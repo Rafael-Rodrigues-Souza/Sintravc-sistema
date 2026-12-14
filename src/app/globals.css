@@ -475,9 +475,99 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
   background-size: 16px 16px;
 }
 
+/*
+ * Movimento (E83). Um lugar só para tempos, curvas e distâncias: as telas usam estes tokens, e não
+ * números soltos. O guia de uso fica no docs/design.md (“Movimento”).
+ */
+:root {
+  --tempo-toque: 120ms;
+  --tempo-rapido: 150ms;
+  --tempo-medio: 200ms;
+  --tempo-painel: 300ms;
+  --tempo-cartao: 400ms;
+  --tempo-tema: 500ms;
+  --curva-saida: cubic-bezier(0.23, 1, 0.32, 1);
+  --curva-mover: cubic-bezier(0.77, 0, 0.175, 1);
+  --curva-gaveta: cubic-bezier(0.32, 0.72, 0, 1);
+  --curva-macia: cubic-bezier(0.33, 1, 0.68, 1);
+  --escala-ao-apertar: 0.97;
+}
+
+/*
+ * Link, cartão ou formulário esperando a página nova (src/components/ao-carregar.tsx; E83). Só depois de
+ * 100 ms, para a página que chega na hora não piscar. No cartão, esmaece o cartão, e não só o título.
+ */
+:is(form, .cartao-interativo, a:not(.cartao-interativo a)):has([data-carregando]) {
+  opacity: 0.6;
+  transition: opacity var(--tempo-medio) ease 100ms;
+}
+
+/* Todo menu suspenso (DropdownMenu do Radix) cresce de leve a partir do botão que o abriu (E83). */
+[data-radix-menu-content] {
+  --tw-enter-opacity: 0;
+  --tw-enter-scale: 0.96;
+  --tw-exit-opacity: 0;
+  --tw-exit-scale: 0.96;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  &[data-state="open"] {
+    animation: enter var(--tempo-rapido) var(--curva-saida);
+  }
+  &[data-state="closed"] {
+    animation: exit 100ms var(--curva-saida) forwards;
+  }
+}
+
+/*
+ * “Reduzir movimento” (E83): o que abre e fecha só esmaece, sem deslizar nem crescer. Zera as variáveis
+ * do tw-animate-css para todos de uma vez: um motion-reduce:animate-none na tela não basta, porque perde
+ * para o data-[state=open]:animate-in, que é mais específico.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-opacity: 0 !important;
+    --tw-exit-opacity: 0 !important;
+    --escala-ao-apertar: 1 !important;
+  }
+  /* A folha de baixo (vaul) tem keyframes próprios, que deslizam. */
+  [data-vaul-drawer][data-state="open"] {
+    animation-name: enter !important;
+  }
+  [data-vaul-drawer][data-state="closed"] {
+    animation-name: exit !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
+  }
+  /*
+   * Tudo que se clica responde suave (E83): hover, foco e desativado. Um transition-* na tela vence esta
+   * regra. O anel de foco (box-shadow) fica de fora de propósito: no teclado, ele aparece na hora.
+   */
+  a,
+  button,
+  summary,
+  select {
+    transition-property: color, background-color, border-color, text-decoration-color, filter, opacity, scale;
+    transition-duration: var(--tempo-rapido);
+    transition-timing-function: ease;
+  }
+  /*
+   * Apertar encolhe de leve os botões, que no guia são pílulas e círculos (rounded-full); ao-apertar é
+   * para o botão de outro formato. O que abre menu fica de fora: o menu se alinha pela medida do botão.
+   */
+  :is(a, button):is(.rounded-full, .ao-apertar):active:not(:disabled, [aria-disabled="true"], [role="switch"], [aria-haspopup="menu"]) {
+    scale: var(--escala-ao-apertar);
+    transition-duration: var(--tempo-toque);
   }
   body {
     @apply bg-background text-foreground font-sans texto-corpo antialiased;
