@@ -25,6 +25,8 @@ export function Logo({
   href?: string | null;
   alt?: string;
 }) {
+  // As versões têm larguras diferentes: todas ocupam a da mais larga, para nada andar ao trocar o tema.
+  const espaco = { aspectRatio: `${LOGO.branca.largura} / ${LOGO.branca.altura}` };
   const classesDaImagem = "h-full w-auto";
   const imagens = (
     <>
@@ -55,9 +57,9 @@ export function Logo({
       />
     </>
   );
-  if (href === null) return <span className={cn("inline-flex shrink-0", className)}>{imagens}</span>;
+  if (href === null) return <span style={espaco} className={cn("inline-flex shrink-0", className)}>{imagens}</span>;
   return (
-    <Link href={href} className={cn("inline-flex shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring", className)}>
+    <Link href={href} style={espaco} className={cn("inline-flex shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring", className)}>
       {imagens}
     </Link>
   );

@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { trocarTema } from "@/components/movimento";
 
 const semInscricao = () => () => {};
 
@@ -19,12 +20,16 @@ export function AlternarTemaRedondo() {
   return (
     <button
       type="button"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      onClick={(e) => trocarTema(e.currentTarget, () => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}
       aria-label={!montado ? "Alternar tema" : escuro ? "Usar tema claro" : "Usar tema escuro"}
       className="flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
     >
-      <IconeFigma src="/site/icone-lua.svg" tamanho={20} className="dark:hidden" />
-      <IconeFigma src="/site/icone-sol.svg" tamanho={20} className="hidden dark:inline-block" />
+      <span data-tema-parte="lua" className="flex dark:hidden">
+        <IconeFigma src="/site/icone-lua.svg" tamanho={20} />
+      </span>
+      <span data-tema-parte="sol" className="hidden dark:flex">
+        <IconeFigma src="/site/icone-sol.svg" tamanho={20} />
+      </span>
     </button>
   );
 }

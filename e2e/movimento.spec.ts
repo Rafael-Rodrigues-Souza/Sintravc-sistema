@@ -1,0 +1,124 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { apertar } from "./entrar";
+import { entrarComo, entrarComoAdm, pessoas } from "./responsivo";
+
+/** Movimento da interface (E83): a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
+
+type Quadro = { nome: string; alvo: string; transform: string };
+
+/** Guarda como cada animação de abrir e fechar começa: o nome e a posição no primeiro quadro. */
+async function anotarAnimacoes(page: Page) {
+  await page.addInitScript(() => {
+    const vistas: Quadro[] = [];
+    Object.assign(window, { vistas });
+    document.addEventListener("animationstart", (evento) => {
+      const alvo = evento.target as HTMLElement;
+      const animacao = alvo.getAnimations().find((a) => a instanceof CSSAnimation && a.animationName === evento.animationName);
+      if (!animacao) return;
+      const onde = animacao.currentTime;
+      animacao.currentTime = 0;
+      vistas.push({ nome: evento.animationName, alvo: alvo.getAttribute("role") ?? alvo.tagName, transform: getComputedStyle(alvo).transform });
+      animacao.currentTime = onde;
+    });
+  });
+}
+const vistas = (page: Page) => page.evaluate(() => (window as unknown as { vistas: Quadro[] }).vistas);
+/** Como entrou o que tem este papel: a posição no primeiro quadro. */
+const entrada = async (page: Page, papel: string) => (await vistas(page)).find((v) => v.alvo === papel)?.transform;
+const PARADO = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  const reduz = reducedMotion === "reduce";
+
+  test(`painel: o sino e o painel lateral (na tela estreita, a folha de baixo) ${reduz ? "só esmaecem, com menos movimento pedido" : "entram deslizando"} @responsivo`, async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion });
+    await anotarAnimacoes(page);
+    const conferir = async () => {
+      await expect.poll(() => entrada(page, "dialog")).toBeDefined();
+      if (reduz) expect(await entrada(page, "dialog")).toMatch(PARADO);
+      else expect(await entrada(page, "dialog")).not.toMatch(PARADO);
+    };
+
+    await entrarComoAdm(page, "/painel", { toque: hasTouch });
+    await apertar(page.getByRole("button", { name: /^Notificações/ }).filter({ visible: true }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Notificações" })).toBeVisible();
+    await conferir();
+
+    await page.goto("/painel/servicos");
+    await apertar(page.getByRole("button", { name: "Novo serviço" }).filter({ visible: true }).first(), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Novo serviço" })).toBeVisible();
+    await conferir();
+  });
+
+  test(`troca de tema ${reduz ? "na hora, com menos movimento pedido" : "animada"}: a escolha fica guardada e a marca da troca não sobra, mesmo com cliques seguidos @responsivo`, async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion, colorScheme: "light" });
+    const erros: string[] = [];
+    page.on("pageerror", (erro) => erros.push(erro.message));
+    await page.goto("/contato");
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document);
+      const registro = Object.assign(window, { trocas: 0, animado: [] as string[] });
+      document.startViewTransition = ((mudar: () => void) => {
+        const troca = original(mudar);
+        if (registro.trocas++ === 0)
+          void troca.ready.then(() => {
+            registro.animado = document.getAnimations().map((a) => (a.effect as KeyframeEffect).pseudoElement ?? "um elemento da página");
+          });
+        return troca;
+      }) as typeof document.startViewTransition;
+    });
+    const html = page.locator("html");
+    const botao = (nome: "claro" | "escuro") => page.getByRole("button", { name: new RegExp(`tema ${nome}$`, "i") }).filter({ visible: true }).first();
+    const semMarca = async () => {
+      await expect(html).not.toHaveAttribute("data-trocando-tema");
+      expect(await page.locator("[data-tema-parte]").evaluateAll((partes) => partes.filter((p) => (p as HTMLElement).style.viewTransitionName).length)).toBe(0);
+    };
+
+    await apertar(botao("escuro"), hasTouch);
+    await expect(html).toHaveClass(/\bdark\b/);
+    expect(await page.evaluate(() => (window as unknown as { trocas: number }).trocas)).toBe(reduz ? 0 : 1);
+    await semMarca();
+    // A página (root) só esmaece inteira: fora ela, só se mexem as peças do próprio botão.
+    const animado = await page.evaluate(() => (window as unknown as { animado: string[] }).animado);
+    if (!reduz) expect(animado).toContain("::view-transition-new(root)");
+    expect(animado.filter((a) => !/\((root|tema-(marcador|sol|lua))\)$/.test(a))).toEqual([]);
+
+    // Três cliques seguidos, sem esperar a troca anterior: vale o último.
+    const seguidos = page.getByRole("button", { name: /tema (claro|escuro)$/i }).filter({ visible: true });
+    const umSo = (await seguidos.count()) === 1;
+    for (const nome of ["claro", "escuro", "claro"] as const) await (umSo ? seguidos : botao(nome)).dispatchEvent("click");
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await semMarca();
+
+    await apertar(botao("escuro"), hasTouch);
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+    expect(erros).toEqual([]);
+  });
+}
+
+test("clicar no tema que já está ativo guarda a escolha: depois, o aparelho não manda mais (E78)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  await page.getByRole("button", { name: "Tema claro" }).filter({ visible: true }).click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
+test("pelo teclado, no menu da conta: o tema troca animado, o menu continua aberto e o foco não sai do lugar", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await entrarComo(page, pessoas.adm, "/painel");
+  await page.getByRole("button", { name: /^Sua conta: / }).press("Enter");
+  const escuro = page.getByRole("menuitemradio", { name: "Tema escuro" });
+  await expect(page.getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(escuro).toBeFocused();
+  await expect(escuro).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("html")).not.toHaveAttribute("data-trocando-tema");
+});

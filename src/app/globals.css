@@ -545,6 +545,49 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
   }
 }
 
+/*
+ * Troca de tema (E83; trocarTema, em src/components/movimento.ts): a página esmaece de uma cor para a
+ * outra inteira, o marcador desliza e o sol e a lua giram ao entrar e ao sair. A marca no html só existe
+ * durante a troca.
+ */
+html[data-trocando-tema] {
+  &::view-transition {
+    pointer-events: none;
+  }
+  &::view-transition-group(*),
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-duration: var(--tempo-tema);
+  }
+  &::view-transition-group(tema-marcador) {
+    animation-timing-function: var(--curva-mover);
+  }
+  &::view-transition-new(tema-sol),
+  &::view-transition-new(tema-lua) {
+    animation-name: tema-icone-entra;
+    animation-timing-function: var(--curva-saida);
+  }
+  &::view-transition-old(tema-sol),
+  &::view-transition-old(tema-lua) {
+    animation-name: tema-icone-sai;
+    animation-timing-function: var(--curva-saida);
+  }
+}
+@keyframes tema-icone-entra {
+  from {
+    opacity: 0;
+    rotate: -60deg;
+    scale: 0.8;
+  }
+}
+@keyframes tema-icone-sai {
+  to {
+    opacity: 0;
+    rotate: 60deg;
+    scale: 0.8;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
