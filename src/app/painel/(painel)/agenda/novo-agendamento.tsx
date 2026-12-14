@@ -79,6 +79,8 @@ export function NovoAgendamento({
 
   const servico = servicos.find((s) => s.id === servicoId);
   const { horarios, uso, erro: erroDosHorarios } = useHorariosLivres({ servicoId, dia, pessoaAtendidaId: escolhida, recarga });
+  // Trocar a pessoa, o serviço ou o dia refaz a busca: até ela voltar, não dá para saber se o horário escolhido vale.
+  const carregandoHorarios = servicoId !== "" && horarios === null;
   // O horário escolhido só vale se ainda está livre (lotou ou passou: a pessoa escolhe outro).
   const inicioLivre = inicio && horarios?.some((h) => h.inicio === inicio) ? inicio : null;
 
@@ -177,7 +179,7 @@ export function NovoAgendamento({
           <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             Cancelar
           </Button>
-          <Button type="submit" disabled={gravando || travado} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
+          <Button type="submit" disabled={gravando || travado || carregandoHorarios} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             {gravando ? "Marcando…" : precisaMotivo || suspensa ? "Confirmar com exceção" : "Confirmar agendamento"}
           </Button>
         </>
