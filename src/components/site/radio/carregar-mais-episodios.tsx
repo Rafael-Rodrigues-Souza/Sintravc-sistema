@@ -58,7 +58,7 @@ export function CarregarMaisEpisodios({
             pedido.current = jaMostrados;
             iniciar(() => router.push(href, { scroll: false }));
           }}
-          className="alvo-toque inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-borda-forte px-6 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring sm:w-auto"
+          className="botao-que-levanta alvo-toque inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-borda-forte px-6 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring sm:w-auto"
         >
           {esperaVisivel ? "Carregando…" : RADIO_PAGINA.carregarMais}
           {carregando ? <span hidden data-carregando /> : null}

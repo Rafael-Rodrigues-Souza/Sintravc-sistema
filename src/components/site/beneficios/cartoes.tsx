@@ -132,7 +132,7 @@ export function CartaoParceiro({ parceiro }: { parceiro: ParceiroDoSite }) {
               rel="noopener noreferrer"
               className="alvo-toque inline-flex items-center gap-1.5 font-semibold text-destaque-azul underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
             >
-              <ExternalLink aria-hidden className="size-4 shrink-0" />
+              <ExternalLink aria-hidden className="mov-anda mov-anda-diagonal size-4 shrink-0" />
               <span className="break-all">{parceiro.enderecoOuSite.replace(/^https?:\/\//, "")}</span>
               <span className="sr-only">(abre em nova aba)</span>
             </a>

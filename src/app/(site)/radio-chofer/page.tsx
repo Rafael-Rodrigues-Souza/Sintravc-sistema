@@ -100,7 +100,7 @@ export default async function PaginaRadioChofer({ searchParams }: { searchParams
                       href={canal.assistir}
                       target="_blank"
                       rel="noopener"
-                      className="alvo-toque inline-flex h-12 grow items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao whitespace-nowrap text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-offset-2 focus-visible:ring-offset-fundo-marinho sm:grow-0"
+                      className="botao-que-levanta alvo-toque inline-flex h-12 grow items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao whitespace-nowrap text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-offset-2 focus-visible:ring-offset-fundo-marinho sm:grow-0"
                     >
                       <IconeFigma src="/site/icone-youtube.svg" tamanho={18} />
                       {t.assistir}
@@ -110,7 +110,7 @@ export default async function PaginaRadioChofer({ searchParams }: { searchParams
                       href={canal.inscrever}
                       target="_blank"
                       rel="noopener"
-                      className="alvo-toque inline-flex h-12 grow items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie px-6 texto-botao whitespace-nowrap text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo sm:grow-0"
+                      className="botao-que-levanta alvo-toque inline-flex h-12 grow items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie px-6 texto-botao whitespace-nowrap text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo sm:grow-0"
                     >
                       {t.inscrever}
                       <span className="sr-only">(abre o YouTube em nova aba)</span>
@@ -178,7 +178,7 @@ export default async function PaginaRadioChofer({ searchParams }: { searchParams
                 href={canal.assistir}
                 target="_blank"
                 rel="noopener"
-                className="alvo-toque mt-1 inline-flex h-10 items-center rounded-full border-[1.5px] border-borda-forte px-5 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+                className="botao-que-levanta alvo-toque mt-1 inline-flex h-10 items-center rounded-full border-[1.5px] border-borda-forte px-5 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 {t.assistir}
                 <span className="sr-only">(abre o YouTube em nova aba)</span>
