@@ -645,14 +645,15 @@ html[data-trocando-tema] {
 }
 
 /*
- * Movimento das telas do site (E83): por enquanto, só a Home fica dentro de movimento-site. O cartão que é um
+ * Movimento das telas do site (E83): movimento-site fica no <main> da moldura e nas prévias. O cartão que é um
  * link levanta com o mouse, e o ícone, a seta, a foto e o título respondem junto. No toque e com “reduzir
  * movimento”, nada se desloca. area-do-cartao fica em volta do cartão e não se mexe: sem ela, o mouse parado
- * na beira de baixo faria o cartão subir e descer sem parar.
+ * na beira de baixo faria o cartão subir e descer sem parar. Sobre o fundo marinho, sombra-marinha.
  */
 .movimento-site {
   --sombra-cartao: 0 4px 8px rgb(2 31 75 / 0.05), 0 18px 36px rgb(2 31 75 / 0.14);
   --sombra-amarela: 0 4px 8px rgb(120 90 0 / 0.08), 0 18px 36px rgb(190 145 0 / 0.28);
+  --sombra-marinha: 0 4px 8px rgb(0 8 24 / 0.3), 0 18px 36px rgb(0 8 24 / 0.5);
   --sombra-botao: 0 8px 18px rgb(2 10 25 / 0.2);
   --tom-do-cartao: color-mix(in oklab, var(--fundo-superficie), var(--destaque-azul-suave) 45%);
 
@@ -698,11 +699,12 @@ html[data-trocando-tema] {
   select:hover {
     border-color: var(--borda-forte);
   }
-  .area-do-cartao:active > .cartao-interativo {
+  /* Apertar uma ação de dentro (o “Saiba mais” do comunicado) não encolhe o cartão inteiro. */
+  .area-do-cartao:active:not(:has(.acao-no-cartao:active)) > .cartao-interativo {
     scale: calc(1 - (1 - var(--escala-ao-apertar)) / 3);
   }
   /* Apertar responde na hora: a lentidão é só do mouse por cima. */
-  .area-do-cartao:active > .cartao-interativo,
+  .area-do-cartao:active:not(:has(.acao-no-cartao:active)) > .cartao-interativo,
   .botao-que-levanta:active {
     transition-duration: var(--tempo-toque);
   }
@@ -718,6 +720,9 @@ html[data-trocando-tema] {
       &.bg-destaque-amarelo {
         --tw-shadow: var(--sombra-amarela);
       }
+      &.sombra-marinha {
+        --tw-shadow: var(--sombra-marinha);
+      }
     }
     .area-do-cartao:hover .mov-icone.bg-destaque-azul-suave {
       background-color: var(--destaque-azul);
@@ -732,7 +737,7 @@ html[data-trocando-tema] {
     }
   }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .area-do-cartao:hover:not(:active) > .cartao-interativo {
+    .area-do-cartao:hover:is(:not(:active), :has(.acao-no-cartao:active)) > .cartao-interativo {
       translate: 0 -6px;
     }
     .area-do-cartao:hover .mov-icone {
@@ -794,6 +799,7 @@ html[data-trocando-tema] {
 .dark .movimento-site {
   --sombra-cartao: 0 4px 8px rgb(0 0 0 / 0.3), 0 18px 36px rgb(0 0 0 / 0.55);
   --sombra-amarela: 0 4px 8px rgb(0 0 0 / 0.3), 0 18px 36px rgb(255 204 0 / 0.16);
+  --sombra-marinha: 0 4px 8px rgb(0 0 0 / 0.4), 0 18px 36px rgb(0 0 0 / 0.65);
   --tom-do-cartao: color-mix(in oklab, var(--fundo-superficie), var(--destaque-azul) 10%);
 }
 

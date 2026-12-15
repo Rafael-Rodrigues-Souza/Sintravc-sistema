@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { apertar } from "./entrar";
 import { consultar } from "./banco";
-import { assentar, semAnimacao } from "./responsivo";
+import { conferirCartaoQueLevanta, estiloDoMovimento, levantado } from "./movimento";
+import { semAnimacao } from "./responsivo";
 
 /**
  * Ajudantes dos e2e da Página inicial (E62). A Home é uma só no banco: cada teste volta ao estado da
@@ -201,28 +202,14 @@ export async function carrosselComDois(titulo: string) {
 
 /** O movimento da Home com o mouse (E83), igual no site e na prévia do painel. Precisa do carrossel com mais de um slide. */
 export async function conferirMovimentoDaHome(page: Page, reduz: boolean) {
-  const estilo = (alvo: Locator) => alvo.evaluate((e) => ({ sobe: getComputedStyle(e).translate, sombra: getComputedStyle(e).boxShadow }));
-  const levantado = (px: number) => (reduz ? "none" : `0px -${px}px`);
-
-  const cartao = page.getByTestId("acesso-rapido").getByRole("link").first();
-  await cartao.scrollIntoViewIfNeeded();
-  const antes = await estilo(cartao);
-  await cartao.hover();
-  await semAnimacao(page);
-  expect((await estilo(cartao)).sobe).toBe(levantado(6));
-  expect((await estilo(cartao)).sombra).not.toBe(antes.sombra);
-  // Na beira de baixo, o cartão continua levantado em vez de subir e descer.
-  const area = (await cartao.locator("..").boundingBox())!;
-  await page.mouse.move(area.x + area.width / 2, area.y + area.height - 2);
-  await assentar(page);
-  await semAnimacao(page);
-  expect((await estilo(cartao)).sobe).toBe(levantado(6));
+  const estilo = estiloDoMovimento;
+  await conferirCartaoQueLevanta(page, page.getByTestId("acesso-rapido").getByRole("link").first(), reduz);
 
   const carrossel = page.getByTestId("carrossel-home");
   const seta = carrossel.getByRole("button", { name: "Próximo destaque" });
   await seta.hover();
   await semAnimacao(page);
-  expect((await estilo(seta)).sobe).toBe(levantado(2));
+  expect((await estilo(seta)).sobe).toBe(levantado(2, reduz));
   const traco = carrossel.getByRole("button", { name: /^Ir para o destaque 2/ });
   await traco.hover();
   await semAnimacao(page);

@@ -17,7 +17,8 @@ export type ComunicadoNaPagina = ComunicadoNaFaixa & {
  * da faixa, nele, com setas e deslize para os outros.
  *
  * O cartão inteiro é a área do botão do título (o `after:` cobre o cartão); o “Saiba mais” fica por
- * cima, para continuar sendo um link à parte.
+ * cima, para continuar sendo um link à parte. Com o mouse, o cartão levanta (E83); apertar o “Saiba mais”
+ * (`acao-no-cartao`) não encolhe o cartão.
  */
 export function ListaComunicados({ comunicados }: { comunicados: ComunicadoNaPagina[] }) {
   const [aberta, setAberta] = React.useState(false);
@@ -28,8 +29,8 @@ export function ListaComunicados({ comunicados }: { comunicados: ComunicadoNaPag
     <>
       <ol ref={lista} aria-label="Comunicados no ar, na ordem da fila" className="flex flex-col gap-3">
         {comunicados.map((c, i) => (
-          <li key={c.id}>
-            <article className="relative flex flex-col gap-2 rounded-[16px] bg-destaque-amarelo p-4 text-destaque-marinho-fixo transition-[filter] hover:brightness-[0.97] lg:px-5">
+          <li key={c.id} className="area-do-cartao flex">
+            <article className="cartao-interativo relative flex w-full flex-col gap-2 rounded-[16px] bg-destaque-amarelo p-4 text-destaque-marinho-fixo lg:px-5">
               <div className="flex flex-col gap-0.5">
                 <h2 className="texto-titulo-card-pequeno break-words lg:texto-titulo-card">
                   <button
@@ -52,7 +53,7 @@ export function ListaComunicados({ comunicados }: { comunicados: ComunicadoNaPag
               </div>
               <p className="texto-pequeno break-words whitespace-pre-line">{c.texto}</p>
               {c.link ? (
-                <SaibaMais link={c.link} sobre={c.titulo} className="alvo-toque relative z-10 self-start" />
+                <SaibaMais link={c.link} sobre={c.titulo} className="acao-no-cartao alvo-toque relative z-10 self-start" />
               ) : null}
             </article>
           </li>

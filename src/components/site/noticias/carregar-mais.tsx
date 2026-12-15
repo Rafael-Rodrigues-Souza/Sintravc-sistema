@@ -69,7 +69,7 @@ export function CarregarMais({
       {extras.length > 0 ? (
         <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {extras.map((n) => (
-            <li key={n.id} className={cn("flex", ENTRA_ESMAECENDO)}>
+            <li key={n.id} className={cn("area-do-cartao flex", ENTRA_ESMAECENDO)}>
               <CartaoNoticia noticia={n} refDoLink={n.id === focarEm ? primeiraNova : undefined} className="w-full" />
             </li>
           ))}
@@ -80,7 +80,7 @@ export function CarregarMais({
       </p>
       {ultima < total ? (
         <div data-substitui="paginacao" className={cn("justify-center", className)}>
-          <Button carregando={esperaVisivel} type="button" variant="secundario" onClick={carregar} disabled={carregando} className="w-full sm:w-auto">
+          <Button carregando={esperaVisivel} type="button" variant="secundario" onClick={carregar} disabled={carregando} className="botao-que-levanta w-full sm:w-auto">
             {esperaVisivel ? "Carregando…" : NOTICIAS_PAGINA.carregarMais}
           </Button>
         </div>
