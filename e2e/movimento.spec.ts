@@ -1,8 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
+import { consultar } from "./banco";
 import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { conferirEspera, segurarPaginaNova } from "./espera";
+import { conferirCartaoQueLevanta, estiloDoMovimento, levantado } from "./movimento";
+import { publicarNoticiaPelaTela } from "./noticias";
 import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
 import { entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
 
@@ -313,4 +316,181 @@ test("submenu do site: depois de um clique com o mouse, o clique sem ponteiro (l
   await expect(botao).toHaveAttribute("aria-expanded", "true");
   await clicarSemPonteiro();
   await expect(botao).toHaveAttribute("aria-expanded", "false");
+});
+
+/*
+ * Cartões, listas e botões do resto do site (E83, #124): Notícias, a notícia aberta e Comunicados. As duas
+ * notícias são publicadas pela tela (numa janela de computador, também nos aparelhos de toque); o
+ * comunicado vai ao ar pelo banco, porque o que se testa aqui é só a página.
+ */
+type DadosDoMovimento = { noticia: string; comunicado: string; marca: number };
+
+async function prepararTelasDoSite(browser: Browser, baseURL: string | undefined): Promise<DadosDoMovimento> {
+  const marca = Date.now();
+  const contexto = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+  try {
+    const painel = await contexto.newPage();
+    await entrarComo(painel, pessoas.com, "/painel");
+    const id = await publicarNoticiaPelaTela(painel, `Movimento e2e com fonte ${marca}`, {
+      fonte: { titulo: `Fonte do movimento ${marca}`, url: "https://www.gov.br/trabalho" },
+    });
+    await publicarNoticiaPelaTela(painel, `Movimento e2e mais nova ${marca}`);
+    const [{ slug } = { slug: "" }] = await consultar((sql) => sql<{ slug: string }[]>`select slug from conteudo where id = ${id!}`);
+    const [{ id: comunicado } = { id: "" }] = await consultar(
+      (sql) => sql<{ id: string }[]>`
+        insert into comunicado (titulo, texto, link_url, inicio, fim, ordem_fila, estado, ja_publicado, publicado_em, criado_por, atualizado_por)
+        values (${`Comunicado do movimento ${marca}`}, 'Texto do comunicado do movimento.', 'https://www.gov.br/trabalho',
+          now() - interval '5 minutes', now() + interval '1 day', 0, 'publicado', true, now(), ${pessoas.com.id}, ${pessoas.com.id})
+        returning id`,
+    );
+    return { noticia: `/noticias/${slug}`, comunicado, marca };
+  } finally {
+    await contexto.close();
+  }
+}
+
+const tirarComunicado = (id: string) => consultar((sql) => sql`delete from comunicado where id = ${id} returning id`);
+
+const cartaoDaGrade = (page: Page) => page.getByTestId("grade-noticias").locator("article").first();
+const linhaDasMaisLidas = (page: Page) => page.getByRole("region", { name: "Mais lidas da semana" }).getByRole("link").first();
+const cartaoDeComunicado = (page: Page) => page.getByRole("list", { name: "Comunicados no ar, na ordem da fila" }).locator("article").first();
+const linhaDasRecentes = (page: Page) => page.getByRole("complementary", { name: /Notícias recentes/ }).getByRole("link").first();
+const linhaDaFonte = (page: Page) => page.getByRole("region", { name: "Fontes e anexos" }).getByRole("link").first();
+const cartaoDoLeiaTambem = (page: Page) => page.getByRole("region", { name: /Mais notícias/ }).getByRole("listitem").locator("article").first();
+
+/** Passa o mouse e devolve o estilo depois da transição. */
+async function comOMouse(page: Page, alvo: Locator) {
+  await alvo.scrollIntoViewIfNeeded();
+  await alvo.hover();
+  await semAnimacao(page);
+}
+const corEDecoracao = (alvo: Locator) => alvo.evaluate((e) => ({ cor: getComputedStyle(e).color, linha: getComputedStyle(e).textDecorationLine }));
+const andou = (alvo: Locator) => alvo.evaluate((e) => getComputedStyle(e).translate);
+
+test("Notícias, notícia aberta e Comunicados: os cartões que são link levantam, as linhas andam e, no marinho, o título só ganha o sublinhado", async ({ page, browser, baseURL }) => {
+  const dados = await prepararTelasDoSite(browser, baseURL);
+  try {
+    await semAvisoDeCookies(page, baseURL);
+    await page.goto("/noticias");
+
+    await conferirCartaoQueLevanta(page, cartaoDaGrade(page), false);
+
+    // Destaque, sobre o marinho: levanta, e o título não muda de cor.
+    const destaque = page.getByTestId("destaque");
+    const tituloDoDestaque = destaque.getByRole("heading").getByRole("link");
+    const antes = await corEDecoracao(tituloDoDestaque);
+    await comOMouse(page, destaque);
+    expect((await estiloDoMovimento(destaque)).sobe).toBe(levantado(6, false));
+    expect(await corEDecoracao(tituloDoDestaque)).toEqual({ cor: antes.cor, linha: "underline" });
+
+    // Mais lidas, sobre o marinho: a linha anda e o título só ganha o sublinhado.
+    const lida = linhaDasMaisLidas(page);
+    const tituloDaLida = lida.locator(".texto-titulo-card-pequeno");
+    const corDaLida = (await corEDecoracao(tituloDaLida)).cor;
+    await comOMouse(page, lida);
+    expect(await andou(lida.locator(".mov-texto"))).toBe("4px");
+    expect(await corEDecoracao(tituloDaLida)).toEqual({ cor: corDaLida, linha: "underline" });
+
+    // Os chips de assunto e a paginação não levantam.
+    const chip = page.getByRole("navigation", { name: /assunto/i }).getByRole("link").first();
+    if (await chip.count()) {
+      await comOMouse(page, chip);
+      expect(await andou(chip)).toBe("none");
+    }
+    const paginacao = page.getByRole("navigation", { name: /paginação/i }).getByRole("link").first();
+    if (await paginacao.isVisible()) {
+      await comOMouse(page, paginacao);
+      expect(await andou(paginacao)).toBe("none");
+    }
+
+    // Com menos movimento pedido, o cartão ganha a sombra sem sair do lugar.
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await conferirCartaoQueLevanta(page, cartaoDaGrade(page), true);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    // Notícia aberta: a fonte anda, e o cartão do “Leia também” levanta.
+    await page.goto(dados.noticia);
+    await comOMouse(page, linhaDaFonte(page));
+    expect(await andou(linhaDaFonte(page).locator(".mov-texto"))).toBe("4px");
+    await conferirCartaoQueLevanta(page, cartaoDoLeiaTambem(page), false);
+
+    // Comunicados: o cartão amarelo levanta, e a notícia recente anda.
+    await page.goto("/comunicados");
+    await conferirCartaoQueLevanta(page, cartaoDeComunicado(page), false);
+    await comOMouse(page, linhaDasRecentes(page));
+    expect(await andou(linhaDasRecentes(page).locator(".mov-texto"))).toBe("4px");
+  } finally {
+    await tirarComunicado(dados.comunicado);
+  }
+});
+
+test("Comunicados: apertar o “Saiba mais” não encolhe nem abaixa o cartão; apertar o cartão encolhe", async ({ page, browser, baseURL }) => {
+  const dados = await prepararTelasDoSite(browser, baseURL);
+  try {
+    await semAvisoDeCookies(page, baseURL);
+    await page.goto("/comunicados");
+    const cartao = cartaoDeComunicado(page);
+    const escala = () => cartao.evaluate((e) => getComputedStyle(e).scale);
+
+    await comOMouse(page, cartao.getByRole("link", { name: /Saiba mais/ }));
+    await page.mouse.down();
+    await semAnimacao(page);
+    expect(await escala()).toBe("none");
+    expect((await estiloDoMovimento(cartao)).sobe).toBe(levantado(6, false));
+    // Solta fora do link, para não abrir a outra aba.
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+
+    // O botão do título cobre o cartão inteiro (o after): apertar o cartão é apertar ele.
+    await comOMouse(page, cartao.getByRole("button", { name: /ver em destaque/ }));
+    await page.mouse.down();
+    await semAnimacao(page);
+    expect(await escala()).not.toBe("none");
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  } finally {
+    await tirarComunicado(dados.comunicado);
+  }
+});
+
+test("no toque, nada se desloca em Notícias, na notícia aberta e em Comunicados @responsivo", async ({ page, browser, baseURL, hasTouch }) => {
+  test.skip(!hasTouch, "só nos aparelhos de toque");
+  const dados = await prepararTelasDoSite(browser, baseURL);
+  try {
+    await semAvisoDeCookies(page, baseURL);
+    const telas: [string, [string, (p: Page) => Locator, (l: Locator) => Locator][]][] = [
+      [
+        "/noticias",
+        [
+          ["cartão da grade", cartaoDaGrade, (l) => l],
+          ["Destaque", (p) => p.getByTestId("destaque"), (l) => l],
+          ["Mais lidas", linhaDasMaisLidas, (l) => l.locator(".mov-texto")],
+        ],
+      ],
+      [
+        dados.noticia,
+        [
+          ["fonte", linhaDaFonte, (l) => l.locator(".mov-texto")],
+          ["Leia também", cartaoDoLeiaTambem, (l) => l],
+        ],
+      ],
+      [
+        "/comunicados",
+        [
+          ["comunicado", cartaoDeComunicado, (l) => l],
+          ["notícia recente", linhaDasRecentes, (l) => l.locator(".mov-texto")],
+        ],
+      ],
+    ];
+    for (const [endereco, alvos] of telas) {
+      await page.goto(endereco);
+      for (const [nome, achar, quemAnda] of alvos) {
+        await comOMouse(page, achar(page));
+        expect(await andou(quemAnda(achar(page))), `${nome} em ${endereco}`).toBe("none");
+      }
+    }
+  } finally {
+    await tirarComunicado(dados.comunicado);
+  }
 });

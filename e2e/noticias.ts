@@ -5,7 +5,8 @@ import sharp from "sharp";
  * Escreve e publica uma notícia pelo editor, como a pessoa faria (comunicados, notícias no site).
  * Com `fixar`, marca “Fixar no topo de Notícias” (a data sugerida fica) antes de publicar (E59).
  * Com `capa`, envia uma imagem de capa pelo seletor e usa o texto como texto alternativo (o carrossel
- * da Home só aceita notícia com capa, E62). `capaLargura` muda o tamanho da foto (16:9) enviada.
+ * da Home só aceita notícia com capa, E62). `capaLargura` muda o tamanho da foto (16:9) enviada. Com
+ * `fonte`, acrescenta um link em “Fontes, links e anexos” (só na tela larga, onde a seção fica aberta).
  */
 export async function publicarNoticiaPelaTela(
   page: Page,
@@ -16,7 +17,8 @@ export async function publicarNoticiaPelaTela(
     fixar = false,
     capa,
     capaLargura = 1200,
-  }: { categoria?: string; linhaFina?: string; fixar?: boolean; capa?: string; capaLargura?: number } = {},
+    fonte,
+  }: { categoria?: string; linhaFina?: string; fixar?: boolean; capa?: string; capaLargura?: number; fonte?: { titulo: string; url: string } } = {},
 ) {
   await page.goto("/painel/conteudos/noticia/nova");
   const salvo = () => expect(page.getByTestId("status-do-salvamento")).toContainText("Salvo automaticamente às");
@@ -40,6 +42,15 @@ export async function publicarNoticiaPelaTela(
     await expect(seletor.getByRole("button", { name: nome, pressed: true })).toBeVisible();
     await seletor.getByRole("button", { name: "Usar este arquivo" }).click();
     await page.getByLabel("Texto alternativo").fill(capa);
+    await salvo();
+  }
+  if (fonte) {
+    await page.getByRole("button", { name: "Adicionar link" }).click();
+    const janela = page.getByRole("dialog", { name: "Adicionar link" });
+    await janela.getByLabel("Título").fill(fonte.titulo);
+    await janela.getByLabel("Endereço").fill(fonte.url);
+    await janela.getByRole("button", { name: "Adicionar link" }).click();
+    await expect(janela).toBeHidden();
     await salvo();
   }
   if (fixar) {
