@@ -6,6 +6,7 @@ import { RESPONSIVO } from "../playwright.config";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
+import { conferirEspera, segurarPaginaNova } from "./espera";
 import { consultar } from "./banco";
 import { adicionarEpisodioPelaTela, idNovo, limparRadio } from "./radio";
 import { entrarComo, semRolagemLateral } from "./responsivo";
@@ -167,14 +168,22 @@ test("busca e tema: filtram pela URL; tema sem episódio mostra o vazio com “L
   }
 });
 
-test("“Carregar mais episódios” acrescenta a próxima leva, com o foco no primeiro novo", async ({ page }) => {
+test("“Carregar mais episódios” acrescenta a próxima leva, com o foco no primeiro novo; enquanto espera, o link esmaece e os novos entram esmaecendo", async ({ page }) => {
   await episodiosNoBanco(8);
+  const soltar = await segurarPaginaNova(page);
   await page.goto("/radio-chofer");
   await expect(cartoes(page)).toHaveCount(6);
-  await page.getByRole("link", { name: "Carregar mais episódios" }).click();
+  // Pelo endereço: o nome do link muda para “Carregando…” durante a espera.
+  const mais = page.locator(`a[href*="leva=2"]`);
+  await mais.click();
+  await conferirEspera(mais);
+  await expect(mais).toHaveText("Carregando…");
+  await soltar();
   await expect(cartoes(page)).toHaveCount(8);
   await expect(page).toHaveURL(/leva=2/);
   await expect(cartoes(page).nth(6).getByRole("heading")).toBeFocused();
+  await expect(cartoes(page).nth(6)).toHaveClass(/\banimate-in\b/);
+  await expect(cartoes(page).nth(5)).not.toHaveClass(/\banimate-in\b/);
   await expect(page.getByRole("link", { name: "Carregar mais episódios" })).toHaveCount(0);
 });
 
@@ -248,4 +257,17 @@ test.describe("Rádio Chofer no site, no celular", { tag: "@responsivo" }, () =>
 test("um id qualquer na rota da capa não vira proxy: 404", async ({ request }) => {
   const resposta = await request.get(`/radio-chofer/capa/${idNovo()}`);
   expect(resposta.status()).toBe(404);
+});
+
+test("espera visível: a busca enviada esmaece enquanto a página nova não chega", async ({ page }) => {
+  await episodiosNoBanco(2);
+  const soltar = await segurarPaginaNova(page);
+  await page.goto("/radio-chofer");
+  const busca = page.getByRole("search");
+  await busca.getByRole("searchbox").fill("arquivo 1");
+  await busca.getByRole("searchbox").press("Enter");
+  await conferirEspera(busca);
+  await soltar();
+  await expect(page).toHaveURL(/busca=arquivo/);
+  await expect(busca.locator("[data-carregando]")).toHaveCount(0);
 });

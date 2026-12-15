@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { NavigationMenu } from "radix-ui";
 import { useRef, useState } from "react";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ function Item({ item, caminho }: { item: ItemDeMenu; caminho: string }) {
       <NavigationMenu.Link asChild active={ativo}>
         <Link href={item.href} aria-current={ativo ? "page" : undefined} className={cn(rotulo, "alvo-toque", ativo ? pilulaAtiva : pilulaInativa)}>
           {item.rotulo}
+          <AoCarregarLink />
         </Link>
       </NavigationMenu.Link>
     </NavigationMenu.Item>
@@ -64,6 +66,7 @@ function Grupo({ grupo, caminho, aoAbrir }: { grupo: GrupoDeMenu; caminho: strin
                     )}
                   >
                     {item.rotulo}
+                    <AoCarregarLink />
                   </Link>
                 </NavigationMenu.Link>
               </li>

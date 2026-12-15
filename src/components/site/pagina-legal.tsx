@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { Alerta } from "@/components/ui/alerta";
 import type { TextoJuridico } from "@/conteudo/juridico";
 import { PAGINA_LEGAL } from "@/conteudo/site";
@@ -42,6 +43,7 @@ export function PaginaLegal({ titulo, href, texto }: { titulo: string; href: str
                       )}
                     >
                       {item.rotulo}
+                      <AoCarregarLink />
                     </Link>
                   </li>
                 );

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { apertar } from "./entrar";
+import { conferirEspera, segurarPaginaNova } from "./espera";
 import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
 import { entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
 
@@ -286,4 +287,16 @@ test("submenu do site no toque e no teclado: o grupo abre e fecha, e Esc fecha @
   await page.keyboard.press("Escape");
   await expect(item).toBeHidden();
   await expect(botao).toBeFocused();
+});
+
+test("espera visível: a aba tocada esmaece enquanto a página nova não chega", async ({ page, baseURL }) => {
+  await semAvisoDeCookies(page, baseURL);
+  const soltar = await segurarPaginaNova(page);
+  await page.goto("/sindicato/instituicao");
+  const aba = page.getByRole("navigation", { name: "Sindicato" }).getByRole("link", { name: "Diretoria" });
+  await aba.click();
+  await conferirEspera(aba);
+  await soltar();
+  await expect(page.getByRole("heading", { level: 1, name: "Diretoria" })).toBeVisible();
+  await expect(aba.locator("[data-carregando]")).toHaveCount(0);
 });

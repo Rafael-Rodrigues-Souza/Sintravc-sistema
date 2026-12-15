@@ -6,6 +6,7 @@ import postgres from "postgres";
 import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
+import { segurarPaginaNova } from "./espera";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { acaoDaLinha, entrarComo, pessoas, semRolagemLateral } from "./responsivo";
 
@@ -268,11 +269,16 @@ test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => 
       // “Carregar mais” está no lugar da paginação escondida (#112), ligação que a skill conferir-responsivo lê.
       const idDaPaginacao = await page.locator("nav[aria-label=Paginação]").getAttribute("id");
       await expect(page.locator(`[data-substitui="${idDaPaginacao}"]`).getByRole("button", { name: "Carregar mais notícias" })).toBeVisible();
+      const soltar = await segurarPaginaNova(page);
       await apertar(page.getByRole("button", { name: "Carregar mais notícias" }), hasTouch);
+      // Esperando a resposta: o botão avisa que está ocupado, e o ícone gira.
+      await expect(page.locator(`[data-substitui="${idDaPaginacao}"] button`)).toHaveAttribute("aria-busy", "true");
+      await soltar();
       await expect(page.getByRole("status").filter({ hasText: /Mais \d+ notícias? carregadas?\./ })).toBeAttached();
       await expect(page.locator("main article")).not.toHaveCount(6);
       // O foco vai para a primeira notícia nova.
       await expect(page.locator(":focus")).toHaveAttribute("href", /^\/noticias\/.+/);
+      await expect(page.locator(":focus").locator("xpath=ancestor::li[1]")).toHaveClass(/\banimate-in\b/);
     } else {
       await expect(page.getByRole("navigation", { name: "Paginação" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Carregar mais notícias" })).toBeHidden();

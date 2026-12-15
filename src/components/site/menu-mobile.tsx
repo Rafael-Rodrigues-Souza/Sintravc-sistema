@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Button } from "@/components/ui/button";
 import { JANELA_ESMAECE } from "@/components/ui/janela";
@@ -28,6 +29,7 @@ function ItemDoMenu({ item, caminho, aoNavegar }: { item: ItemDeMenu; caminho: s
       <Link href={item.href} aria-current={ativo ? "page" : undefined} onClick={aoNavegar} className={cn(linha, "text-[18px] font-bold text-texto-primario")}>
         <span aria-hidden className={cn("h-6 w-1 rounded-full", ativo ? "bg-destaque-amarelo" : "hidden")} />
         {item.rotulo}
+        <AoCarregarLink />
       </Link>
     </li>
   );
@@ -57,6 +59,7 @@ function GrupoDoMenu({ grupo, caminho, aoNavegar }: { grupo: GrupoDeMenu; caminh
                 )}
               >
                 {item.rotulo}
+                <AoCarregarLink />
               </Link>
             </li>
           );

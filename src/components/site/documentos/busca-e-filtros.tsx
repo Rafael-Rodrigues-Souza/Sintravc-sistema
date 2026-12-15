@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { AoCarregarLink, AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Input } from "@/components/ui/input";
 import { DOCUMENTOS_PAGINA } from "@/conteudo/site";
@@ -85,6 +86,7 @@ export function BuscaEFiltros({
               className="alvo-toque flex size-8 items-center justify-center rounded-full text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               <IconeFigma src="/site/icone-fechar.svg" tamanho={16} />
+              <AoCarregarLink />
             </Link>
           ) : null}
           <button
@@ -132,6 +134,7 @@ export function BuscaEFiltros({
           {t.buscar}
         </button>
       </noscript>
+      <AoCarregarFormulario />
     </Form>
   );
 }

@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { useRef } from "react";
 
+import { AoCarregarLink, AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Input } from "@/components/ui/input";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
@@ -42,6 +43,7 @@ export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
             className="alvo-toque absolute top-1/2 right-3 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             <IconeFigma src="/site/icone-fechar.svg" tamanho={16} />
+            <AoCarregarLink />
           </Link>
         ) : null}
       </div>
@@ -67,6 +69,7 @@ export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
           Buscar
         </button>
       </noscript>
+      <AoCarregarFormulario />
     </Form>
   );
 }

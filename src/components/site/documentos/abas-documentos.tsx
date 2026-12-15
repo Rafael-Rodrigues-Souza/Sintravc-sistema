@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { DOCUMENTOS_PAGINA } from "@/conteudo/site";
 import type { AbaDocumentos } from "@/lib/documentos-do-site/filtros";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export function AbasDocumentos({ atual }: { atual: AbaDocumentos }) {
                 )}
               >
                 {item.rotulo}
+                <AoCarregarLink />
               </Link>
             </li>
           );
