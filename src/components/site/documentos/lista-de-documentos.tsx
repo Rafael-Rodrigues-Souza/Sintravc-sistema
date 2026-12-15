@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { CartaoDocumento } from "@/components/site/cartao-documento";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function ListaDeDocumentos({ aba, filtros, lista }: { aba: AbaDocumentos;
             <Link href={enderecoDaAba(aba, { ...filtros, mais: filtros.mais + 1 })} scroll={false}>
               <Plus aria-hidden />
               {t.carregarMais}
+              <AoCarregarLink />
             </Link>
           </Button>
         </div>

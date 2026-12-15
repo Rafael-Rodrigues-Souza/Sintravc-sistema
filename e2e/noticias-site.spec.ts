@@ -5,7 +5,9 @@ import postgres from "postgres";
 
 import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
+import { segurarPaginaNova } from "./espera";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { acaoDaLinha, entrarComo, pessoas, semRolagemLateral } from "./responsivo";
 
@@ -21,10 +23,6 @@ async function consultar<T extends object>(consulta: (sql: postgres.Sql) => Prom
   } finally {
     await sql.end();
   }
-}
-
-async function semAviso(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
 }
 
 async function noticiaPelaManchete(manchete: string) {
@@ -44,7 +42,7 @@ const destaque = (page: Page) => page.getByTestId("destaque");
 
 test.describe("Notícias no site", () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("CA-US02.1: escolher a categoria “Jurídico” mostra só as publicadas dessa categoria; busca e ordem pela tela", async ({ page }) => {
@@ -253,7 +251,7 @@ async function garantirVolume(minimo: number) {
 
 test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("lista sem rolagem lateral, assuntos que rolam para o lado e, no celular, “Carregar mais” que leva o foco", async ({ page, hasTouch }) => {
@@ -268,11 +266,16 @@ test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => 
       // “Carregar mais” está no lugar da paginação escondida (#112), ligação que a skill conferir-responsivo lê.
       const idDaPaginacao = await page.locator("nav[aria-label=Paginação]").getAttribute("id");
       await expect(page.locator(`[data-substitui="${idDaPaginacao}"]`).getByRole("button", { name: "Carregar mais notícias" })).toBeVisible();
+      const soltar = await segurarPaginaNova(page);
       await apertar(page.getByRole("button", { name: "Carregar mais notícias" }), hasTouch);
+      // Esperando a resposta: o botão avisa que está ocupado, e o ícone gira.
+      await expect(page.locator(`[data-substitui="${idDaPaginacao}"] button`)).toHaveAttribute("aria-busy", "true");
+      await soltar();
       await expect(page.getByRole("status").filter({ hasText: /Mais \d+ notícias? carregadas?\./ })).toBeAttached();
       await expect(page.locator("main article")).not.toHaveCount(6);
       // O foco vai para a primeira notícia nova.
       await expect(page.locator(":focus")).toHaveAttribute("href", /^\/noticias\/.+/);
+      await expect(page.locator(":focus").locator("xpath=ancestor::li[1]")).toHaveClass(/\banimate-in\b/);
     } else {
       await expect(page.getByRole("navigation", { name: "Paginação" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Carregar mais notícias" })).toBeHidden();

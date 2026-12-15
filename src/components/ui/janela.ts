@@ -13,3 +13,6 @@ export const JANELA_CENTRAL = `${JANELA_ESMAECE} ease-(--curva-saida) data-[stat
 /** O painel preso à direita: desliza. */
 export const JANELA_LATERAL =
   "duration-(--tempo-painel) ease-(--curva-gaveta) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=closed]:duration-(--tempo-medio) data-[state=open]:animate-in data-[state=open]:slide-in-from-right";
+
+/** O que chega numa lista já aberta (“Carregar mais”): esmaece ao entrar. */
+export const ENTRA_ESMAECENDO = "animate-in duration-(--tempo-medio) fade-in-0";

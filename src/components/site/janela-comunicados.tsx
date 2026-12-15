@@ -5,7 +5,9 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { JANELA_ESMAECE } from "@/components/ui/janela";
 import { useFecharPeloVoltar } from "@/components/use-fechar-pelo-voltar";
+import { cn } from "@/lib/utils";
 
 import { useDeslize, vizinhoNaFila } from "./deslize";
 import type { ComunicadoNaFaixa } from "./faixa-comunicado";
@@ -56,7 +58,7 @@ export function JanelaComunicados({
   return (
     <DialogPrimitive.Root open={aberta} onOpenChange={mudar}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-visualizador data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-visualizador", JANELA_ESMAECE)} />
         <DialogPrimitive.Content
           data-testid="janela-comunicados"
           data-fundo
@@ -76,7 +78,7 @@ export function JanelaComunicados({
             // Tocar fora (no fundo, fora do cartão e dos botões) fecha.
             if ((evento.target as HTMLElement).hasAttribute("data-fundo")) mudar(false);
           }}
-          className="fixed inset-0 z-50 flex touch-pan-y touch-pinch-zoom flex-col overflow-y-auto text-texto-invertido outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
+          className={cn("fixed inset-0 z-50 flex touch-pan-y touch-pinch-zoom flex-col overflow-y-auto text-texto-invertido outline-none", JANELA_ESMAECE)}
         >
           <div
             // Barra opaca, como no visualizador da Mídia: o contraste não depende do site que aparece atrás.

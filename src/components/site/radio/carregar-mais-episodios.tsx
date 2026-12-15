@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { useEsperaVisivel } from "@/components/ao-carregar";
 import { RADIO_PAGINA } from "@/conteudo/site";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,8 @@ export function CarregarMaisEpisodios({
   const pedido = React.useRef<number | null>(null);
   const [aviso, setAviso] = React.useState("");
 
+  const esperaVisivel = useEsperaVisivel(carregando);
+
   React.useEffect(() => {
     if (pedido.current === null || jaMostrados <= pedido.current) return;
     const titulos = document.querySelectorAll<HTMLElement>('[data-testid="cartao-episodio"] h3');
@@ -48,15 +51,17 @@ export function CarregarMaisEpisodios({
           href={href}
           scroll={false}
           aria-disabled={carregando || undefined}
+          aria-busy={carregando || undefined}
           onClick={(evento) => {
             if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0) return;
             evento.preventDefault();
             pedido.current = jaMostrados;
             iniciar(() => router.push(href, { scroll: false }));
           }}
-          className="alvo-toque inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-borda-forte px-6 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring aria-disabled:opacity-60 sm:w-auto"
+          className="alvo-toque inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-borda-forte px-6 texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring sm:w-auto"
         >
-          {carregando ? "Carregando…" : RADIO_PAGINA.carregarMais}
+          {esperaVisivel ? "Carregando…" : RADIO_PAGINA.carregarMais}
+          {carregando ? <span hidden data-carregando /> : null}
         </Link>
       ) : null}
     </div>

@@ -3,6 +3,7 @@
 import Form from "next/form";
 import { useRef } from "react";
 
+import { AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 
 /**
@@ -66,6 +67,7 @@ export function SeletorDeFiltro({
           Filtrar
         </button>
       </noscript>
+      <AoCarregarFormulario />
     </Form>
   );
 }

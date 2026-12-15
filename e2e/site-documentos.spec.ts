@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { semAvisoDeCookies } from "./dados-do-site";
 import { diaNaBahiaDaquiA, publicarDocumentoPelaTela } from "./documentos";
 import { entrarComo, pessoas, semRolagemLateral } from "./responsivo";
 
@@ -25,10 +26,6 @@ const ACORDO = { titulo: `Acordo coletivo da garagem ${MARCA}`, numero: `ACT ${M
 const SO_NO_PDF = `PALAVRA${MARCA}PDF`;
 let idPrazo = "";
 
-async function semAviso(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
-}
-
 const lista = (page: Page) => page.getByTestId("lista-documentos");
 const seletorTipo = (page: Page) => page.getByLabel("Tipo", { exact: true });
 const seletorAno = (page: Page) => page.getByLabel("Ano", { exact: true });
@@ -36,7 +33,7 @@ const busca = (page: Page) => page.getByRole("searchbox");
 
 test.describe("Documentos no site", () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("o ADM publica dois editais e um acordo pelo painel", async ({ page }) => {
@@ -260,7 +257,7 @@ test.describe("Documentos no celular e no tablet", { tag: "@responsivo" }, () =>
   });
 
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   for (const endereco of ["/documentos/editais", "/documentos/acordos-coletivos"]) {

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { acaoMaisNoticias, type PedidoMaisNoticias } from "@/app/(site)/noticias/acoes";
+import { useEsperaVisivel } from "@/components/ao-carregar";
 import { Button } from "@/components/ui/button";
+import { ENTRA_ESMAECENDO } from "@/components/ui/janela";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import type { NoticiaDoSite } from "@/lib/noticias-do-site/consultas";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,7 @@ export function CarregarMais({
   const [total, setTotal] = useState(paginas);
   const [aviso, setAviso] = useState("");
   const [carregando, iniciar] = useTransition();
+  const esperaVisivel = useEsperaVisivel(carregando);
   const primeiraNova = useRef<HTMLAnchorElement>(null);
   const [focarEm, setFocarEm] = useState<string | null>(null);
 
@@ -66,7 +69,7 @@ export function CarregarMais({
       {extras.length > 0 ? (
         <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {extras.map((n) => (
-            <li key={n.id} className="flex">
+            <li key={n.id} className={cn("flex", ENTRA_ESMAECENDO)}>
               <CartaoNoticia noticia={n} refDoLink={n.id === focarEm ? primeiraNova : undefined} className="w-full" />
             </li>
           ))}
@@ -77,8 +80,8 @@ export function CarregarMais({
       </p>
       {ultima < total ? (
         <div data-substitui="paginacao" className={cn("justify-center", className)}>
-          <Button type="button" variant="secundario" onClick={carregar} disabled={carregando} className="w-full sm:w-auto">
-            {carregando ? "Carregando…" : NOTICIAS_PAGINA.carregarMais}
+          <Button carregando={esperaVisivel} type="button" variant="secundario" onClick={carregar} disabled={carregando} className="w-full sm:w-auto">
+            {esperaVisivel ? "Carregando…" : NOTICIAS_PAGINA.carregarMais}
           </Button>
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { enderecoDaLista, faixaDePaginas, type FiltrosDaUrl } from "@/lib/noticias-do-site/filtros";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export function Paginacao({ filtros, pagina, paginas, className }: { filtros: Fi
           {pagina > 1 ? (
             <Link href={href(pagina - 1)} aria-label="Página anterior" className={cn(QUADRADO, "border border-borda-padrao bg-fundo-superficie hover:bg-fundo-superficie-alt")}>
               <IconeFigma src="/site/icone-seta-esquerda.svg" tamanho={18} />
+              <AoCarregarLink />
             </Link>
           ) : (
             <span aria-hidden className={cn(QUADRADO, "border border-borda-padrao bg-fundo-superficie opacity-40")}>
@@ -47,6 +49,7 @@ export function Paginacao({ filtros, pagina, paginas, className }: { filtros: Fi
                 )}
               >
                 {n}
+                <AoCarregarLink />
               </Link>
             </li>
           ),
@@ -55,6 +58,7 @@ export function Paginacao({ filtros, pagina, paginas, className }: { filtros: Fi
           {pagina < paginas ? (
             <Link href={href(pagina + 1)} aria-label="Próxima página" className={cn(QUADRADO, "border border-borda-padrao bg-fundo-superficie hover:bg-fundo-superficie-alt")}>
               <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
+              <AoCarregarLink />
             </Link>
           ) : (
             <span aria-hidden className={cn(QUADRADO, "border border-borda-padrao bg-fundo-superficie opacity-40")}>

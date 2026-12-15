@@ -9,13 +9,15 @@ import { CarregarMaisEpisodios } from "@/components/site/radio/carregar-mais-epi
 import { CartaoEpisodio } from "@/components/site/radio/cartao-episodio";
 import { LerTranscricao } from "@/components/site/radio/janela-transcricao";
 import { PlayerYoutube, ProvedorDoPlayer } from "@/components/site/radio/player-youtube";
+import { ENTRA_ESMAECENDO } from "@/components/ui/janela";
 import { RADIO_PAGINA } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
 import { linkFiliacao } from "@/lib/config-site/links";
-import { enderecoDoRadio, lerFiltrosDoRadio, temFiltroNoRadio } from "@/lib/episodios/filtros";
+import { enderecoDoRadio, EPISODIOS_POR_LEVA, lerFiltrosDoRadio, temFiltroNoRadio } from "@/lib/episodios/filtros";
 import { linhaAoVivo, linksDoCanal } from "@/lib/episodios/programa";
 import { episodiosDoSite, programaDoSite, temasDoSite, totalNoAr, ultimoPrograma } from "@/lib/episodios/site";
 import { metadadosDaPagina } from "@/lib/site/metadados";
+import { cn } from "@/lib/utils";
 
 const t = RADIO_PAGINA;
 
@@ -144,8 +146,9 @@ export default async function PaginaRadioChofer({ searchParams }: { searchParams
               </p>
             ) : null}
             <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {lista.itens.map((episodio) => (
-                <li key={episodio.id} className="flex">
+              {lista.itens.map((episodio, i) => (
+                // A leva que chegou pelo “Carregar mais” entra esmaecendo; a primeira, não.
+                <li key={episodio.id} className={cn("flex", filtros.leva > 1 && i >= (filtros.leva - 1) * EPISODIOS_POR_LEVA && ENTRA_ESMAECENDO)}>
                   <CartaoEpisodio episodio={episodio} />
                 </li>
               ))}

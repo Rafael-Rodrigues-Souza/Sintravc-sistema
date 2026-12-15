@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { cn } from "@/lib/utils";
 
 import { SINDICATO } from "./navegacao";
@@ -25,6 +26,7 @@ export function AbasSindicato({ atual }: { atual: string }) {
                 )}
               >
                 {item.rotulo}
+                <AoCarregarLink />
               </Link>
             </li>
           );

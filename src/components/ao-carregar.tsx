@@ -1,6 +1,7 @@
 "use client";
 
 import { useLinkStatus } from "next/link";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 /**
@@ -13,4 +14,21 @@ export function AoCarregarLink() {
 
 export function AoCarregarFormulario() {
   return useFormStatus().pending ? <span hidden data-carregando /> : null;
+}
+
+/** O mesmo atraso do `--atraso-espera` (`globals.css`): a espera que acaba antes disso não aparece. */
+export const ATRASO_DA_ESPERA_MS = 100;
+
+/** Para a espera que não é de um link nem de um formulário (uma transição, uma server action): fica verdadeiro só depois do atraso. */
+export function useEsperaVisivel(esperando: boolean) {
+  const [passou, setPassou] = useState(false);
+  useEffect(() => {
+    if (!esperando) return;
+    const relogio = setTimeout(() => setPassou(true), ATRASO_DA_ESPERA_MS);
+    return () => {
+      clearTimeout(relogio);
+      setPassou(false);
+    };
+  }, [esperando]);
+  return esperando && passou;
 }
