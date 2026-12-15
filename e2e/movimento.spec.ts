@@ -145,6 +145,26 @@ test("clicar no tema já ativo enquanto a troca anterior não terminou: vale o �
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
 
+test("botão redondo de tema: cada clique seguido alterna a partir do tema da vez anterior, e não do que estava na tela @responsivo", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  // Antes de montar, o rótulo ainda é “Alternar tema”.
+  test.skip((await page.getByRole("button", { name: /^(Alternar tema|Usar tema (claro|escuro))$/ }).filter({ visible: true }).count()) === 0, "o botão redondo é das telas estreitas");
+  const redondo = page.getByRole("button", { name: /^Usar tema (claro|escuro)$/ }).filter({ visible: true });
+  await expect(redondo.first()).toHaveAttribute("aria-label", "Usar tema escuro");
+  const html = page.locator("html");
+  // Claro → escuro, e o React já mostra o escuro.
+  await redondo.first().dispatchEvent("click");
+  await expect(redondo.first()).toHaveAttribute("aria-label", "Usar tema claro");
+  // Mais dois na mesma tarefa: escuro → claro → escuro.
+  await redondo.first().evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(html).not.toHaveAttribute("data-trocando-tema");
+  await expect(html).toHaveClass(/\bdark\b/);
+});
+
 test("clicar no tema que já está ativo guarda a escolha: depois, o aparelho não manda mais (E78)", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/contato");

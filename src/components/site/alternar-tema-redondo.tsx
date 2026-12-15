@@ -1,10 +1,10 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
-import { trocarTema } from "@/components/movimento";
+import { temaEmTroca, trocarTema } from "@/components/movimento";
 
 const semInscricao = () => () => {};
 
@@ -17,10 +17,18 @@ export function AlternarTemaRedondo() {
   const { resolvedTheme, setTheme } = useTheme();
   const montado = useSyncExternalStore(semInscricao, () => true, () => false);
   const escuro = montado && resolvedTheme === "dark";
+  // Com uma troca pendente, a tela ainda mostra o tema de antes: o próximo clique parte do último pedido.
+  const pedido = useRef<string | undefined>(undefined);
+  const alternar = (botao: HTMLButtonElement) => {
+    const base = temaEmTroca() && pedido.current ? pedido.current : resolvedTheme;
+    const proximo = base === "dark" ? "light" : "dark";
+    pedido.current = proximo;
+    trocarTema(botao, () => setTheme(proximo));
+  };
   return (
     <button
       type="button"
-      onClick={(e) => trocarTema(e.currentTarget, () => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}
+      onClick={(e) => alternar(e.currentTarget)}
       aria-label={!montado ? "Alternar tema" : escuro ? "Usar tema claro" : "Usar tema escuro"}
       className="flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
     >
