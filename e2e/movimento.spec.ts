@@ -83,10 +83,19 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       const original = document.startViewTransition.bind(document);
       const registro = Object.assign(window, { trocas: 0, animado: [] as string[] });
       document.startViewTransition = ((mudar: () => void) => {
+        // O que já animava antes do clique (o aviso de cookies entrando, a cor do botão com o mouse em cima) não conta.
+        const antes = new Set(document.getAnimations());
         const troca = original(mudar);
         if (registro.trocas++ === 0)
           void troca.ready.then(() => {
-            registro.animado = document.getAnimations().map((a) => (a.effect as KeyframeEffect).pseudoElement ?? "um elemento da página");
+            registro.animado = document
+              .getAnimations()
+              .filter((a) => !antes.has(a))
+              .map(
+                (a) =>
+                  (a.effect as KeyframeEffect).pseudoElement ??
+                  `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty} em ${(a.effect as KeyframeEffect).target?.outerHTML.slice(0, 120)}`,
+              );
           });
         return troca;
       }) as typeof document.startViewTransition;
