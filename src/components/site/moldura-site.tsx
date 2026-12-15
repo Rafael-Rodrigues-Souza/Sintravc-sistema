@@ -13,6 +13,7 @@ import { COOKIE_CONSENTIMENTO, lerEscolha } from "./consentimento-comum";
 import { COOKIE_COMUNICADOS_FECHADOS, lerFechados } from "./comunicados-fechados";
 import { FaixaComunicado } from "./faixa-comunicado";
 import { ProvedorSite } from "./provedor-site";
+import { MEDIR_O_TOPO } from "./home/altura-do-carrossel";
 import { Rodape } from "./rodape";
 
 /**
@@ -49,6 +50,8 @@ export async function MolduraSite({ children }: { children: React.ReactNode }) {
         </a>
         <Cabecalho linkFiliacao={filiacao} />
         <FaixaComunicado comunicados={faixa.comunicados} intervaloSegundos={faixa.intervaloSegundos} diasDoCookie={faixa.diasDoCookie} />
+        {/* Fica colado no fim do topo (cabeçalho ou faixa): o MEDIR_O_TOPO mede o elemento logo antes dele. Nada entre os dois. */}
+        <script dangerouslySetInnerHTML={{ __html: MEDIR_O_TOPO }} />
         <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>

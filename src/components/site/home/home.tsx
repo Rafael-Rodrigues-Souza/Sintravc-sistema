@@ -32,7 +32,7 @@ export async function Home({ categoria, versao = "publicado" }: { categoria: str
     categoria && !daCategoria ? [] : (await listarNoticiasDoSite({ categoriaId: daCategoria?.id, porPagina: NOTICIAS_NA_HOME })).itens;
 
   return (
-    <>
+    <div className="movimento-site">
       <h1 className="sr-only">SINTRAVC · Sindicato dos Rodoviários de Vitória da Conquista</h1>
       <CarrosselHome
         slides={slidesNaTela(destaques.slides, programa, agora, { fotos: destaques.fotos, linkFiliacao: linkFiliacao(config), parceirosNoSite: destaques.parceirosNoSite, servicosNoSite: destaques.servicosNoSite })}
@@ -42,8 +42,8 @@ export async function Home({ categoria, versao = "publicado" }: { categoria: str
       <AcessoRapido linkWhatsApp={linkWhatsApp(config.contato.whatsappRecepcao)} />
       <UltimasNoticias noticias={noticias} categorias={categorias} categoriaAtual={categoria} total={total} />
       <UltimoPrograma episodio={episodio} programa={programa} agora={agora} />
-      <RedesHome redes={config.redes} contadores={config.contadores} />
+      <RedesHome redes={config.redes} contadores={config.contadores} depoisDasNoticias={!episodio} />
       <FilieSe linkFiliacao={linkFiliacao(config)} />
-    </>
+    </div>
   );
 }

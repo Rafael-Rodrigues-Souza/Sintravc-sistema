@@ -16,7 +16,7 @@ import type { SeloDoSlide, SlideNaTela } from "./slides";
 const t = HOME_PAGINA;
 
 const botaoRedondo =
-  "alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo";
+  "botao-que-levanta alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo";
 
 /**
  * Carrossel da Home (E62; visual do E63, “variação 2”): a foto de cada slide ocupa a seção marinha de
@@ -26,7 +26,7 @@ const botaoRedondo =
  *
  * - Altura da tela (E63): a seção vai do fim do topo (cabeçalho e faixa de comunicado) até quase o
  *   fim da janela, com uma sobra para aparecer o começo da próxima seção (`ALTURA_DO_CARROSSEL`). O topo é medido no navegador (e de novo
- *   quando a janela muda ou a faixa fecha); antes disso, vale uma reserva. Com mínimo e máximo, para
+ *   quando a janela muda ou a faixa fecha); antes disso, vale a medida do script da moldura (E83). Com mínimo e máximo, para
  *   telas baixas e muito altas. São medidas de layout, não regra: ficam aqui (como no E62).
  * - Troca sozinho a cada `intervaloSegundos` (E80). O relógio recomeça do zero a cada troca, também
  *   depois das setas, dos traços e do deslize. Pausa enquanto o mouse de verdade está em cima, o dedo
@@ -88,7 +88,8 @@ export function CarrosselHome({
   // A altura da tela menos o topo (cabeçalho e faixa), medida no navegador.
   const secao = React.useRef<HTMLElement>(null);
   const [topo, setTopo] = React.useState<number | null>(null);
-  React.useEffect(() => {
+  // useLayoutEffect: quem chega por um link do site já vê a altura final, sem pulo (E83).
+  React.useLayoutEffect(() => {
     const medir = () => {
       if (secao.current) setTopo(Math.round(secao.current.getBoundingClientRect().top + window.scrollY));
     };
@@ -100,12 +101,13 @@ export function CarrosselHome({
   }, []);
 
   const controles = varios ? (
-    <div className="flex items-center gap-3">
+    // relative: fica por cima da foto do slide, que é uma camada própria.
+    <div className="relative flex items-center gap-3">
       <button type="button" onClick={(e) => ir(-1, e.detail === 0)} aria-label={t.anterior} className={botaoRedondo}>
-        <IconeFigma src="/site/icone-seta-esquerda.svg" tamanho={18} />
+        <IconeFigma src="/site/icone-seta-esquerda.svg" tamanho={18} className="mov-anda mov-anda-volta" />
       </button>
       <button type="button" onClick={(e) => ir(1, e.detail === 0)} aria-label={t.proximo} className={botaoRedondo}>
-        <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
+        <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} className="mov-anda" />
       </button>
       <div className="ml-1 flex items-center" data-testid="tracos-carrossel">
         {slides.map((s, i) => (
@@ -120,7 +122,7 @@ export function CarrosselHome({
             <span
               aria-hidden
               className={cn(
-                "h-1.5 rounded-full transition-[width,background-color] motion-reduce:transition-none",
+                "h-1.5 rounded-full transition-[width,background-color] duration-(--tempo-painel) motion-reduce:transition-none",
                 i === indice ? "w-8 bg-destaque-amarelo" : "w-3 bg-sobre-escuro-inativo group-hover:bg-texto-invertido-sec",
               )}
             />
@@ -158,11 +160,6 @@ export function CarrosselHome({
       style={{ minHeight: alturaMinimaDoCarrossel(topo) }}
       className="relative isolate flex flex-col overflow-hidden bg-fundo-marinho"
     >
-      {/* O degradê marinho fica entre a foto (atrás) e o texto: sólido do lado do texto e some do outro. */}
-      <span
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-fundo-marinho from-40% via-fundo-marinho/85 via-60% to-fundo-marinho/5 lg:bg-gradient-to-r lg:from-30% lg:via-fundo-marinho/80 lg:via-50% lg:to-transparent lg:to-80%"
-      />
       <div className="conteudo-site flex flex-1 flex-col justify-end gap-6 pt-40 pb-8 sm:pt-56 lg:py-16">
         {/* Slides empilhados no mesmo lugar: a altura é a do maior e nada pula ao trocar. A foto de
             cada um fica atrás de tudo, na seção inteira (o slide não é posicionado). */}
@@ -182,7 +179,7 @@ export function CarrosselHome({
                 className={cn(
                   // Esmaece um e só depois mostra o outro: os textos ficam no mesmo lugar e não podem se cruzar
                   // (como na faixa de comunicado, E58). Com “reduzir movimento”, troca sem transição.
-                  "col-start-1 row-start-1 flex min-w-0 flex-col items-start justify-end gap-4 transition-[opacity,visibility] duration-200 ease-out motion-reduce:delay-0 motion-reduce:duration-0 lg:max-w-[640px] lg:gap-5",
+                  "slide-vivo isolate col-start-1 row-start-1 flex min-w-0 flex-col items-start justify-end gap-4 transition-[opacity,visibility] duration-200 ease-out motion-reduce:delay-0 motion-reduce:duration-0 lg:max-w-[640px] lg:gap-5",
                   ativo ? "opacity-100 delay-200" : "invisible opacity-0",
                 )}
               >
@@ -213,7 +210,13 @@ function Slide({ slide: s, primeiro }: { slide: SlideNaTela; primeiro: boolean }
         alt={s.imagem.alt}
         loading={primeiro ? "eager" : "lazy"}
         fetchPriority={primeiro ? "high" : "auto"}
-        className="absolute inset-0 -z-20 size-full object-cover"
+        className="pointer-events-none absolute inset-0 -z-20 size-full object-cover"
+      />
+      {/* O degradê marinho fica entre a foto (atrás) e o texto: sólido do lado do texto e some do outro. Cada slide tem
+          o seu (E83): um só para todos ficaria atrás da foto enquanto o slide esmaece. */}
+      <span
+        aria-hidden
+        className="degrade-do-slide pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-fundo-marinho from-40% via-fundo-marinho/85 via-60% to-fundo-marinho/5 lg:bg-gradient-to-r lg:from-30% lg:via-fundo-marinho/80 lg:via-50% lg:to-transparent lg:to-80%"
       />
       {s.selos.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -234,7 +237,7 @@ function Slide({ slide: s, primeiro }: { slide: SlideNaTela; primeiro: boolean }
 function Acoes({ slide }: { slide: SlideNaTela }) {
   return slide.acoes.map((a) => {
     const classe = cn(
-      "alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 texto-botao whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-offset-2 focus-visible:ring-offset-fundo-marinho",
+      "botao-que-levanta alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 texto-botao whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-offset-2 focus-visible:ring-offset-fundo-marinho",
       a.principal
         ? "bg-destaque-amarelo text-destaque-amarelo-texto hover:brightness-95"
         : "border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie text-texto-invertido hover:bg-sobre-escuro-chip",

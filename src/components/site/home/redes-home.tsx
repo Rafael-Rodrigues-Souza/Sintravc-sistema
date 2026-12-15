@@ -21,13 +21,14 @@ const numero = (n: number) => n.toLocaleString("pt-BR");
  * Redes do sindicato (Figma 34:706 / 36:847; RF01, P6, E57, E62). Só as redes com link (E57). O
  * número de cada uma (“1.200 rodoviários já recebem os avisos por aqui”) vem da ConfigSite
  * (`contadores`, P6): sem número, a linha some. O cartão inteiro é o link. Os posts de exemplo do
- * Figma não entram (não há integração com as redes).
+ * Figma não entram (não há integração com as redes). `depoisDasNoticias`: sem a faixa do Rádio no meio,
+ * o espaço de cima diminui, para não somar com o das notícias.
  */
-export function RedesHome({ redes, contadores }: { redes: ConfigSite["redes"]; contadores: ConfigSite["contadores"] }) {
+export function RedesHome({ redes, contadores, depoisDasNoticias }: { redes: ConfigSite["redes"]; contadores: ConfigSite["contadores"]; depoisDasNoticias: boolean }) {
   const lista = redesComLink(redes);
   if (lista.length === 0) return null;
   return (
-    <section aria-labelledby="redes-home" className="conteudo-site flex flex-col gap-6 pt-11 pb-12 lg:gap-9 lg:pt-24 lg:pb-24">
+    <section aria-labelledby="redes-home" className={cn("conteudo-site flex flex-col gap-6 pb-12 lg:gap-9 lg:pb-24", depoisDasNoticias ? "pt-5 lg:pt-2" : "pt-11 lg:pt-24")}>
       <CabecalhoDeSecao id="redes-home" eyebrow={t.redesEyebrow} titulo={t.redesTitulo} texto={<span className="hidden lg:inline">{t.redesTexto}</span>} />
       <ul className={cn("grid gap-4 lg:gap-5", lista.length >= 3 ? "lg:grid-cols-3" : lista.length === 2 ? "lg:grid-cols-2" : "")} data-testid="redes-home">
         {lista.map((rede) => {
@@ -36,21 +37,21 @@ export function RedesHome({ redes, contadores }: { redes: ConfigSite["redes"]; c
           const contador = contadores[rede.chave as keyof ConfigSite["contadores"]] ?? null;
           const subtitulo = rede.chave === "instagram" ? (perfil(rede.href) ?? textos.subtitulo) : textos.subtitulo;
           return (
-            <li key={rede.chave} className="flex">
+            <li key={rede.chave} className="area-do-cartao flex">
               <a
                 href={rede.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  "group flex w-full flex-col gap-4 rounded-[20px] border p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:gap-5 lg:rounded-[24px] lg:p-7",
-                  escuro ? "border-fundo-marinho bg-fundo-marinho text-texto-invertido" : "border-borda-padrao bg-fundo-superficie text-texto-primario hover:shadow-[0_8px_24px_rgb(2_31_75/0.08)]",
+                  "cartao-interativo group flex w-full flex-col gap-4 rounded-[20px] border p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:gap-5 lg:rounded-[24px] lg:p-7",
+                  escuro ? "border-fundo-marinho bg-fundo-marinho text-texto-invertido" : "border-borda-padrao bg-fundo-superficie text-texto-primario",
                 )}
               >
                 <span className="flex items-center gap-3.5">
                   <span
                     aria-hidden
                     className={cn(
-                      "flex size-12 shrink-0 items-center justify-center rounded-[12px] lg:size-[52px]",
+                      "mov-icone flex size-12 shrink-0 items-center justify-center rounded-[12px] lg:size-[52px]",
                       escuro ? "bg-destaque-amarelo text-destaque-marinho-fixo" : "bg-destaque-azul-suave text-destaque-azul",
                     )}
                   >
@@ -60,7 +61,7 @@ export function RedesHome({ redes, contadores }: { redes: ConfigSite["redes"]; c
                     <span className="texto-titulo-card break-words">{rede.nome}</span>
                     <span className={cn("texto-pequeno", escuro ? "text-texto-invertido-sec" : "text-texto-secundario")}>{subtitulo}</span>
                   </span>
-                  <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={20} className={cn("lg:hidden", escuro ? "text-destaque-amarelo" : "text-destaque-azul")} />
+                  <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={20} className={cn("mov-seta lg:hidden", escuro ? "text-destaque-amarelo" : "text-destaque-azul")} />
                 </span>
                 <span className={cn("hidden texto-corpo lg:block", escuro ? "text-texto-invertido-sec" : "text-texto-secundario")}>{textos.texto}</span>
                 {contador !== null ? (

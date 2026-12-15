@@ -1,0 +1,193 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { apertar } from "./entrar";
+import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
+import { entrarComo, entrarComoAdm, pessoas, semAnimacao } from "./responsivo";
+
+/** Movimento da interface (E83): os cartões e botões da Home, a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
+
+type Quadro = { nome: string; alvo: string; transform: string };
+
+/** Guarda como cada animação de abrir e fechar começa: o nome e a posição no primeiro quadro. */
+async function anotarAnimacoes(page: Page) {
+  await page.addInitScript(() => {
+    const vistas: Quadro[] = [];
+    Object.assign(window, { vistas });
+    document.addEventListener("animationstart", (evento) => {
+      const alvo = evento.target as HTMLElement;
+      const animacao = alvo.getAnimations().find((a) => a instanceof CSSAnimation && a.animationName === evento.animationName);
+      if (!animacao) return;
+      const onde = animacao.currentTime;
+      animacao.currentTime = 0;
+      vistas.push({ nome: evento.animationName, alvo: alvo.getAttribute("role") ?? alvo.tagName, transform: getComputedStyle(alvo).transform });
+      animacao.currentTime = onde;
+    });
+  });
+}
+const vistas = (page: Page) => page.evaluate(() => (window as unknown as { vistas: Quadro[] }).vistas);
+/** Como entrou o que tem este papel: a posição no primeiro quadro. */
+const entrada = async (page: Page, papel: string) => (await vistas(page)).find((v) => v.alvo === papel)?.transform;
+const PARADO = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
+
+test("no toque, o cartão da Home não levanta nem perde o lugar @responsivo", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "só nos aparelhos de toque");
+  await page.goto("/");
+  const cartao = page.getByTestId("acesso-rapido").getByRole("link").first();
+  await cartao.scrollIntoViewIfNeeded();
+  await cartao.hover();
+  await semAnimacao(page);
+  expect(await cartao.evaluate((e) => getComputedStyle(e).translate)).toBe("none");
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  const reduz = reducedMotion === "reduce";
+
+  test(`Home: com o mouse em cima, o cartão ${reduz ? "ganha sombra sem sair do lugar, com menos movimento pedido" : "levanta e ganha sombra, sem tremer na beira de baixo"}; a seta ${reduz ? "não sobe" : "sobe"} e o traço fica parado`, async ({ page }) => {
+    await limparHome();
+    await carrosselComDois(`Home e2e movimento ${Date.now()}`);
+    try {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      await conferirMovimentoDaHome(page, reduz);
+    } finally {
+      await limparHome();
+    }
+  });
+
+  test(`painel: o sino e o painel lateral (na tela estreita, a folha de baixo) ${reduz ? "só esmaecem, com menos movimento pedido" : "entram deslizando"} @responsivo`, async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion });
+    await anotarAnimacoes(page);
+    const conferir = async () => {
+      await expect.poll(() => entrada(page, "dialog")).toBeDefined();
+      if (reduz) expect(await entrada(page, "dialog")).toMatch(PARADO);
+      else expect(await entrada(page, "dialog")).not.toMatch(PARADO);
+    };
+
+    await entrarComoAdm(page, "/painel", { toque: hasTouch });
+    await apertar(page.getByRole("button", { name: /^Notificações/ }).filter({ visible: true }), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Notificações" })).toBeVisible();
+    await conferir();
+
+    await page.goto("/painel/servicos");
+    await apertar(page.getByRole("button", { name: "Novo serviço" }).filter({ visible: true }).first(), hasTouch);
+    await expect(page.getByRole("dialog", { name: "Novo serviço" })).toBeVisible();
+    await conferir();
+  });
+
+  test(`troca de tema ${reduz ? "na hora, com menos movimento pedido" : "animada"}: a escolha fica guardada e a marca da troca não sobra, mesmo com cliques seguidos @responsivo`, async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion, colorScheme: "light" });
+    const erros: string[] = [];
+    page.on("pageerror", (erro) => erros.push(erro.message));
+    await page.goto("/contato");
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document);
+      const registro = Object.assign(window, { trocas: 0, animado: [] as string[] });
+      document.startViewTransition = ((mudar: () => void) => {
+        // O que já animava antes do clique (o aviso de cookies entrando, a cor do botão com o mouse em cima) não conta.
+        const antes = new Set(document.getAnimations());
+        const troca = original(mudar);
+        if (registro.trocas++ === 0)
+          void troca.ready.then(() => {
+            registro.animado = document
+              .getAnimations()
+              .filter((a) => !antes.has(a))
+              .map(
+                (a) =>
+                  (a.effect as KeyframeEffect).pseudoElement ??
+                  `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty} em ${(a.effect as KeyframeEffect).target?.outerHTML.slice(0, 120)}`,
+              );
+          });
+        return troca;
+      }) as typeof document.startViewTransition;
+    });
+    const html = page.locator("html");
+    const botao = (nome: "claro" | "escuro") => page.getByRole("button", { name: new RegExp(`tema ${nome}$`, "i") }).filter({ visible: true }).first();
+    const semMarca = async () => {
+      await expect(html).not.toHaveAttribute("data-trocando-tema");
+      expect(await page.locator("[data-tema-parte]").evaluateAll((partes) => partes.filter((p) => (p as HTMLElement).style.viewTransitionName).length)).toBe(0);
+    };
+
+    await apertar(botao("escuro"), hasTouch);
+    await expect(html).toHaveClass(/\bdark\b/);
+    expect(await page.evaluate(() => (window as unknown as { trocas: number }).trocas)).toBe(reduz ? 0 : 1);
+    await semMarca();
+    // A página (root) só esmaece inteira: fora ela, só se mexem as peças do próprio botão.
+    const animado = await page.evaluate(() => (window as unknown as { animado: string[] }).animado);
+    if (!reduz) expect(animado).toContain("::view-transition-new(root)");
+    expect(animado.filter((a) => !/\((root|tema-(marcador|sol|lua))\)$/.test(a))).toEqual([]);
+
+    // Três cliques seguidos, sem esperar a troca anterior: vale o último.
+    const seguidos = page.getByRole("button", { name: /tema (claro|escuro)$/i }).filter({ visible: true });
+    const umSo = (await seguidos.count()) === 1;
+    for (const nome of ["claro", "escuro", "claro"] as const) await (umSo ? seguidos : botao(nome)).dispatchEvent("click");
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await semMarca();
+
+    await apertar(botao("escuro"), hasTouch);
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+    expect(erros).toEqual([]);
+  });
+}
+
+test("clicar no tema já ativo enquanto a troca anterior não terminou: vale o último clique", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  await expect(page.getByRole("button", { name: "Tema escuro" }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+  // Os dois cliques na mesma tarefa: a troca para o escuro ainda não rodou quando o claro (já ativo) é clicado.
+  await page.evaluate(() => {
+    const botao = (nome: string) => [...document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${nome}"]`)].find((b) => b.checkVisibility())!;
+    botao("Tema escuro").click();
+    botao("Tema claro").click();
+  });
+  await expect(page.locator("html")).not.toHaveAttribute("data-trocando-tema");
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
+test("botão redondo de tema: cada clique seguido alterna a partir do tema da vez anterior, e não do que estava na tela @responsivo", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  // Antes de montar, o rótulo ainda é “Alternar tema”.
+  test.skip((await page.getByRole("button", { name: /^(Alternar tema|Usar tema (claro|escuro))$/ }).filter({ visible: true }).count()) === 0, "o botão redondo é das telas estreitas");
+  const redondo = page.getByRole("button", { name: /^Usar tema (claro|escuro)$/ }).filter({ visible: true });
+  await expect(redondo.first()).toHaveAttribute("aria-label", "Usar tema escuro");
+  const html = page.locator("html");
+  // Claro → escuro, e o React já mostra o escuro.
+  await redondo.first().dispatchEvent("click");
+  await expect(redondo.first()).toHaveAttribute("aria-label", "Usar tema claro");
+  // Mais dois na mesma tarefa: escuro → claro → escuro.
+  await redondo.first().evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(html).not.toHaveAttribute("data-trocando-tema");
+  await expect(html).toHaveClass(/\bdark\b/);
+});
+
+test("clicar no tema que já está ativo guarda a escolha: depois, o aparelho não manda mais (E78)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  await page.getByRole("button", { name: "Tema claro" }).filter({ visible: true }).click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
+test("pelo teclado, no menu da conta: o tema troca animado, o menu continua aberto e o foco não sai do lugar", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await entrarComo(page, pessoas.adm, "/painel");
+  await page.getByRole("button", { name: /^Sua conta: / }).press("Enter");
+  const escuro = page.getByRole("menuitemradio", { name: "Tema escuro" });
+  await expect(page.getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
+  // Uma seta de cada vez, esperando o foco: no CI, a segunda chegava antes de o menu mover o foco.
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(escuro).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(escuro).toBeFocused();
+  await expect(escuro).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("html")).not.toHaveAttribute("data-trocando-tema");
+});

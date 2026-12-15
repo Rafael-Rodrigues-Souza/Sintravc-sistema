@@ -38,7 +38,7 @@ export function AvisoCookies() {
           aria-label="Aviso de cookies"
           tabIndex={-1}
           aria-busy={salvando}
-          className="pointer-events-auto flex flex-col gap-4 rounded-[16px] bg-fundo-marinho-profundo px-5 py-5 text-texto-invertido shadow-[0_12px_16px_rgba(10,20,36,0.25)] outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo md:flex-row md:items-center md:gap-8 md:px-6 dark:border dark:border-sobre-escuro-borda"
+          className="pointer-events-auto flex animate-in flex-col gap-4 rounded-[16px] border border-transparent bg-fundo-marinho-profundo px-5 py-5 text-texto-invertido shadow-[0_12px_16px_rgba(10,20,36,0.25)] outline-none duration-(--tempo-painel) ease-(--curva-saida) fade-in-0 slide-in-from-bottom-4 focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo md:flex-row md:items-center md:gap-8 md:px-6 dark:border-sobre-escuro-borda"
         >
           <div className="flex flex-1 items-start gap-3">
             <IconeFigma src="/site/icone-escudo-check.svg" tamanho={22} className="text-destaque-amarelo" />

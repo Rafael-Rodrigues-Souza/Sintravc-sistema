@@ -49,12 +49,15 @@ export function PlayerYoutube({
   episodio,
   variante,
   selo,
+  naHome = false,
   className,
 }: {
   episodio: EpisodioNoPlayer;
   variante: "topo" | "cartao";
   /** Selo no canto (só no topo): “Ep. 42 · Último programa”. */
   selo?: string;
+  /** Na Home o player fica no meio da página: a capa só carrega ao chegar perto, no tamanho menor. */
+  naHome?: boolean;
   className?: string;
 }) {
   const contexto = React.useContext(ContextoTocando);
@@ -93,16 +96,16 @@ export function PlayerYoutube({
           type="button"
           onClick={tocar}
           aria-label={`${RADIO_PAGINA.ouvirAgora}: ${nome}`}
-          className="group absolute inset-0 flex items-center justify-center outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-inset"
+          className="mov-linha group absolute inset-0 flex items-center justify-center outline-none focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo focus-visible:ring-inset"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- capa pela nossa rota ou pela Mídia */}
           <img
             src={episodio.capa.url}
             srcSet={episodio.capa.srcSet}
-            sizes={variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
+            sizes={naHome ? TAMANHO_DA_IMAGEM.playerDaHome : variante === "topo" ? TAMANHO_DA_IMAGEM.largo : TAMANHO_DA_IMAGEM.cartao}
             alt=""
-            loading={variante === "topo" ? "eager" : "lazy"}
-            className="absolute inset-0 size-full object-cover"
+            loading={variante === "topo" && !naHome ? "eager" : "lazy"}
+            className="mov-foto absolute inset-0 size-full object-cover"
           />
           {variante === "topo" ? <span aria-hidden className="absolute inset-0 bg-fundo-sobreposicao" /> : null}
           {/* O botão de tocar do Figma (157:8416): 72 px no topo, menor no cartão. */}

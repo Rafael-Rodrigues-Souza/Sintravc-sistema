@@ -199,6 +199,8 @@ test("CA-US23.2 · a Comunicação abre o edital para ver e baixar, sem editar, 
     await mais.click();
     await expect(page.getByRole("menuitem")).toHaveText(["Abrir"]);
     await page.keyboard.press("Escape");
+    // O menu leva 100 ms para sair (E83): sem esperar, o acaoDaLinha acha que ele ainda está aberto.
+    await expect(page.getByRole("menu")).toBeHidden();
   }
   await acaoDaLinha(linha, `Abrir “${TITULO_EDITAL}”`);
 

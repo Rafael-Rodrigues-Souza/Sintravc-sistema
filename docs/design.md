@@ -23,7 +23,7 @@ O site é para o trabalhador rodoviário de Vitória da Conquista, que muitas ve
   - **Amarelo** (`destaque-amarelo`, com texto `destaque-amarelo-texto`): a ação principal (“Filiar-se”, “Ler notícia”) e a faixa de comunicado. Um amarelo por área da tela, no máximo dois.
   - **Azul** (`destaque-azul`, `destaque-azul-suave`): links, o item atual do menu (pílula) e as seleções no painel.
   - **Vermelho** (`destaque-vermelho`): só perigo (excluir, tirar do ar).
-- **Tema escuro:** toda tela nova é conferida nos dois temas. Fundo branco esquecido e logo que some no escuro são defeito.
+- **Tema escuro:** toda tela nova é conferida nos dois temas. Só as cores mudam, nunca a estrutura (E83): borda de um tema só fica transparente no outro. Fundo branco esquecido e logo que some no escuro são defeito.
 
 ## Tipografia
 
@@ -38,7 +38,7 @@ O site é para o trabalhador rodoviário de Vitória da Conquista, que muitas ve
 - **Largura:** o utilitário `conteudo-site` dá a largura do conteúdo e as margens do celular e do tablet. Não crie outra.
 - **Espaçamento:** a escala do Tailwind. Blocos do site respiram mais no computador (`lg:py-*`) do que no celular.
 - **Raios:** campos e controles pequenos usam os raios do tema (`rounded-md`, `rounded-lg`); botões são pílula (`rounded-full`); cartões do site ficam entre 14 e 24 px, e o maior raio vai para o maior bloco. Cartão dentro de cartão tem raio menor que o de fora.
-- **Sombras:** poucas. O cabeçalho ganha sombra só depois de rolar; menus e diálogos têm sombra para sair do fundo. Cartão parado na página usa borda (`borda-padrao`), não sombra.
+- **Sombras:** poucas. O cabeçalho ganha sombra só depois de rolar; menus e diálogos têm sombra para sair do fundo. Cartão parado na página usa só borda (`borda-padrao`). A sombra do cartão aparece só com o mouse em cima, e só no cartão que é um link (E83).
 
 ## Tamanhos de tela
 
@@ -86,11 +86,27 @@ Os tamanhos ficam só no objeto `RESPONSIVO` do `playwright.config.ts`. No celul
 - **Confirmação:** AlertDialog (`alert-dialog.tsx`).
 - **Avisos rápidos:** Sonner (`sonner.tsx`).
 
+## Movimento (E83)
+
+O movimento é curto e discreto, e responde a um gesto. Serve para mostrar que o toque pegou, de onde uma coisa veio e o que mudou. Os tempos e as curvas são tokens do `globals.css`: não repita números na tela.
+
+- **Tempos:** `--tempo-toque` (apertar), `--tempo-rapido` (cor, menu), `--tempo-medio` (janela do meio, conteúdo que abre), `--tempo-painel` (painel lateral, botão que levanta, aviso de cookies), `--tempo-cartao` (cartão) e `--tempo-tema`. A saída é mais curta que a entrada.
+- **Curvas:** `--curva-saida` (entrar e sair), `--curva-mover` (o que desliza de um lugar para outro), `--curva-gaveta` (painel lateral) e `--curva-macia` (cartão e botão com o mouse em cima).
+- **Hover, foco e desativado:** todo `a`, `button`, `summary` e `select` já muda suave, por uma regra de base. O anel de foco aparece na hora.
+- **Apertar:** botão `rounded-full` encolhe de leve sozinho. Botão de outro formato usa `ao-apertar`. Botão que abre menu e interruptor não encolhem.
+- **Cartão que é um link inteiro, só no site:** `area-do-cartao` em volta e `cartao-interativo` no cartão, dentro de `movimento-site` (por enquanto, a Home). As partes que respondem junto levam `mov-icone`, `mov-seta`, `mov-foto` e `mov-titulo`; a linha de lista leva `mov-linha`. Cartão que não se clica não muda com o mouse.
+- **Botão que levanta, só no site:** `botao-que-levanta`, e `mov-anda` na seta de dentro. Ser pílula não basta.
+- **Janelas:** `JANELA_ESMAECE`, `JANELA_CENTRAL` e `JANELA_LATERAL` (`ui/janela.ts`). Os menus suspensos já abrem a partir do botão.
+- **Espera:** `carregando` no `Button`, `AoCarregarLink` dentro do link e `AoCarregarFormulario` dentro do formulário. Só com a espera de verdade, nunca com progresso inventado.
+- **Tema:** quem troca o tema chama `trocarTema` (`movimento.ts`). Não ponha transição de cor em todos os elementos.
+- **“Reduzir movimento”:** uma regra central deixa só o esmaecer em tudo que abre e fecha. Na tela, `motion-reduce:animate-none` não vence o `animate-in` com `data-[state=open]`: não conte com ele.
+- **Não usamos:** biblioteca de animação, transição entre páginas inteiras, elementos que surgem ao rolar e listas em cascata. A exceção é o texto do slide do carrossel, que sobe em sequência na troca (E83).
+
 ## O que evitar
 
 - Faixas de cores diferentes empilhadas no topo (era o incômodo da #75).
 - Texto sobre foto sem degradê ou fundo que garanta contraste.
 - Hexadecimal solto no código, tamanho de tela repetido fora do `RESPONSIVO`, fonte nova.
 - Caixa alta em frase longa, amarelo em todo lugar, sombra em todo cartão.
-- Movimento que não responde a um gesto da pessoa, a não ser a troca do carrossel e da faixa de comunicado, que param com o mouse, o foco e o gesto da pessoa e respeitam o “reduzir movimento”.
+- Movimento que não responde a um gesto da pessoa, a não ser a troca do carrossel e da faixa de comunicado, que param com o mouse, o foco e o gesto da pessoa, e a entrada do aviso de cookies (E83). Todos respeitam o “reduzir movimento”.
 - Conteúdo inventado: textos institucionais e jurídicos vêm do sindicato (veja o `CLAUDE.md`).

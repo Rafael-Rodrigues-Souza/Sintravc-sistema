@@ -1,4 +1,5 @@
 import * as React from "react";
+import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 
@@ -12,10 +13,11 @@ import { cn } from "@/lib/utils";
 const buttonVariants = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full texto-botao",
-    "transition-[color,background-color,border-color,box-shadow,filter] outline-none select-none",
+    "transition-[color,background-color,border-color,filter,opacity,scale] outline-none select-none",
     "focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+    "[&:has(>[data-girando])>[aria-hidden]:not([data-girando])]:hidden",
   ],
   {
     variants: {
@@ -50,10 +52,14 @@ function Button({
   variant,
   size,
   asChild = false,
+  carregando = false,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    /** A ação está em curso de verdade: o ícone gira no lugar do ícone do botão (E83). Não vale com asChild. */
+    carregando?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
 
@@ -62,8 +68,18 @@ function Button({
       data-slot="button"
       data-variant={variant ?? "primario"}
       className={cn(buttonVariants({ variant, size, className }))}
+      aria-busy={carregando || undefined}
       {...props}
-    />
+    >
+      {carregando ? (
+        <>
+          <LoaderCircle aria-hidden data-girando className="animate-spin motion-reduce:animate-none" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   );
 }
 
