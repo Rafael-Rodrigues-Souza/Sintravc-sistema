@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavigationMenu } from "radix-ui";
+import { useRef, useState } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { cn } from "@/lib/utils";
@@ -28,11 +29,20 @@ function Item({ item, caminho }: { item: ItemDeMenu; caminho: string }) {
   );
 }
 
-function Grupo({ grupo, caminho }: { grupo: GrupoDeMenu; caminho: string }) {
+function Grupo({ grupo, caminho, aoAbrir }: { grupo: GrupoDeMenu; caminho: string; aoAbrir: () => void }) {
   const ativo = estaAtivo(grupo, caminho);
+  const ponteiro = useRef("");
   return (
-    <NavigationMenu.Item className="relative">
+    <NavigationMenu.Item value={grupo.rotulo} className="relative">
       <NavigationMenu.Trigger
+        // O mouse em cima já abre: o clique logo depois abriria e fecharia. Com o mouse, o clique só abre; no toque e no teclado, abre e fecha.
+        // O tipo vem do pointerdown porque nem todo navegador o informa no click; clique do teclado tem detail 0.
+        onPointerDown={(e) => (ponteiro.current = e.pointerType)}
+        onClick={(e) => {
+          if (e.detail === 0 || ponteiro.current !== "mouse") return;
+          e.preventDefault();
+          aoAbrir();
+        }}
         className={cn(rotulo, "group alvo-toque", ativo ? pilulaAtiva : cn(pilulaInativa, "data-[state=open]:bg-fundo-superficie-alt data-[state=open]:text-texto-primario"))}
       >
         {grupo.rotulo}
@@ -71,12 +81,13 @@ function Grupo({ grupo, caminho }: { grupo: GrupoDeMenu; caminho: string }) {
  */
 export function NavegacaoPrincipal() {
   const caminho = usePathname();
+  const [aberto, setAberto] = useState("");
   return (
-    <NavigationMenu.Root id="menu-principal" aria-label="Principal" delayDuration={150} className="hidden lg:block">
+    <NavigationMenu.Root id="menu-principal" aria-label="Principal" value={aberto} onValueChange={setAberto} delayDuration={150} className="hidden lg:block">
       <NavigationMenu.List className="flex items-center gap-1">
         {MENU_PRINCIPAL.map((entrada) =>
           ehGrupo(entrada) ? (
-            <Grupo key={entrada.rotulo} grupo={entrada} caminho={caminho} />
+            <Grupo key={entrada.rotulo} grupo={entrada} caminho={caminho} aoAbrir={() => setAberto(entrada.rotulo)} />
           ) : (
             <Item key={entrada.href} item={entrada} caminho={caminho} />
           ),

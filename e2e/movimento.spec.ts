@@ -191,3 +191,16 @@ test("pelo teclado, no menu da conta: o tema troca animado, o menu continua aber
   await expect(escuro).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).not.toHaveAttribute("data-trocando-tema");
 });
+
+test("submenu do site: clicar com o mouse em cima não fecha o que o mouse acabou de abrir", async ({ page }) => {
+  await page.goto("/contato");
+  const menu = page.getByRole("navigation", { name: "Principal" });
+  for (const [grupo, item] of [["Notícias", "Comunicados"], ["Sindicato", "Diretoria"], ["Documentos", "Editais"]] as const) {
+    const botao = menu.getByRole("button", { name: grupo });
+    await botao.hover();
+    await expect(botao).toHaveAttribute("aria-expanded", "true");
+    await botao.click();
+    await expect(botao).toHaveAttribute("aria-expanded", "true");
+    await expect(menu.getByRole("link", { name: item })).toBeVisible();
+  }
+});
