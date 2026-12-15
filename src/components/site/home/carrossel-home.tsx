@@ -122,7 +122,7 @@ export function CarrosselHome({
             <span
               aria-hidden
               className={cn(
-                "h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none",
+                "h-1.5 rounded-full transition-[width,background-color] duration-(--tempo-painel) motion-reduce:transition-none",
                 i === indice ? "w-8 bg-destaque-amarelo" : "w-3 bg-sobre-escuro-inativo group-hover:bg-texto-invertido-sec",
               )}
             />

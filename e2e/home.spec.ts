@@ -21,6 +21,12 @@ import { assentar, entrarComo, semAnimacao, semRolagemLateral } from "./responsi
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"adm" | "com", PessoaDeTeste>;
 const PROGRAMA = "A voz dos rodoviários de Conquista";
 
+/** A altura que o carrossel deve ter numa janela desta altura, com o topo nesta posição (ALTURA_DO_CARROSSEL). */
+function alturaEsperada(janela: number, topo: number) {
+  const { minimo, maximo, sobra } = ALTURA_DO_CARROSSEL;
+  return Math.min(maximo, Math.max(minimo, janela - topo - sobra));
+}
+
 const carrossel = (page: Page) => page.getByTestId("carrossel-home");
 const ativo = (page: Page) => page.locator("[data-testid=slide-home][data-ativo]");
 /** O traço do slide N (1, 2…): o atual tem aria-current. */
@@ -167,7 +173,6 @@ async function conferirOsQuatroTipos(page: Page, noticia: string, noticiaId: str
 
 test("a seção do carrossel ocupa a tela abaixo do topo, com uma sobra para o começo da próxima seção (E63)", async ({ page }) => {
   await carrosselComDois(`Home e2e altura ${Date.now()}`);
-  const { minimo, maximo, sobra } = ALTURA_DO_CARROSSEL;
   for (const perfil of [RESPONSIVO.perfis.computador, RESPONSIVO.perfis.notebook]) {
     const altura = perfil.altura;
     await page.setViewportSize({ width: perfil.largura, height: altura });
@@ -177,8 +182,7 @@ test("a seção do carrossel ocupa a tela abaixo do topo, com uma sobra para o c
     // Vai até a sobra antes do fim da janela (até o máximo): o começo da próxima seção aparece.
     const fim = Math.round(caixa.y + caixa.height);
     const topo = Math.round(caixa.y);
-    const esperada = Math.min(maximo, Math.max(minimo, altura - topo - sobra));
-    expect(Math.abs(fim - (topo + esperada))).toBeLessThanOrEqual(2);
+    expect(Math.abs(fim - (topo + alturaEsperada(altura, topo)))).toBeLessThanOrEqual(2);
     expect(fim).toBeLessThan(altura);
   }
 });
@@ -231,12 +235,10 @@ for (const comFaixa of [false, true]) {
 
 /** Onde o carrossel deve terminar, com o topo em que ele está agora. */
 async function alturaCerta(page: Page) {
-  const { minimo, maximo, sobra } = ALTURA_DO_CARROSSEL;
   await expect(async () => {
     const caixa = (await carrossel(page).boundingBox())!;
     const topo = caixa.y + (await page.evaluate(() => scrollY));
-    const esperada = Math.min(maximo, Math.max(minimo, page.viewportSize()!.height - topo - sobra));
-    expect(Math.abs(caixa.height - esperada)).toBeLessThanOrEqual(2);
+    expect(Math.abs(caixa.height - alturaEsperada(page.viewportSize()!.height, topo))).toBeLessThanOrEqual(2);
   }).toPass({ timeout: 5_000 });
 }
 
@@ -283,12 +285,14 @@ test("a altura do carrossel continua certa com a fonte atrasada, ao fechar a fai
 
 test("sem JavaScript, o carrossel fica com a reserva fixa do topo (E83)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: RESPONSIVO.perfis.computador.largura, height: RESPONSIVO.perfis.computador.altura } });
-  const page = await contexto.newPage();
-  await page.goto("/");
-  const { minimo, maximo, sobra, reservaDoTopo } = ALTURA_DO_CARROSSEL;
-  const esperada = Math.min(maximo, Math.max(minimo, page.viewportSize()!.height - reservaDoTopo - sobra));
-  expect(Math.abs((await carrossel(page).boundingBox())!.height - esperada)).toBeLessThanOrEqual(2);
-  await contexto.close();
+  try {
+    const page = await contexto.newPage();
+    await page.goto("/");
+    const esperada = alturaEsperada(page.viewportSize()!.height, ALTURA_DO_CARROSSEL.reservaDoTopo);
+    expect(Math.abs((await carrossel(page).boundingBox())!.height - esperada)).toBeLessThanOrEqual(2);
+  } finally {
+    await contexto.close();
+  }
 });
 
 test("ao abrir, o primeiro slide não anima e a foto dele carrega logo; a capa do último programa, no meio da página, só ao chegar perto", async ({ page }) => {

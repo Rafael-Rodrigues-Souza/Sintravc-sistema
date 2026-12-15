@@ -100,7 +100,7 @@ O movimento é curto e discreto, e responde a um gesto. Serve para mostrar que o
 - **Espera:** `carregando` no `Button`, `AoCarregarLink` dentro do link e `AoCarregarFormulario` dentro do formulário. Só com a espera de verdade, nunca com progresso inventado.
 - **Tema:** quem troca o tema chama `trocarTema` (`movimento.ts`). Não ponha transição de cor em todos os elementos.
 - **“Reduzir movimento”:** uma regra central deixa só o esmaecer em tudo que abre e fecha. Na tela, `motion-reduce:animate-none` não vence o `animate-in` com `data-[state=open]`: não conte com ele.
-- **Não usamos:** biblioteca de animação, transição entre páginas inteiras, elementos que surgem ao rolar e listas em cascata.
+- **Não usamos:** biblioteca de animação, transição entre páginas inteiras, elementos que surgem ao rolar e listas em cascata. A exceção é o texto do slide do carrossel, que sobe em sequência na troca (E83).
 
 ## O que evitar
 
