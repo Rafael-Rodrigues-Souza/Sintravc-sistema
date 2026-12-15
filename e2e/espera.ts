@@ -15,7 +15,7 @@ export async function segurarPaginaNova(page: Page) {
   };
 }
 
-/** Esperando a página nova: o esmaecer tem 100 ms de atraso no estilo, para a página que chega na hora não piscar, e chega a 0,6. */
+/** Esperando a página nova: o esmaecer tem o atraso do `--atraso-espera` (100 ms) no estilo, para a página que chega na hora não piscar, e chega a 0,6. */
 export async function conferirEspera(alvo: Locator) {
   await expect(alvo.locator("[data-carregando]")).toBeAttached();
   expect(await alvo.evaluate((e) => getComputedStyle(e).transitionDelay)).toBe("0.1s");

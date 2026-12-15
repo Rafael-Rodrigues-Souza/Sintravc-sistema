@@ -182,8 +182,8 @@ test("“Carregar mais episódios” acrescenta a próxima leva, com o foco no p
   await expect(cartoes(page)).toHaveCount(8);
   await expect(page).toHaveURL(/leva=2/);
   await expect(cartoes(page).nth(6).getByRole("heading")).toBeFocused();
-  await expect(cartoes(page).nth(6)).toHaveClass(/\banimate-in\b/);
-  await expect(cartoes(page).nth(5)).not.toHaveClass(/\banimate-in\b/);
+  await expect(cartoes(page).nth(6).locator("..")).toHaveClass(/\banimate-in\b/);
+  await expect(cartoes(page).nth(5).locator("..")).not.toHaveClass(/\banimate-in\b/);
   await expect(page.getByRole("link", { name: "Carregar mais episódios" })).toHaveCount(0);
 });
 

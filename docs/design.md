@@ -90,7 +90,7 @@ Os tamanhos ficam só no objeto `RESPONSIVO` do `playwright.config.ts`. No celul
 
 O movimento é curto e discreto, e responde a um gesto. Serve para mostrar que o toque pegou, de onde uma coisa veio e o que mudou. Os tempos e as curvas são tokens do `globals.css`: não repita números na tela.
 
-- **Tempos:** `--tempo-toque` (apertar), `--tempo-rapido` (cor, menu), `--tempo-medio` (janela do meio, conteúdo que abre), `--tempo-painel` (painel lateral, botão que levanta, aviso de cookies), `--tempo-cartao` (cartão) e `--tempo-tema`. A saída é mais curta que a entrada.
+- **Tempos:** `--tempo-saida-menu` (menu saindo), `--tempo-toque` (apertar), `--tempo-rapido` (cor, menu), `--tempo-medio` (janela do meio, conteúdo que abre), `--tempo-painel` (painel lateral, botão que levanta, aviso de cookies), `--tempo-cartao` (cartão) e `--tempo-tema`. A saída é mais curta que a entrada.
 - **Curvas:** `--curva-saida` (entrar e sair), `--curva-mover` (o que desliza de um lugar para outro), `--curva-gaveta` (painel lateral) e `--curva-macia` (cartão e botão com o mouse em cima).
 - **Hover, foco e desativado:** todo `a`, `button`, `summary` e `select` já muda suave, por uma regra de base. O anel de foco aparece na hora.
 - **Apertar:** botão `rounded-full` encolhe de leve sozinho. Botão de outro formato usa `ao-apertar`. Botão que abre menu e interruptor não encolhem.
@@ -98,7 +98,7 @@ O movimento é curto e discreto, e responde a um gesto. Serve para mostrar que o
 - **Botão que levanta, só no site:** `botao-que-levanta`, e `mov-anda` na seta de dentro. Ser pílula não basta.
 - **Janelas:** `JANELA_ESMAECE`, `JANELA_CENTRAL` e `JANELA_LATERAL` (`ui/janela.ts`). Os menus suspensos já abrem a partir do botão.
 - **Conteúdo que abre no lugar:** `detalhe-suave` no `<details>`, ou `abre-suave` com `fechado` no bloco que some. Sem suporte do navegador, abre na hora.
-- **Espera:** `carregando` no `Button`, `AoCarregarLink` dentro do link e `AoCarregarFormulario` dentro do formulário. Só com a espera de verdade, nunca com progresso inventado.
+- **Espera:** `carregando` no `Button`, `AoCarregarLink` dentro do link e `AoCarregarFormulario` dentro do formulário. Só com a espera de verdade, nunca com progresso inventado. O atraso de 100 ms antes de mostrar a espera é `--atraso-espera`.
 - **Tema:** quem troca o tema chama `trocarTema` (`movimento.ts`). Não ponha transição de cor em todos os elementos.
 - **“Reduzir movimento”:** uma regra central deixa só o esmaecer em tudo que abre e fecha. Na tela, `motion-reduce:animate-none` não vence o `animate-in` com `data-[state=open]`: não conte com ele.
 - **Não usamos:** biblioteca de animação, transição entre páginas inteiras, elementos que surgem ao rolar e listas em cascata. A exceção é o texto do slide do carrossel, que sobe em sequência na troca (E83).

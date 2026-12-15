@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
-import { FACEBOOK_DE_TESTE } from "./dados-do-site";
+import { FACEBOOK_DE_TESTE, semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { janelaEstreitaNoDesktop, semAnimacao, semRolagemLateral, telaEstreita } from "./responsivo";
 
@@ -20,14 +20,9 @@ const avisoCookies = (page: Page) => page.getByRole("region", { name: "Aviso de 
 const menuPrincipal = (page: Page) => page.getByRole("navigation", { name: "Principal" });
 const rodape = (page: Page) => page.getByRole("contentinfo");
 
-/** Já com a escolha feita, para o aviso não cobrir o rodapé nos testes que não são dele. */
-async function semAviso(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
-}
-
 test.describe("cabeçalho e rodapé do site (desktop)", () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("topo só com logo, menu, tema e Filiar-se (E63, no lugar do telefone do CA-US05.1); contato no rodapé (CA-US06.1)", async ({ page }) => {
@@ -211,7 +206,7 @@ test.describe("aviso de cookies quando o servidor não grava a escolha (E56, E23
 
 test.describe("menu mobile do visitante", { tag: "@responsivo" }, () => {
   test("abre com as seções e Filiar-se pelo WhatsApp, sem Entrar, e fecha pelo X e pelo Esc (CA-US08.1)", async ({ page, hasTouch, baseURL }, testInfo) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/");
     await janelaEstreitaNoDesktop(page, testInfo.project.name);
     await semRolagemLateral(page);
@@ -273,7 +268,7 @@ test.describe("menu mobile do visitante", { tag: "@responsivo" }, () => {
 
 test.describe("Sindicato: Instituição e Diretoria (US07)", { tag: "@responsivo" }, () => {
   test("chegar pelo menu, usar a linha do tempo como índice da história e trocar de aba", async ({ page, hasTouch, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/");
 
     // Pelo menu, como a pessoa faria: submenu no desktop, menu mobile no celular.
@@ -310,7 +305,7 @@ test.describe("Sindicato: Instituição e Diretoria (US07)", { tag: "@responsivo
   });
 
   test("Diretoria: presidente e vice em destaque, os outros 7 em cartões e o WhatsApp da recepção", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/sindicato/diretoria");
     await expect(page.getByRole("article", { name: "Presidente" }).getByRole("heading", { name: "Álvaro Silva Souza" })).toBeVisible();
     await expect(page.getByRole("article", { name: "Vice-presidente" }).getByRole("heading", { name: "Eduardo Cesar Dutra de Oliveira" })).toBeVisible();
@@ -324,7 +319,7 @@ test.describe("Sindicato: Instituição e Diretoria (US07)", { tag: "@responsivo
   });
 
   test("Diretoria: o destaque do vice é maior que os cartões e menor que o do presidente", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/sindicato/diretoria");
     const area = async (onde: ReturnType<Page["getByRole"]>) => {
       const caixa = (await onde.getByRole("img").first().boundingBox())!;
@@ -351,7 +346,7 @@ test.describe("topo com foto: Instituição e Contato (Figma 57:813 / 56:519, 89
 
   for (const topo of TOPOS) {
     test(`${topo.caminho}: no celular, a foto vem entre o texto e os botões; no desktop, ao lado`, async ({ page, baseURL }) => {
-      await semAviso(page, baseURL);
+      await semAvisoDeCookies(page, baseURL);
       await page.goto(topo.caminho);
       const secao = page.getByRole("region", { name: topo.titulo });
       const foto = (await secao.getByRole("img", { name: /Foto ainda não enviada/ }).boundingBox())!;
@@ -382,7 +377,7 @@ test.describe("rodapé e redes do Contato como no Figma (295:51234, 87:1052; #64
   const topoDe = async (page: Page, titulo: string) => (await rodape(page).getByRole("heading", { name: titulo, exact: true }).boundingBox())!.y;
 
   test("colunas do rodapé: no celular, Navegação com Associado e Sindicato com Documentos", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/contato");
     const navegacao = await topoDe(page, "Navegação");
     const sindicato = await topoDe(page, "Sindicato");
@@ -399,7 +394,7 @@ test.describe("rodapé e redes do Contato como no Figma (295:51234, 87:1052; #64
   });
 
   test("os links Política, Termos e Cookies ficam numa linha só, inclusive no celular mais estreito", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/contato");
     const altura = page.viewportSize()!.height;
     for (const largura of [page.viewportSize()!.width, RESPONSIVO.varredura.de, RESPONSIVO.perfis["celular-pequeno"].largura]) {
@@ -420,7 +415,7 @@ test.describe("rodapé e redes do Contato como no Figma (295:51234, 87:1052; #64
 
   test("no desktop, o título das redes do Contato ocupa 2 linhas", async ({ page, baseURL }) => {
     test.skip(telaEstreita(page), "no celular, o título ocupa a largura toda");
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/contato");
     const linhas = await page.getByRole("heading", { name: "Acompanhe o SINTRAVC nas redes sociais" }).evaluate((h) => Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)));
     expect(linhas).toBe(2);
@@ -429,7 +424,7 @@ test.describe("rodapé e redes do Contato como no Figma (295:51234, 87:1052; #64
 
 test.describe("Contato (US05)", { tag: "@responsivo" }, () => {
   test("canais da ConfigSite e o mapa do Google só depois do clique em Carregar mapa (CA-US05.1, CA-US05.2)", async ({ page, hasTouch, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     const pedidosAoGoogle: string[] = [];
     page.on("request", (r) => {
       if (/google\./.test(new URL(r.url()).hostname)) pedidosAoGoogle.push(r.url());
@@ -462,7 +457,7 @@ test.describe("Contato (US05)", { tag: "@responsivo" }, () => {
 
 test.describe("páginas de apoio: 404, Política de privacidade e Termos de uso (RF09)", { tag: "@responsivo" }, () => {
   test("endereço que não existe mostra a 404 com a moldura e os atalhos", async ({ page, hasTouch, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     const resposta = await page.goto("/pagina-que-nao-existe");
     expect(resposta?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Página não encontrada" })).toBeVisible();
@@ -475,7 +470,7 @@ test.describe("páginas de apoio: 404, Política de privacidade e Termos de uso 
   });
 
   test("Política e Termos no mesmo modelo, com o texto do advogado como marcador (D6)", async ({ page, hasTouch, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/");
     await apertar(rodape(page).getByRole("link", { name: "Política de privacidade" }), hasTouch);
     await expect(page).toHaveURL(/\/politica-de-privacidade$/);
@@ -495,7 +490,7 @@ test.describe("páginas de apoio: 404, Política de privacidade e Termos de uso 
 test.describe("alvos de toque do site (RNF10, E48)", { tag: "@responsivo" }, () => {
   test("no toque, nenhum link ou botão do site fica menor que o mínimo", async ({ page, hasTouch, baseURL }) => {
     test.skip(!hasTouch, "só no toque");
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     for (const caminho of ["/sindicato/instituicao", "/sindicato/diretoria", "/contato", "/politica-de-privacidade", "/pagina-que-nao-existe"]) {
       await page.goto(caminho);
       const pequenos = await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "body" });
@@ -507,7 +502,7 @@ test.describe("alvos de toque do site (RNF10, E48)", { tag: "@responsivo" }, () 
 
 test.describe("topo do site (E63)", { tag: "@responsivo" }, () => {
   test("logo, menu, tema e Filiar-se, sem busca nem telefone; preso ao rolar, com a sombra só depois de rolar", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/noticias");
     const topo = page.getByRole("banner");
     await expect(topo.getByRole("link", { name: /SINTRAVC/ })).toBeVisible();
@@ -540,7 +535,7 @@ test.describe("redes sociais da ConfigSite (RN43, E57)", { tag: "@responsivo" },
   ];
 
   test("ícones das redes no rodapé, com nome, link em nova aba e alvo de toque", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/");
     // A barra superior saiu (E63): as redes ficam só no rodapé (e no Contato).
     for (const lugar of [rodape(page)]) {
@@ -563,7 +558,7 @@ test.describe("redes sociais da ConfigSite (RN43, E57)", { tag: "@responsivo" },
   });
 
   test("o Contato lista só as redes com link, sem marcador para as que o sindicato não tem", async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
     await page.goto("/contato");
     const regiao = page.getByRole("region", { name: "Acompanhe o SINTRAVC nas redes sociais" });
     await expect(regiao.getByRole("link", { name: /Facebook/ })).toHaveAttribute("href", FACEBOOK_DE_TESTE);

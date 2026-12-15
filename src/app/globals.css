@@ -487,7 +487,7 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
     overflow: clip;
     transition:
       height var(--tempo-medio) var(--curva-saida),
-      opacity var(--tempo-medio) ease,
+      opacity var(--tempo-medio) var(--curva-saida),
       content-visibility var(--tempo-medio) allow-discrete;
   }
   &[open]::details-content {
@@ -533,6 +533,7 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
  * números soltos. O guia de uso fica no docs/design.md (“Movimento”).
  */
 :root {
+  --tempo-saida-menu: 100ms;
   --tempo-toque: 120ms;
   --tempo-rapido: 150ms;
   --tempo-medio: 200ms;
@@ -543,6 +544,8 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
   --curva-mover: cubic-bezier(0.77, 0, 0.175, 1);
   --curva-gaveta: cubic-bezier(0.32, 0.72, 0, 1);
   --curva-macia: cubic-bezier(0.33, 1, 0.68, 1);
+  /* Espera antes de mostrar que a página nova está carregando: a que chega na hora não pisca (ATRASO_DA_ESPERA_MS, em ao-carregar.tsx). */
+  --atraso-espera: 100ms;
   --escala-ao-apertar: 0.97;
 }
 
@@ -552,7 +555,7 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
  */
 :is(form, .cartao-interativo, a:not(.cartao-interativo a)):has([data-carregando]) {
   opacity: 0.6;
-  transition: opacity var(--tempo-medio) ease 100ms;
+  transition: opacity var(--tempo-medio) ease var(--atraso-espera);
 }
 
 /* Todo menu suspenso (DropdownMenu do Radix) cresce de leve a partir do botão que o abriu (E83). */
@@ -566,7 +569,7 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
     animation: enter var(--tempo-rapido) var(--curva-saida);
   }
   &[data-state="closed"] {
-    animation: exit 100ms var(--curva-saida) forwards;
+    animation: exit var(--tempo-saida-menu) var(--curva-saida) forwards;
   }
 }
 

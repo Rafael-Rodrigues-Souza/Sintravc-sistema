@@ -5,6 +5,7 @@ import postgres from "postgres";
 
 import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
+import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { segurarPaginaNova } from "./espera";
 import { publicarNoticiaPelaTela } from "./noticias";
@@ -24,10 +25,6 @@ async function consultar<T extends object>(consulta: (sql: postgres.Sql) => Prom
   }
 }
 
-async function semAviso(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
-}
-
 async function noticiaPelaManchete(manchete: string) {
   const [linha] = await consultar((sql) => sql<{ id: string; slug: string | null; fixada_ate: Date | null }[]>`
     select c.id, c.slug, n.fixada_ate from conteudo c join noticia n on n.conteudo_id = c.id
@@ -45,7 +42,7 @@ const destaque = (page: Page) => page.getByTestId("destaque");
 
 test.describe("Notícias no site", () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("CA-US02.1: escolher a categoria “Jurídico” mostra só as publicadas dessa categoria; busca e ordem pela tela", async ({ page }) => {
@@ -254,7 +251,7 @@ async function garantirVolume(minimo: number) {
 
 test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => {
   test.beforeEach(async ({ page, baseURL }) => {
-    await semAviso(page, baseURL);
+    await semAvisoDeCookies(page, baseURL);
   });
 
   test("lista sem rolagem lateral, assuntos que rolam para o lado e, no celular, “Carregar mais” que leva o foco", async ({ page, hasTouch }) => {

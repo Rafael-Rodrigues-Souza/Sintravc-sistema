@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { conferirEspera, segurarPaginaNova } from "./espera";
 import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
@@ -206,11 +207,6 @@ test("submenu do site: clicar com o mouse em cima não fecha o que o mouse acabo
   }
 });
 
-/** Já com a escolha de cookies feita: a entrada do aviso não se mistura às animações anotadas. */
-async function semAvisoDeCookies(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
-}
-
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   const reduz = reducedMotion === "reduce";
 
@@ -299,4 +295,22 @@ test("espera visível: a aba tocada esmaece enquanto a página nova não chega",
   await soltar();
   await expect(page.getByRole("heading", { level: 1, name: "Diretoria" })).toBeVisible();
   await expect(aba.locator("[data-carregando]")).toHaveCount(0);
+});
+
+test("submenu do site: depois de um clique com o mouse, o clique sem ponteiro (leitor de tela, voz) volta a abrir e fechar", async ({ page }) => {
+  await page.goto("/contato");
+  const menu = page.getByRole("navigation", { name: "Principal" });
+  const botao = menu.getByRole("button", { name: "Documentos" });
+  await botao.hover();
+  await botao.click();
+  await expect(botao).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(0, 600);
+  await expect(botao).toHaveAttribute("aria-expanded", "false");
+
+  // O clique do leitor de tela no modo de navegação chega sem pointerdown antes.
+  const clicarSemPonteiro = () => botao.dispatchEvent("click", { detail: 1 });
+  await clicarSemPonteiro();
+  await expect(botao).toHaveAttribute("aria-expanded", "true");
+  await clicarSemPonteiro();
+  await expect(botao).toHaveAttribute("aria-expanded", "false");
 });
