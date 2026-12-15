@@ -15,7 +15,7 @@ const TOM = {
 
 const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] texto-selo";
 const botaoContorno =
-  "alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-borda-forte pr-6 pl-5 texto-botao whitespace-nowrap text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring";
+  "botao-que-levanta alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-borda-forte pr-6 pl-5 texto-botao whitespace-nowrap text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring";
 
 /**
  * Cartão do documento oficial na página Documentos (Figma: edital 72:1367, acordo 72:1464; celular
@@ -132,7 +132,7 @@ export function CartaoDocumento({
       {d.hrefAbrir ? (
         <div className="flex items-center gap-2 [grid-area:acoes]">
           <a href={d.hrefAbrir} target="_blank" rel="noopener" className={cn(botaoContorno, "flex-1 sm:flex-none")}>
-            <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} />
+            <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} className="mov-anda mov-anda-diagonal" />
             {rotuloAbrir}
             <span className="sr-only">: {d.titulo} (PDF, abre em nova aba)</span>
           </a>
@@ -140,7 +140,7 @@ export function CartaoDocumento({
             <a
               href={d.hrefBaixar}
               aria-label={`Baixar o PDF de “${d.titulo}”`}
-              className="alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="botao-que-levanta alvo-toque flex size-11 shrink-0 items-center justify-center rounded-full border border-borda-padrao bg-fundo-superficie text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               <IconeFigma src="/site/icone-download.svg" tamanho={20} />
             </a>

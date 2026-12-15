@@ -54,9 +54,9 @@ export function DestaqueEdital({ documento, className }: { documento: DocumentoN
               href={d.hrefAbrir}
               target="_blank"
               rel="noopener"
-              className="alvo-toque inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="botao-que-levanta alvo-toque inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
             >
-              <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} />
+              <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} className="mov-anda mov-anda-diagonal" />
               {t.editais.abrir}
               <span className="sr-only">: {d.titulo} (PDF, abre em nova aba)</span>
             </a>
@@ -64,7 +64,7 @@ export function DestaqueEdital({ documento, className }: { documento: DocumentoN
               <a
                 href={d.hrefBaixar}
                 aria-label={`Baixar o PDF de “${d.titulo}”`}
-                className="alvo-toque inline-flex size-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-borda-forte texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring lg:w-auto lg:pr-6 lg:pl-5"
+                className="botao-que-levanta alvo-toque inline-flex size-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-borda-forte texto-botao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring lg:w-auto lg:pr-6 lg:pl-5"
               >
                 <IconeFigma src="/site/icone-download.svg" tamanho={18} />
                 <span aria-hidden className="hidden lg:inline">

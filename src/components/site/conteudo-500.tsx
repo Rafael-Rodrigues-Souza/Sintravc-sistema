@@ -27,9 +27,9 @@ export function Conteudo500({ tentarDeNovo }: { tentarDeNovo: () => void }) {
       texto={site ? `${ERRO_500.texto} ${ERRO_500.seForUrgente}` : ERRO_500.texto}
     >
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button onClick={tentarDeNovo}>Tentar de novo</Button>
+        <Button onClick={tentarDeNovo} className="botao-que-levanta">Tentar de novo</Button>
         {site ? (
-          <Button asChild variant="secundario">
+          <Button asChild variant="secundario" className="botao-que-levanta">
             <a href={site.contato.linkWhatsApp} target="_blank" rel="noopener noreferrer">
               <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
               Falar no WhatsApp
