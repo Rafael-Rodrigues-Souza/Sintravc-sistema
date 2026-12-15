@@ -17,12 +17,16 @@ export function trocarTema(seletor: HTMLElement | null, mudar: () => void) {
   troca.ready.catch(() => {});
   void troca.finished.finally(() => {
     if (atual !== troca) return;
+    atual = null;
     tirarNomes();
     delete document.documentElement.dataset.trocandoTema;
   });
 }
 
 let atual: ViewTransition | null = null;
+
+/** Uma troca ainda não terminou: o próximo clique precisa entrar depois dela, e não passar na frente. */
+export const temaEmTroca = () => atual !== null;
 
 function tirarNomes() {
   for (const p of document.querySelectorAll<HTMLElement>("[data-tema-parte]")) p.style.viewTransitionName = "";

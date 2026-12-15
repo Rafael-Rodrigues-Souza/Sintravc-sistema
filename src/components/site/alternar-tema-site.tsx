@@ -5,7 +5,7 @@ import { DropdownMenu } from "radix-ui";
 import { useRef, useSyncExternalStore } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
-import { trocarTema } from "@/components/movimento";
+import { temaEmTroca, trocarTema } from "@/components/movimento";
 import { cn } from "@/lib/utils";
 
 const semInscricao = () => () => {};
@@ -22,8 +22,9 @@ export function AlternarTemaSite({ noMenu = false }: { noMenu?: boolean }) {
   const escuro = montado && resolvedTheme === "dark";
   const grupoRef = useRef<HTMLDivElement>(null);
   const trocar = (valor: string) => {
-    // O tema que já está ativo também fica guardado: depois disso, o aparelho não manda mais (E78).
-    if (valor === resolvedTheme) setTheme(valor);
+    // O tema que já está ativo também fica guardado: depois disso, o aparelho não manda mais (E78). Com uma troca
+    // pendente, o resolvedTheme ainda é o de antes: o clique entra na fila, senão a troca pendente o desfaria.
+    if (valor === resolvedTheme && !temaEmTroca()) setTheme(valor);
     else trocarTema(grupoRef.current, () => setTheme(valor));
   };
   const opcao =

@@ -122,6 +122,20 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
+test("clicar no tema já ativo enquanto a troca anterior não terminou: vale o último clique", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/contato");
+  await expect(page.getByRole("button", { name: "Tema escuro" }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+  // Os dois cliques na mesma tarefa: a troca para o escuro ainda não rodou quando o claro (já ativo) é clicado.
+  await page.evaluate(() => {
+    const botao = (nome: string) => [...document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${nome}"]`)].find((b) => b.checkVisibility())!;
+    botao("Tema escuro").click();
+    botao("Tema claro").click();
+  });
+  await expect(page.locator("html")).not.toHaveAttribute("data-trocando-tema");
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
 test("clicar no tema que já está ativo guarda a escolha: depois, o aparelho não manda mais (E78)", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/contato");
@@ -137,8 +151,11 @@ test("pelo teclado, no menu da conta: o tema troca animado, o menu continua aber
   await page.getByRole("button", { name: /^Sua conta: / }).press("Enter");
   const escuro = page.getByRole("menuitemradio", { name: "Tema escuro" });
   await expect(page.getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
+  // Uma seta de cada vez, esperando o foco: no CI, a segunda chegava antes de o menu mover o foco.
   await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(escuro).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(escuro).toBeFocused();
