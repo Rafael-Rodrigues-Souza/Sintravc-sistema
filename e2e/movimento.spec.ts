@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { apertar } from "./entrar";
 import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
-import { entrarComo, entrarComoAdm, pessoas, semAnimacao } from "./responsivo";
+import { entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
 
 /** Movimento da interface (E83): os cartões e botões da Home, a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
 
@@ -203,4 +203,87 @@ test("submenu do site: clicar com o mouse em cima não fecha o que o mouse acabo
     await expect(botao).toHaveAttribute("aria-expanded", "true");
     await expect(menu.getByRole("link", { name: item })).toBeVisible();
   }
+});
+
+/** Já com a escolha de cookies feita: a entrada do aviso não se mistura às animações anotadas. */
+async function semAvisoDeCookies(page: Page, baseURL: string | undefined) {
+  await page.context().addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  const reduz = reducedMotion === "reduce";
+
+  test(`submenu do site: entra e sai ${reduz ? "só esmaecendo, com menos movimento pedido" : "descendo de leve"}`, async ({ page, baseURL }) => {
+    await semAvisoDeCookies(page, baseURL);
+    await page.emulateMedia({ reducedMotion });
+    await anotarAnimacoes(page);
+    await page.goto("/contato");
+    const menu = page.getByRole("navigation", { name: "Principal" });
+    // Pelo teclado: com o mouse parado em cima, o submenu abriria sozinho de novo depois do Esc.
+    await menu.getByRole("button", { name: "Sindicato" }).press("Enter");
+    const item = menu.getByRole("link", { name: "Diretoria" });
+    await expect(item).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(item).toBeHidden();
+
+    const todas = await vistas(page);
+    const entrou = todas.find((v) => v.nome === "enter");
+    expect(entrou).toBeDefined();
+    expect(todas.some((v) => v.nome === "exit")).toBe(true);
+    if (reduz) for (const v of todas) expect(v.transform).toMatch(PARADO);
+    else expect(entrou!.transform).not.toMatch(PARADO);
+  });
+
+  test(`menu do celular: entra e sai esmaecendo, ${reduz ? "com menos movimento pedido, " : ""}e o grupo fechado sai do teclado @responsivo`, async ({ page, hasTouch, baseURL }) => {
+    await semAvisoDeCookies(page, baseURL);
+    await page.emulateMedia({ reducedMotion });
+    await anotarAnimacoes(page);
+    await page.goto("/contato");
+    test.skip(!telaEstreita(page), "o menu do celular é das telas estreitas");
+
+    await apertar(page.getByRole("button", { name: "Abrir menu" }), hasTouch);
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu).toBeVisible();
+    await expect.poll(() => entrada(page, "dialog")).toMatch(PARADO);
+
+    const sindicato = menu.getByRole("button", { name: "Sindicato" });
+    const diretoria = menu.getByRole("link", { name: "Diretoria" });
+    await apertar(sindicato, hasTouch);
+    await expect(diretoria).toBeVisible();
+    await apertar(sindicato, hasTouch);
+    await expect(diretoria).toBeHidden();
+    // Fechado, o grupo não recebe o foco: do Sindicato, o Tab vai direto para o Documentos.
+    await sindicato.focus();
+    await page.keyboard.press("Tab");
+    await expect(menu.getByRole("button", { name: "Documentos" })).toBeFocused();
+
+    await apertar(menu.getByRole("button", { name: "Fechar menu" }), hasTouch);
+    await expect(menu).toBeHidden();
+    expect((await vistas(page)).some((v) => v.nome === "exit" && v.alvo === "dialog")).toBe(true);
+    await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
+  });
+}
+
+test("submenu do site no toque e no teclado: o grupo abre e fecha, e Esc fecha @responsivo", async ({ page, hasTouch }) => {
+  await page.goto("/contato");
+  test.skip(telaEstreita(page), "nas telas estreitas, o menu é o do celular");
+  const menu = page.getByRole("navigation", { name: "Principal" });
+  const botao = menu.getByRole("button", { name: "Documentos" });
+  const item = menu.getByRole("link", { name: "Editais" });
+
+  if (hasTouch) {
+    await botao.tap();
+    await expect(item).toBeVisible();
+    await botao.tap();
+    await expect(item).toBeHidden();
+  }
+  await botao.press("Enter");
+  await expect(item).toBeVisible();
+  await botao.press("Enter");
+  await expect(item).toBeHidden();
+  await botao.press("Enter");
+  await expect(item).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(item).toBeHidden();
+  await expect(botao).toBeFocused();
 });

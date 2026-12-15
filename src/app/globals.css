@@ -476,6 +476,59 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
 }
 
 /*
+ * O que abre e fecha no lugar (E83): altura e opacidade. `detalhe-suave` vai no <details>; `abre-suave` no
+ * bloco que some com `fechado`. Navegador sem interpolate-size abre a altura na hora e só esmaece.
+ */
+@utility detalhe-suave {
+  interpolate-size: allow-keywords;
+  &::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      height var(--tempo-medio) var(--curva-saida),
+      opacity var(--tempo-medio) ease,
+      content-visibility var(--tempo-medio) allow-discrete;
+  }
+  &[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::details-content {
+      transition-duration: 0s, var(--tempo-medio), 0s;
+    }
+  }
+}
+@utility abre-suave {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      overflow-clip-margin: 4px;
+      transition-property: height, opacity, padding, border-width, display;
+      transition-duration: var(--tempo-medio);
+      transition-timing-function: var(--curva-saida);
+      transition-behavior: allow-discrete;
+      @starting-style {
+        height: 0;
+        opacity: 0;
+        padding-block: 0;
+        border-block-width: 0;
+      }
+    }
+  }
+}
+@utility fechado {
+  display: none;
+  height: 0;
+  opacity: 0;
+  /* Vence o py-* e o border-* do bloco, para a altura chegar a zero. */
+  padding-block: 0 !important;
+  border-block-width: 0 !important;
+}
+
+/*
  * Movimento (E83). Um lugar só para tempos, curvas e distâncias: as telas usam estes tokens, e não
  * números soltos. O guia de uso fica no docs/design.md (“Movimento”).
  */

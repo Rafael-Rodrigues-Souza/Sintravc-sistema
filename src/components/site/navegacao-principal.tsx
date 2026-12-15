@@ -48,7 +48,7 @@ function Grupo({ grupo, caminho, aoAbrir }: { grupo: GrupoDeMenu; caminho: strin
         {grupo.rotulo}
         <IconeFigma src="/site/icone-seta-baixo.svg" tamanho={14} className="transition-transform group-data-[state=open]:rotate-180" />
       </NavigationMenu.Trigger>
-      <NavigationMenu.Content className="absolute top-full left-1/2 z-40 mt-3 w-max min-w-[220px] -translate-x-1/2 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-2 shadow-[0_12px_32px_rgba(10,20,36,0.16)]">
+      <NavigationMenu.Content className="absolute top-full left-1/2 z-40 mt-3 w-max min-w-[220px] -translate-x-1/2 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-2 shadow-[0_12px_32px_rgba(10,20,36,0.16)] duration-(--tempo-rapido) ease-(--curva-saida) data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:duration-100 data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1">
         <ul className="flex flex-col">
           {grupo.itens.map((item) => {
             const atual = estaAtivo(item, caminho);

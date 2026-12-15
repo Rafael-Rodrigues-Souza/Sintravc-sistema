@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { Button } from "@/components/ui/button";
+import { JANELA_ESMAECE } from "@/components/ui/janela";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/marca/logo";
 
@@ -41,7 +42,7 @@ function GrupoDoMenu({ grupo, caminho, aoNavegar }: { grupo: GrupoDeMenu; caminh
         <span className="flex-1">{grupo.rotulo}</span>
         <IconeFigma src="/site/icone-seta-baixo.svg" tamanho={20} className={cn("text-texto-secundario transition-transform", aberto && "rotate-180")} />
       </button>
-      <ul id={id} hidden={!aberto} className="border-b border-borda-padrao py-1">
+      <ul id={id} className={cn("abre-suave border-b border-borda-padrao py-1", !aberto && "fechado")}>
         {grupo.itens.map((item) => {
           const ativo = estaAtivo(item, caminho);
           return (
@@ -86,7 +87,7 @@ export function MenuMobile() {
         <Dialog.Portal>
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-0 z-50 flex flex-col bg-fundo-cabecalho data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden"
+            className={cn("fixed inset-0 z-50 flex flex-col bg-fundo-cabecalho lg:hidden", JANELA_ESMAECE)}
           >
             <Dialog.Title className="sr-only">Menu</Dialog.Title>
             <div className="conteudo-site flex items-center justify-between gap-4 border-b border-borda-padrao py-2.5">

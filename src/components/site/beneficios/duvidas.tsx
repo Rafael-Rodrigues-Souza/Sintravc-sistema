@@ -11,7 +11,7 @@ export function Duvidas({ perguntas }: { perguntas: readonly { pergunta: string;
   return (
     <div className="flex flex-col rounded-[20px] border border-borda-padrao bg-fundo-superficie px-5 lg:px-7">
       {perguntas.map((p, i) => (
-        <details key={p.pergunta} open={i === 0} className="group border-t border-borda-padrao first:border-t-0">
+        <details key={p.pergunta} open={i === 0} className="group detalhe-suave border-t border-borda-padrao first:border-t-0">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[8px] py-5 texto-titulo-card-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             {p.pergunta}
             <span

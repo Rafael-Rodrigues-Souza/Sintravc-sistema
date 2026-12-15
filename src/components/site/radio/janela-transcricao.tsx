@@ -6,6 +6,7 @@ import * as React from "react";
 import { IconeFigma } from "@/components/icone-figma";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { JANELA_ESMAECE } from "@/components/ui/janela";
 import { useFecharPeloVoltar } from "@/components/use-fechar-pelo-voltar";
 import { RADIO_PAGINA } from "@/conteudo/site";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,7 @@ export function LerTranscricao({ youtubeId, numero, titulo, className }: { youtu
       </button>
       <DialogPrimitive.Root open={aberta} onOpenChange={mudar}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-visualizador data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+          <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-visualizador", JANELA_ESMAECE)} />
           <DialogPrimitive.Content
             data-testid="janela-transcricao"
             data-fundo
@@ -71,7 +72,7 @@ export function LerTranscricao({ youtubeId, numero, titulo, className }: { youtu
               // Tocar fora (no fundo, fora do cartão e dos botões) fecha.
               if ((evento.target as HTMLElement).hasAttribute("data-fundo")) mudar(false);
             }}
-            className="fixed inset-0 z-50 flex flex-col text-texto-invertido outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
+            className={cn("fixed inset-0 z-50 flex flex-col text-texto-invertido outline-none", JANELA_ESMAECE)}
           >
             <div className="flex items-center gap-3 bg-fundo-marinho-profundo px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 lg:px-8">
               <DialogPrimitive.Title className="min-w-0 flex-1 texto-titulo-card">
