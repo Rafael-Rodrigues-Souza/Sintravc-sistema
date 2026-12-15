@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * “Mais lidas da semana” (Figma 80:771 e a lateral da notícia aberta, 100:15159; E30, E59). Sobre o
- * marinho na página Notícias; claro na lateral da notícia. Cada item inteiro é um link.
+ * marinho na página Notícias; claro na lateral da notícia. Cada item inteiro é um link, e responde ao mouse
+ * como linha (E83). Sobre o marinho, o título não muda de cor: só ganha o sublinhado.
  */
 export function MaisLidas({ noticias, sobreEscuro = false, id = "mais-lidas" }: { noticias: NoticiaDoSite[]; sobreEscuro?: boolean; id?: string }) {
   if (noticias.length === 0) return null;
@@ -31,7 +32,7 @@ export function MaisLidas({ noticias, sobreEscuro = false, id = "mais-lidas" }: 
             <Link
               href={n.href}
               className={cn(
-                "group flex items-center gap-4 rounded-[12px] outline-none focus-visible:ring-[3px]",
+                "mov-linha group flex items-center gap-4 rounded-[12px] outline-none focus-visible:ring-[3px]",
                 sobreEscuro ? "py-5 focus-visible:ring-destaque-amarelo" : "py-4 focus-visible:ring-ring",
               )}
             >
@@ -45,17 +46,17 @@ export function MaisLidas({ noticias, sobreEscuro = false, id = "mais-lidas" }: 
               {sobreEscuro ? (
                 n.capa ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura da capa
-                  <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaMaisLidas} alt="" loading="lazy" className="hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
+                  <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaMaisLidas} alt="" loading="lazy" className="mov-foto hidden size-[84px] shrink-0 rounded-[14px] object-cover sm:block" />
                 ) : (
                   <span aria-hidden className="hidden size-[84px] shrink-0 rounded-[14px] bg-sobre-escuro-chip sm:block" />
                 )
               ) : null}
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+              <span className="mov-texto flex min-w-0 flex-1 flex-col items-start gap-1.5">
                 {n.categoria ? <SeloCategoria nome={n.categoria.nome} cor={n.categoria.cor} /> : null}
                 <span
                   className={cn(
                     "texto-titulo-card-pequeno break-words group-hover:underline group-hover:underline-offset-2",
-                    sobreEscuro ? "text-texto-invertido" : "text-texto-primario",
+                    sobreEscuro ? "text-texto-invertido" : "mov-titulo text-texto-primario",
                   )}
                 >
                   {n.titulo}

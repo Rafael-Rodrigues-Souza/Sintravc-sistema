@@ -96,7 +96,7 @@ export default async function PaginaNoticias({ searchParams }: { searchParams: P
           <>
             <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="grade-noticias">
               {lista.itens.map((n) => (
-                <li key={n.id} className="flex">
+                <li key={n.id} className="area-do-cartao flex">
                   <CartaoNoticia noticia={n} className="w-full" />
                 </li>
               ))}

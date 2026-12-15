@@ -32,7 +32,7 @@ export function CartaoNoticia({
   return (
     <article
       className={cn(
-        "cartao-interativo group relative flex flex-col overflow-hidden rounded-[24px] border border-borda-padrao bg-fundo-superficie transition-shadow focus-within:ring-[3px] focus-within:ring-ring hover:shadow-[0_8px_24px_rgb(2_31_75/0.08)]",
+        "cartao-interativo group relative flex flex-col overflow-hidden rounded-[24px] border border-borda-padrao bg-fundo-superficie focus-within:ring-[3px] focus-within:ring-ring",
         className,
       )}
     >

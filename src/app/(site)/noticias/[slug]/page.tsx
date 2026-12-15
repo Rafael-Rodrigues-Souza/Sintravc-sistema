@@ -127,16 +127,16 @@ export default async function PaginaNoticia({ params }: { params: Promise<{ slug
                   {t.maisNoticiasTitulo}
                 </h2>
               </div>
-              <Button asChild variant="secundario" className="w-fit">
+              <Button asChild variant="secundario" className="botao-que-levanta w-fit">
                 <Link href={LINKS.noticias.href}>
                   {t.verTodas}
-                  <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} />
+                  <IconeFigma src="/site/icone-seta-direita.svg" tamanho={18} className="mov-anda" />
                 </Link>
               </Button>
             </div>
             <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {relacionadas.map((n) => (
-                <li key={n.id} className="flex">
+                <li key={n.id} className="area-do-cartao flex">
                   <CartaoNoticia noticia={n} className="w-full" />
                 </li>
               ))}

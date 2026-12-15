@@ -170,10 +170,10 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
                     <a
                       href={link.href}
                       rel="noopener noreferrer"
-                      className="flex items-center gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie px-4 py-3 texto-corpo text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+                      className="mov-linha flex items-center gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie px-4 py-3 texto-corpo text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
                     >
                       {link.tipo === "anexo" ? <FileText aria-hidden className="size-5 shrink-0" /> : <Link2 aria-hidden className="size-5 shrink-0" />}
-                      <span className="min-w-0 break-words">{link.titulo || link.href}</span>
+                      <span className="mov-texto min-w-0 break-words">{link.titulo || link.href}</span>
                     </a>
                   </li>
                 ))}
