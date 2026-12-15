@@ -58,13 +58,13 @@ export default async function PaginaContato() {
         }
         acoes={
           <>
-            <Button asChild>
+            <Button asChild className="botao-que-levanta">
               <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
                 Chamar no WhatsApp
               </a>
             </Button>
-            <Button asChild variant="sobre-escuro">
+            <Button asChild variant="sobre-escuro" className="botao-que-levanta">
               <a href={linkTelefone(contato.telefone)}>
                 <IconeFigma src="/site/icone-telefone.svg" tamanho={18} />
                 Ligar para o sindicato
@@ -94,7 +94,7 @@ export default async function PaginaContato() {
             <p className="texto-pequeno flex-1 text-texto-secundario">{canais.telefone}</p>
             <a href={linkTelefone(contato.telefone)} className={cn(linkComSeta, "text-destaque-azul")}>
               Ligar agora
-              <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} />
+              <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} className="mov-anda" />
             </a>
           </li>
           <li className="flex flex-col gap-3 rounded-[20px] bg-fundo-marinho p-6 text-texto-invertido">
@@ -107,7 +107,7 @@ export default async function PaginaContato() {
             <h3 className="texto-titulo-card-grande mt-2">WhatsApp</h3>
             <p className="font-bold text-destaque-amarelo">{numeroDoWhatsapp}</p>
             <p className="texto-pequeno flex-1 text-texto-invertido-sec">{canais.whatsapp}</p>
-            <Button asChild className="w-full">
+            <Button asChild className="botao-que-levanta w-full">
               <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
                 Abrir conversa
@@ -123,7 +123,7 @@ export default async function PaginaContato() {
             <p className="texto-pequeno flex-1 text-texto-secundario">{canais.email}</p>
             <a href={linkEmail(contato.email)} className={cn(linkComSeta, "text-destaque-azul")}>
               Enviar e-mail
-              <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} />
+              <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} className="mov-anda" />
             </a>
           </li>
         </ul>
@@ -156,9 +156,9 @@ export default async function PaginaContato() {
               <IconeFigma src="/site/icone-info.svg" tamanho={16} className="text-destaque-azul" />
               {sede.confirmeOHorario}
             </p>
-            <Button asChild className="mt-auto h-auto min-h-12 py-3 whitespace-normal">
+            <Button asChild className="botao-que-levanta mt-auto h-auto min-h-12 py-3 whitespace-normal">
               <a href={linkRota(enderecoCompleto)} target="_blank" rel="noopener noreferrer">
-                <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} />
+                <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} className="mov-anda mov-anda-diagonal" />
                 Abrir rota no Google Maps
               </a>
             </Button>
@@ -181,21 +181,21 @@ export default async function PaginaContato() {
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-4">
               {/* Só as redes com link: as que o sindicato não tem ficam escondidas, como no rodapé (E57). */}
               {redesSociais.map((rede) => (
-                <li key={rede.chave} className="min-w-0">
+                <li key={rede.chave} className="area-do-cartao flex min-w-0">
                   <a
                     href={rede.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[76px] items-center gap-4 rounded-[16px] border border-sobre-escuro-borda bg-sobre-escuro-superficie p-4 outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo"
+                    className="cartao-interativo sombra-marinha flex min-h-[76px] w-full items-center gap-4 rounded-[16px] border border-sobre-escuro-borda bg-sobre-escuro-superficie p-4 outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-destaque-amarelo"
                   >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-destaque-amarelo text-destaque-amarelo-texto">
+                    <span className="mov-icone flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-destaque-amarelo text-destaque-amarelo-texto">
                       <IconeFigma src={rede.icone} tamanho={22} />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-bold">{rede.nome}</span>
                       <span className="texto-pequeno text-texto-invertido-sec [overflow-wrap:anywhere]">{rede.href.replace(/^https:\/\/(www\.)?/, "")}</span>
                     </span>
-                    <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} />
+                    <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} className="mov-seta" />
                   </a>
                 </li>
               ))}
