@@ -83,14 +83,14 @@ function NoticiasRecentes({ noticias }: { noticias: NoticiaRecente[] }) {
           <li key={n.id}>
             <Link
               href={n.href}
-              className="group flex items-start gap-3 rounded-[8px] py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="mov-linha group flex items-start gap-3 rounded-[8px] py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               {n.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, servida pelo armazenamento
-                <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaComunicados} alt={n.capa.alt} loading="lazy" className="size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
+                <img src={n.capa.url} srcSet={n.capa.srcSet} sizes={TAMANHO_DA_IMAGEM.miniaturaComunicados} alt={n.capa.alt} loading="lazy" className="mov-foto size-16 shrink-0 rounded-[8px] bg-fundo-superficie-alt object-cover" />
               ) : null}
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="texto-titulo-card-pequeno break-words text-texto-primario group-hover:underline group-hover:underline-offset-2">
+              <span className="mov-texto flex min-w-0 flex-col gap-1">
+                <span className="mov-titulo texto-titulo-card-pequeno break-words text-texto-primario group-hover:underline group-hover:underline-offset-2">
                   {n.titulo}
                 </span>
                 <time dateTime={n.publicadoEm.toISOString()} className="texto-pequeno text-texto-secundario">
