@@ -57,7 +57,7 @@ Os tamanhos ficam só no objeto `RESPONSIVO` do `playwright.config.ts`. No celul
 ### Topo (E63)
 
 - **Cabeçalho:** logo, menu, alternador de tema e “Filiar-se”. Sem busca e sem telefone. Preso no alto; sem borda no topo da página, com borda e sombra leve depois de rolar (`cabecalho-fixo.tsx`).
-- **Menu:** o item atual fica numa pílula azul-clara; os outros ganham um fundo leve com o mouse. Submenus abrem no clique, no toque e no teclado.
+- **Menu:** o item atual fica numa pílula azul-clara; os outros ganham um fundo leve com o mouse. Submenus abrem com o mouse em cima, no clique, no toque e no teclado. Com o mouse, o clique só abre (o mouse em cima já abriu); no toque e no teclado, abre e fecha.
 - **Celular:** logo, tema e o botão do menu. O menu em tela cheia tem as seções, o “Filiar-se pelo WhatsApp”, o telefone e o horário.
 - **Faixa de comunicado:** amarela de ponta a ponta, logo abaixo do cabeçalho, com as regras do E58.
 
@@ -97,6 +97,7 @@ O movimento é curto e discreto, e responde a um gesto. Serve para mostrar que o
 - **Cartão que é um link inteiro, só no site:** `area-do-cartao` em volta e `cartao-interativo` no cartão, dentro de `movimento-site` (por enquanto, a Home). As partes que respondem junto levam `mov-icone`, `mov-seta`, `mov-foto` e `mov-titulo`; a linha de lista leva `mov-linha`. Cartão que não se clica não muda com o mouse.
 - **Botão que levanta, só no site:** `botao-que-levanta`, e `mov-anda` na seta de dentro. Ser pílula não basta.
 - **Janelas:** `JANELA_ESMAECE`, `JANELA_CENTRAL` e `JANELA_LATERAL` (`ui/janela.ts`). Os menus suspensos já abrem a partir do botão.
+- **Conteúdo que abre no lugar:** `detalhe-suave` no `<details>`, ou `abre-suave` com `fechado` no bloco que some. Sem suporte do navegador, abre na hora.
 - **Espera:** `carregando` no `Button`, `AoCarregarLink` dentro do link e `AoCarregarFormulario` dentro do formulário. Só com a espera de verdade, nunca com progresso inventado.
 - **Tema:** quem troca o tema chama `trocarTema` (`movimento.ts`). Não ponha transição de cor em todos os elementos.
 - **“Reduzir movimento”:** uma regra central deixa só o esmaecer em tudo que abre e fecha. Na tela, `motion-reduce:animate-none` não vence o `animate-in` com `data-[state=open]`: não conte com ele.
