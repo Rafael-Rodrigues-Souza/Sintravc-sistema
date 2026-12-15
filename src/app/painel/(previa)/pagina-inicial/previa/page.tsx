@@ -31,7 +31,7 @@ export default async function PreviaPaginaInicial({ searchParams }: { searchPara
         </p>
         <p className="texto-pequeno text-texto-invertido-sec">Assim fica a página inicial depois de publicar. A faixa de comunicado, o menu e o rodapé seguem os do site.</p>
       </header>
-      <main id="conteudo" className="flex flex-col bg-fundo-pagina">
+      <main id="conteudo" className="movimento-site flex flex-col bg-fundo-pagina">
         <Home categoria={categoria?.trim() || null} versao="rascunho" />
       </main>
     </div>

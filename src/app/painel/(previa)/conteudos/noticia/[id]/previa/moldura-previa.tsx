@@ -91,7 +91,7 @@ export function MolduraPrevia({
           data-testid="moldura-da-previa"
           data-tela={tela}
           className={cn(
-            "w-full overflow-hidden bg-fundo-pagina md:rounded-[24px] md:border md:border-borda-padrao",
+            "movimento-site w-full overflow-hidden bg-fundo-pagina md:rounded-[24px] md:border md:border-borda-padrao",
             tela === "celular" && "md:w-[390px] md:shrink-0 md:rounded-[40px] md:border-[12px] md:border-fundo-marinho",
           )}
         >

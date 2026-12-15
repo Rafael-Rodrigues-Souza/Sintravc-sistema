@@ -32,7 +32,7 @@ export async function Home({ categoria, versao = "publicado" }: { categoria: str
     categoria && !daCategoria ? [] : (await listarNoticiasDoSite({ categoriaId: daCategoria?.id, porPagina: NOTICIAS_NA_HOME })).itens;
 
   return (
-    <div className="movimento-site">
+    <div>
       <h1 className="sr-only">SINTRAVC · Sindicato dos Rodoviários de Vitória da Conquista</h1>
       <CarrosselHome
         slides={slidesNaTela(destaques.slides, programa, agora, { fotos: destaques.fotos, linkFiliacao: linkFiliacao(config), parceirosNoSite: destaques.parceirosNoSite, servicosNoSite: destaques.servicosNoSite })}

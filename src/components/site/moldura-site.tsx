@@ -52,7 +52,7 @@ export async function MolduraSite({ children }: { children: React.ReactNode }) {
         <FaixaComunicado comunicados={faixa.comunicados} intervaloSegundos={faixa.intervaloSegundos} diasDoCookie={faixa.diasDoCookie} />
         {/* Fica colado no fim do topo (cabeçalho ou faixa): o MEDIR_O_TOPO mede o elemento logo antes dele. Nada entre os dois. */}
         <script dangerouslySetInnerHTML={{ __html: MEDIR_O_TOPO }} />
-        <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+        <main id="conteudo" tabIndex={-1} className="movimento-site flex-1 outline-none">
           {children}
         </main>
         <Rodape config={config} linkFiliacao={filiacao} />
