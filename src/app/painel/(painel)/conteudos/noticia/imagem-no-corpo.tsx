@@ -4,6 +4,7 @@ import { NodeViewWrapper, type Editor, type ReactNodeViewProps } from "@tiptap/r
 import { CircleAlert, PencilLine } from "lucide-react";
 import * as React from "react";
 
+import { rolagemSuave } from "@/components/movimento";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
@@ -92,7 +93,7 @@ export function irParaImagemSemAlt(editor: Editor): boolean {
   editor.chain().focus().setNodeSelection(posicao).scrollIntoView().run();
   requestAnimationFrame(() => {
     const figura = editor.view.nodeDOM(posicao!) as HTMLElement | null;
-    figura?.scrollIntoView({ block: "center", behavior: "smooth" });
+    figura?.scrollIntoView({ block: "center", behavior: rolagemSuave() });
     figura?.querySelector<HTMLElement>("[data-editar-imagem]")?.focus({ preventScroll: true });
   });
   return true;

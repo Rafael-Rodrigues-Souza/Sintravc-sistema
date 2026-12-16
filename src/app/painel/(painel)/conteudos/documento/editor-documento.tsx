@@ -22,7 +22,9 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
+import { rolagemSuave } from "@/components/movimento";
 import { avisarCategoriaIndisponivel } from "@/components/painel/avisar-categoria-indisponivel";
+import { Interruptor } from "@/components/painel/interruptor";
 import { useConectado } from "@/components/painel/use-conexao";
 import { AlertDialog, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Alerta } from "@/components/ui/alerta";
@@ -414,7 +416,7 @@ export function EditorDocumento({
     if (secao) secoes.abrir(secao);
     requestAnimationFrame(() => {
       const alvo = document.querySelector<HTMLElement>(seletor);
-      alvo?.scrollIntoView({ block: "center", behavior: "smooth" });
+      alvo?.scrollIntoView({ block: "center", behavior: rolagemSuave() });
       alvo?.focus({ preventScroll: true });
     });
   };
@@ -1307,32 +1309,6 @@ function CampoDeData({ id, rotulo, valor, erro, aoMudar }: { id: string; rotulo:
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** Interruptor (Figma 114:1972, "Este documento tem vigência"): botão com role="switch". */
-function Interruptor({ ligado, rotuloId, aoMudar }: { ligado: boolean; rotuloId: string; aoMudar: (ligado: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={ligado}
-      aria-labelledby={rotuloId}
-      onClick={() => aoMudar(!ligado)}
-      className={cn(
-        "relative alvo-toque inline-flex h-7 w-12 shrink-0 items-center rounded-full outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
-        // Contraste ≥ 3:1 com o cartão e com a bolinha nos dois temas (WCAG 1.4.11).
-        ligado ? "bg-destaque-azul" : "bg-texto-terciario",
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "inline-block size-5 rounded-full bg-fundo-superficie shadow transition-transform motion-reduce:transition-none",
-          ligado ? "translate-x-6" : "translate-x-1",
-        )}
-      />
-    </button>
   );
 }
 

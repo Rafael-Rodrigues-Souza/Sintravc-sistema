@@ -68,10 +68,25 @@ test("CA-US21.3 · faltando obrigatórios, a publicação é impedida e cada cam
   await salvo(page);
   id = new URL(page.url()).pathname.split("/").at(-1)!;
 
+  // A rolagem até o campo que falta é suave; com “reduzir movimento”, na hora (E83).
+  await page.evaluate(() => {
+    const original = Element.prototype.scrollIntoView;
+    const rolagens: unknown[] = [];
+    Object.assign(window, { rolagens });
+    Element.prototype.scrollIntoView = function (opcoes?: boolean | ScrollIntoViewOptions) {
+      rolagens.push(typeof opcoes === "object" ? opcoes.behavior : opcoes);
+      return original.call(this, opcoes);
+    };
+  });
+  const rolagens = () => page.evaluate(() => (window as unknown as { rolagens: unknown[] }).rolagens.splice(0));
+
   await page.getByRole("button", { name: "Publicar…" }).click();
   const alerta = page.getByRole("alert").filter({ hasText: "obrigatórios para publicar" });
   await expect(alerta).toContainText("Faltam 4 itens obrigatórios para publicar");
+  // O alerta esmaece ao aparecer, sem atrasar mais que 200 ms; o texto já está lá para o leitor de tela.
+  expect(await alerta.evaluate((e) => getComputedStyle(e).animationDuration)).toBe("0.2s");
   await expect(page.getByLabel("Lide")).toBeFocused();
+  expect(await rolagens()).toEqual(["smooth"]);
   await expect(page.getByLabel("Lide")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -93,11 +108,14 @@ test("CA-US21.3 · faltando obrigatórios, a publicação é impedida e cada cam
   await expect(page.getByLabel("Texto alternativo")).toHaveValue("");
   await salvo(page);
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Publicar…" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Falta 1 item obrigatório para publicar" })).toContainText(
     "Texto alternativo da capa",
   );
   await expect(page.getByLabel("Texto alternativo")).toBeFocused();
+  expect(await rolagens()).toEqual(["auto"]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.getByLabel("Texto alternativo")).toHaveAttribute("aria-invalid", "true");
   expect(await situacaoNoBanco(id)).toMatchObject({ estado: "rascunho", ja_publicado: false, versoes: 0 });
 

@@ -27,7 +27,7 @@ export function Alerta({
   return (
     <div
       role={tipo === "erro" || tipo === "aviso" ? "alert" : "status"}
-      className={cn("flex w-full items-start gap-3 rounded-[12px] p-4", estilo.fundo, className)}
+      className={cn("flex w-full animate-in items-start gap-3 rounded-[12px] p-4 duration-(--tempo-medio) fade-in-0 slide-in-from-top-1", estilo.fundo, className)}
     >
       <IconeFigma src={estilo.icone} tamanho={22} className={estilo.cor} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

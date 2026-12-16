@@ -96,8 +96,8 @@ export function FontesEAnexos({
                     >
                       <span
                         className={cn(
-                          "absolute top-0.5 size-5 rounded-full bg-fundo-superficie transition-[left]",
-                          link.visivel ? "left-[18px]" : "left-0.5",
+                          "absolute top-0.5 left-0.5 size-5 rounded-full bg-fundo-superficie transition-transform motion-reduce:transition-none",
+                          link.visivel && "translate-x-4",
                         )}
                       />
                     </span>

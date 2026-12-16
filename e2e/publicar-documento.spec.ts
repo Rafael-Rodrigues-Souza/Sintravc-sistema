@@ -141,7 +141,10 @@ test("E47 · ligar e desligar “Tem vigência” no edital publicado não deixa
   await salvo(page);
   await expect(aviso).toBeVisible();
 
-  await vigencia.click();
+  // Pelo teclado, como no leitor de tela: Espaço desliga, e o estado é anunciado pelo aria-checked.
+  await vigencia.focus();
+  await page.keyboard.press("Space");
+  await expect(vigencia).toHaveAttribute("aria-checked", "false");
   await expect(status(page)).not.toContainText("Salvo automaticamente às");
   await salvo(page);
   await expect(aviso).toHaveCount(0);

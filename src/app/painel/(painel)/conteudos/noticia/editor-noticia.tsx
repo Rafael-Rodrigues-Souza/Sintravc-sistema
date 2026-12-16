@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
+import { rolagemSuave } from "@/components/movimento";
 import { ListaAntesDePublicar } from "@/components/painel/antes-de-publicar";
 import { avisarCategoriaIndisponivel } from "@/components/painel/avisar-categoria-indisponivel";
 import { useConectado } from "@/components/painel/use-conexao";
@@ -420,7 +421,7 @@ export function EditorNoticia({
     if (secao) secoes.abrir(secao);
     requestAnimationFrame(() => {
       const alvo = document.querySelector<HTMLElement>(ELEMENTO_DO_CAMPO[campo]);
-      alvo?.scrollIntoView({ block: "center", behavior: "smooth" });
+      alvo?.scrollIntoView({ block: "center", behavior: rolagemSuave() });
       alvo?.focus({ preventScroll: true });
     });
   };

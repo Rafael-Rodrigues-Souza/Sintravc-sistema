@@ -24,7 +24,7 @@ function RadioGroupItem({ className, ...props }: React.ComponentProps<typeof Rad
       )}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator data-slot="radio-group-indicator" className="size-2.5 rounded-full bg-destaque-azul" />
+      <RadioGroupPrimitive.Indicator data-slot="radio-group-indicator" className="size-2.5 animate-in rounded-full bg-destaque-azul fade-in-0 zoom-in-90" />
     </RadioGroupPrimitive.Item>
   );
 }
