@@ -18,6 +18,7 @@ import { IconeFigma } from "@/components/icone-figma";
 import { ICONES } from "@/components/painel/navegacao-lateral";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { CommandDialog, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { JANELA_ESMAECE, JANELA_LATERAL } from "@/components/ui/janela";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GrupoDaBusca } from "@/lib/busca";
 import type { Notificacao } from "@/lib/notificacoes";
@@ -309,6 +310,13 @@ function PainelNotificacoes({
   const router = useRouter();
   const [lista, setLista] = useState<Notificacao[] | null>(null);
   const [aba, setAba] = useState<"nao_lidas" | "todas">("nao_lidas");
+  // A aba volta para “Não lidas” ao abrir, com o painel fora da tela: fechar por Esc, por clique fora ou
+  // por um aviso que leva a outra tela não troca a aba no meio da saída.
+  const [abertoAntes, setAbertoAntes] = useState(aberto);
+  if (aberto !== abertoAntes) {
+    setAbertoAntes(aberto);
+    if (aberto) setAba("nao_lidas");
+  }
 
   useEffect(() => {
     if (!aberto) return;
@@ -357,16 +365,13 @@ function PainelNotificacoes({
   return (
     <DialogPrimitive.Root
       open={aberto}
-      onOpenChange={(a) => {
-        aoMudar(a);
-        if (!a) setAba("nao_lidas");
-      }}
+      onOpenChange={aoMudar}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)} />
         <DialogPrimitive.Content
           onCloseAutoFocus={devolverFoco}
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+          className={cn("fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none", JANELA_LATERAL)}
         >
           <div className="flex flex-col gap-3 border-b border-borda-padrao px-5 pt-5 sm:px-6">
             <div className="flex items-start justify-between gap-4">

@@ -137,6 +137,53 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
+/** Esc e, logo em seguida, a saída para no meio: dá para ver o que a janela mostra enquanto sai. */
+async function fecharEParar(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+}
+const seguirSaida = (page: Page) => page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
+
+test("sino: a aba escolhida continua marcada enquanto o painel sai, e abrir de novo mostra “Não lidas” @responsivo", async ({ page, hasTouch }) => {
+  await entrarComoAdm(page, "/painel", { toque: hasTouch });
+  const sino = page.getByRole("button", { name: /^Notificações/ }).filter({ visible: true });
+  const painel = page.getByRole("dialog", { name: "Notificações" });
+  const todas = painel.getByRole("button", { name: "Todas", exact: true });
+  const naoLidas = painel.getByRole("button", { name: /^Não lidas/ });
+
+  await apertar(sino, hasTouch);
+  await apertar(todas, hasTouch);
+  await expect(todas).toHaveAttribute("aria-pressed", "true");
+  await fecharEParar(page);
+  await expect(painel).toBeAttached();
+  await expect(todas).toHaveAttribute("aria-pressed", "true");
+  await seguirSaida(page);
+  await expect(painel).toBeHidden();
+  await expect(sino).toBeFocused();
+
+  await apertar(sino, hasTouch);
+  await expect(naoLidas).toHaveAttribute("aria-pressed", "true");
+  await expect(todas).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Novo serviço: o que foi digitado continua no painel enquanto ele sai, e abrir de novo começa em branco @responsivo", async ({ page, hasTouch }) => {
+  await entrarComoAdm(page, "/painel/servicos", { toque: hasTouch });
+  const novo = page.getByRole("button", { name: "Novo serviço" }).filter({ visible: true }).first();
+  const formulario = page.getByRole("dialog", { name: "Novo serviço" });
+  const nome = formulario.getByLabel("Nome *");
+
+  await apertar(novo, hasTouch);
+  await nome.fill("Serviço que não foi salvo");
+  await fecharEParar(page);
+  await expect(formulario).toBeAttached();
+  await expect(nome).toHaveValue("Serviço que não foi salvo");
+  await seguirSaida(page);
+  await expect(formulario).toBeHidden();
+
+  await apertar(novo, hasTouch);
+  await expect(nome).toHaveValue("");
+});
+
 test("clicar no tema já ativo enquanto a troca anterior não terminou: vale o último clique", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/contato");

@@ -116,7 +116,9 @@ export function FormularioServico({
     : "O serviço só aparece no site quando “Aparece no site” estiver ligado.";
   const corpo = (
     <Corpo
-      key={servico?.id ?? `novo-${aberto}`}
+      // Fixa: o corpo sai da tela inteiro ao fechar e volta em branco; trocar a chave apagava o que foi
+      // digitado enquanto o painel ainda saía.
+      key={servico?.id ?? "novo"}
       servico={servico}
       responsaveis={responsaveis}
       pessoaId={pessoaId}
