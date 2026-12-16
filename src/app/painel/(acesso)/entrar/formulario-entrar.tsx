@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { comConexao, emailDigitado } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -18,7 +19,7 @@ export function FormularioEntrar({
   rotuloBotao: string;
   avisoTentativas: { tentativas: number; minutos: number } | null;
 }) {
-  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(acaoEntrar, {});
+  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(comConexao(acaoEntrar, emailDigitado), {});
 
   return (
     <form action={enviar} className="flex flex-col gap-[18px]" noValidate>

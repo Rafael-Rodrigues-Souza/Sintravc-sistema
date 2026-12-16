@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { Eyebrow } from "@/components/painel/moldura-acesso";
+import { comConexao, emailDigitado } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -15,7 +16,7 @@ const titulo = "texto-titulo-secao-mobile text-texto-primario lg:texto-titulo-se
 const linkVoltar = "alvo-toque self-start texto-rotulo text-destaque-azul underline underline-offset-2";
 
 export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number; intervaloSegundos: number }) {
-  const [estado, enviar, enviando] = useActionState<EstadoEsqueci, FormData>(acaoPedirNovaSenha, {});
+  const [estado, enviar, enviando] = useActionState<EstadoEsqueci, FormData>(comConexao(acaoPedirNovaSenha, emailDigitado), {});
   const faltam = useContagem(estado.enviadoEm, intervaloSegundos);
   const validade = duracaoPorExtenso(horas * 3600);
 

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { toast } from "sonner";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -31,7 +32,9 @@ export function ConvidarPessoa({ perfis, validadeHoras }: { perfis: Perfil[]; va
   const [aberto, setAberto] = useState(false);
   const [perfil, setPerfil] = useState<string>("");
   const [estado, enviar, enviando] = useActionState<EstadoConvidar, FormData>(async (anterior, formulario) => {
-    const resultado = await acaoConvidar(anterior, formulario);
+    const resultado = await comConexao(acaoConvidar, (f) => ({
+      valores: { nome: String(f.get("nome") ?? ""), email: String(f.get("email") ?? ""), perfil: String(f.get("perfil") ?? "") },
+    }))(anterior, formulario);
     if (resultado.enviadoPara) {
       setAberto(false);
       setPerfil("");
