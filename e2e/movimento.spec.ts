@@ -501,21 +501,22 @@ test("no toque, nada se desloca em Notícias, na notícia aberta e em Comunicado
 const redeDoContato = (page: Page) => page.locator("main .area-do-cartao > .cartao-interativo").first();
 const MARCA_MOVIMENTO = " (movimento e2e)";
 
-test("Rádio, Benefícios, Contato e 404: só o que é link inteiro levanta; nos cartões parados, o botão de dentro responde", async ({ page, baseURL }) => {
+test("Rádio, Benefícios, Contato e 404: o episódio e a rede levantam; nos cartões parados, o botão de dentro responde", async ({ page, baseURL }) => {
   const marca = Date.now();
   const episodio = await episodioNoAr(`Episódio do movimento ${marca}`);
   const servico = await servicoNoBanco({ nome: `Serviço do movimento${MARCA_MOVIMENTO}` });
   try {
     await semAvisoDeCookies(page, baseURL);
 
-    // Rádio: o cartão do episódio fica parado, e a capa (o botão de tocar) cresce.
+    // Rádio: o cartão do episódio levanta (pedido do Rafael na #124), e a capa e o botão de tocar respondem junto,
+    // mesmo com o mouse no texto, longe da capa.
     await page.goto("/radio-chofer");
     const cartao = page.getByTestId("cartao-episodio").filter({ hasText: `Episódio do movimento ${marca}` });
-    await comOMouse(page, cartao);
-    expect(await andou(cartao)).toBe("none");
-    const capa = cartao.getByRole("button").locator("img.mov-foto");
-    await comOMouse(page, capa);
-    expect(await capa.evaluate((e) => getComputedStyle(e).scale)).toBe("1.05");
+    await conferirCartaoQueLevanta(page, cartao, false);
+    await semAnimacao(page);
+    const botaoDeTocar = cartao.getByRole("button");
+    expect(await botaoDeTocar.locator("img.mov-foto").evaluate((e) => getComputedStyle(e).scale)).toBe("1.05");
+    expect(await botaoDeTocar.locator("img.mov-icone").evaluate((e) => getComputedStyle(e).scale)).toBe("1.08");
 
     // Benefícios: o cartão do serviço fica parado, e o botão do topo levanta.
     await page.goto("/sindicato/beneficios");
