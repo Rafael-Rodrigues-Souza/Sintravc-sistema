@@ -7,7 +7,8 @@ import sharp from "sharp";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { ambienteE2E } from "../playwright.config";
-import { usarFerramentaDoCorpo } from "./responsivo";
+import { destaqueDeslizando, destaqueEmbaixo } from "./movimento";
+import { semAnimacao, usarFerramentaDoCorpo } from "./responsivo";
 
 // Envia a capa para a Mídia: por isso roda depois de midia.spec.ts (que começa com a Mídia vazia).
 // Tudo é feito pela tela, como uma pessoa faria; o banco só é lido para conferir o resultado.
@@ -120,8 +121,14 @@ test("pré-visualizar como no site, trocar para Celular e publicar pela confirma
   await expect(page.getByRole("heading", { level: 1, name: MANCHETE })).toBeVisible();
   await expect(page.getByText("Prévia · ainda não publicada")).toBeVisible();
   await expect(page.getByRole("img", { name: "Advogada atende trabalhador na sede do sindicato" })).toBeVisible();
+  // O destaque aparece no lugar ao abrir e desliza para a opção escolhida (E83).
+  const verComo = page.getByRole("group", { name: "Ver como no" });
+  expect(await destaqueDeslizando(verComo)).toBe(0);
+  await destaqueEmbaixo(verComo, "Computador");
   await page.getByRole("button", { name: "Celular" }).click();
   await expect(page.getByRole("button", { name: "Celular" })).toHaveAttribute("aria-pressed", "true");
+  await semAnimacao(page);
+  await destaqueEmbaixo(verComo, "Celular");
   await expect(page.getByTestId("moldura-da-previa")).toHaveAttribute("data-tela", "celular");
 
   // "Publicar…" da prévia volta ao editor com a confirmação aberta.

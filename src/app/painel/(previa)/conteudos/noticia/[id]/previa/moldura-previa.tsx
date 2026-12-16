@@ -4,6 +4,7 @@ import { ChevronLeft, Eye, Monitor, Smartphone, Upload } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { MarcadorQueDesliza } from "@/components/painel/marcador-que-desliza";
 import { cn } from "@/lib/utils";
 
 type Tela = "computador" | "celular";
@@ -47,8 +48,9 @@ export function MolduraPrevia({
         <div
           role="group"
           aria-label="Ver como no"
-          className="ml-auto hidden items-center gap-1 rounded-full bg-sobre-escuro-superficie p-1 md:flex"
+          className="relative ml-auto hidden items-center gap-1 rounded-full bg-sobre-escuro-superficie p-1 md:flex"
         >
+          <MarcadorQueDesliza ativo={tela} className="inset-y-1 rounded-full bg-fundo-superficie" />
           {(
             [
               ["computador", "Computador", Monitor],
@@ -61,8 +63,8 @@ export function MolduraPrevia({
               aria-pressed={tela === valor}
               onClick={() => setTela(valor)}
               className={cn(
-                "alvo-toque inline-flex h-9 items-center gap-2 rounded-full px-4 texto-botao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                tela === valor ? "bg-fundo-superficie text-texto-primario" : "text-texto-invertido-sec hover:text-texto-invertido",
+                "relative alvo-toque inline-flex h-9 items-center gap-2 rounded-full px-4 texto-botao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+                tela === valor ? "text-texto-primario" : "text-texto-invertido-sec hover:text-texto-invertido",
               )}
             >
               <Icone aria-hidden className="size-[18px]" />

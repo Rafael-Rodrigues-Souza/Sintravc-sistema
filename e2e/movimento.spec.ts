@@ -4,7 +4,7 @@ import { consultar } from "./banco";
 import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { conferirEspera, segurarPaginaNova } from "./espera";
-import { conferirCartaoQueLevanta, estiloDoMovimento, levantado } from "./movimento";
+import { conferirCartaoQueLevanta, destaqueDeslizando, destaqueEmbaixo, estiloDoMovimento, levantado } from "./movimento";
 import { publicarNoticiaPelaTela } from "./noticias";
 import { limparServicos, servicoNoBanco } from "./servicos";
 import { carrosselComDois, conferirMovimentoDaHome, episodioNoAr, limparHome } from "./pagina-inicial";
@@ -183,6 +183,25 @@ test("Novo serviço: o que foi digitado continua no painel enquanto ele sai, e a
   await apertar(novo, hasTouch);
   await expect(nome).toHaveValue("");
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  const reduz = reducedMotion === "reduce";
+  test(`sino: o destaque da aba aparece no lugar ao abrir e ${reduz ? "pula sem deslizar, com menos movimento pedido" : "desliza ao trocar de aba"} @responsivo`, async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion });
+    await entrarComoAdm(page, "/painel", { toque: hasTouch });
+    await apertar(page.getByRole("button", { name: /^Notificações/ }).filter({ visible: true }), hasTouch);
+    const grupo = page.getByRole("dialog", { name: "Notificações" }).getByRole("group", { name: "Mostrar" });
+    await expect(grupo).toBeVisible();
+    expect(await destaqueDeslizando(grupo)).toBe(0);
+    await semAnimacao(page);
+    await destaqueEmbaixo(grupo, /^Não lidas/);
+
+    await apertar(grupo.getByRole("button", { name: "Todas", exact: true }), hasTouch);
+    expect(await destaqueDeslizando(grupo)).toBe(reduz ? 0 : 2);
+    await semAnimacao(page);
+    await destaqueEmbaixo(grupo, /^Todas$/);
+  });
+}
 
 /** Quanto dura cada animação que começa a partir de agora, com o papel de quem anima: entrada e saída. */
 async function anotarDuracoes(page: Page) {
