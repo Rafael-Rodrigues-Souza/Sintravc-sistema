@@ -6,7 +6,8 @@ import { apertar } from "./entrar";
 import { conferirEspera, segurarPaginaNova } from "./espera";
 import { conferirCartaoQueLevanta, estiloDoMovimento, levantado } from "./movimento";
 import { publicarNoticiaPelaTela } from "./noticias";
-import { carrosselComDois, conferirMovimentoDaHome, limparHome } from "./pagina-inicial";
+import { limparServicos, servicoNoBanco } from "./servicos";
+import { carrosselComDois, conferirMovimentoDaHome, episodioNoAr, limparHome } from "./pagina-inicial";
 import { entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
 
 /** Movimento da interface (E83): os cartões e botões da Home, a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
@@ -482,6 +483,8 @@ test("no toque, nada se desloca em Notícias, na notícia aberta e em Comunicado
           ["notícia recente", linhaDasRecentes, (l) => l.locator(".mov-texto")],
         ],
       ],
+      ["/contato", [["rede", redeDoContato, (l) => l]]],
+      ["/pagina-que-nao-existe-movimento", [["Voltar ao início", (p) => p.getByRole("link", { name: "Voltar ao início" }), (l) => l]]],
     ];
     for (const [endereco, alvos] of telas) {
       await page.goto(endereco);
@@ -492,5 +495,51 @@ test("no toque, nada se desloca em Notícias, na notícia aberta e em Comunicado
     }
   } finally {
     await tirarComunicado(dados.comunicado);
+  }
+});
+
+const redeDoContato = (page: Page) => page.locator("main .area-do-cartao > .cartao-interativo").first();
+const MARCA_MOVIMENTO = " (movimento e2e)";
+
+test("Rádio, Benefícios, Contato e 404: só o que é link inteiro levanta; nos cartões parados, o botão de dentro responde", async ({ page, baseURL }) => {
+  const marca = Date.now();
+  const episodio = await episodioNoAr(`Episódio do movimento ${marca}`);
+  const servico = await servicoNoBanco({ nome: `Serviço do movimento${MARCA_MOVIMENTO}` });
+  try {
+    await semAvisoDeCookies(page, baseURL);
+
+    // Rádio: o cartão do episódio fica parado, e a capa (o botão de tocar) cresce.
+    await page.goto("/radio-chofer");
+    const cartao = page.getByTestId("cartao-episodio").filter({ hasText: `Episódio do movimento ${marca}` });
+    await comOMouse(page, cartao);
+    expect(await andou(cartao)).toBe("none");
+    const capa = cartao.getByRole("button").locator("img.mov-foto");
+    await comOMouse(page, capa);
+    expect(await capa.evaluate((e) => getComputedStyle(e).scale)).toBe("1.05");
+
+    // Benefícios: o cartão do serviço fica parado, e o botão do topo levanta.
+    await page.goto("/sindicato/beneficios");
+    const cartaoDoServico = page.locator(`#servico-${servico}`);
+    await comOMouse(page, cartaoDoServico);
+    expect(await andou(cartaoDoServico)).toBe("none");
+    const filiar = page.getByRole("link", { name: "Filiar-se pelo WhatsApp (abre em nova aba)" });
+    await comOMouse(page, filiar);
+    expect(await andou(filiar)).toBe(levantado(2, false));
+
+    // Contato: a rede, sobre o marinho, levanta, e o nome não muda de cor.
+    await page.goto("/contato");
+    const nome = redeDoContato(page).locator(".font-bold");
+    const cor = await nome.evaluate((e) => getComputedStyle(e).color);
+    await conferirCartaoQueLevanta(page, redeDoContato(page), false);
+    expect(await nome.evaluate((e) => getComputedStyle(e).color)).toBe(cor);
+
+    // 404 com a moldura do site: o botão levanta.
+    await page.goto("/pagina-que-nao-existe-movimento");
+    const voltar = page.getByRole("link", { name: "Voltar ao início" });
+    await comOMouse(page, voltar);
+    expect(await andou(voltar)).toBe(levantado(2, false));
+  } finally {
+    await consultar((sql) => sql`delete from episodio where id = ${episodio} returning id`);
+    await limparServicos(MARCA_MOVIMENTO);
   }
 });
