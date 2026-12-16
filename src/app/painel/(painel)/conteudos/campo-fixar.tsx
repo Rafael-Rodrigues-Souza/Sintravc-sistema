@@ -205,6 +205,7 @@ export function CampoFixar({
               Voltar
             </Button>
             <Button
+              carregando={salvando}
               type="button"
               disabled={salvando}
               onClick={async () => {

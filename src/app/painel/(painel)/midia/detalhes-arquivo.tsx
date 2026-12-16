@@ -213,7 +213,7 @@ export function DetalhesArquivo({
             Copiar link
           </Button>
           {podeEditar ? (
-            <Button type="submit" disabled={salvando}>
+            <Button carregando={salvando} type="submit" disabled={salvando}>
               {salvando ? "Salvando…" : "Salvar"}
             </Button>
           ) : null}
@@ -309,6 +309,7 @@ function Excluir({ arquivo, hrefFechar }: { arquivo: ArquivoDetalhado; hrefFecha
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
+              carregando={excluindo}
               variant="perigo"
               disabled={excluindo}
               onClick={(evento) => {

@@ -64,6 +64,8 @@ export function DetalheAgendamento({
   const [inicio, setInicio] = React.useState<string | null>(null);
   const [erro, setErro] = React.useState<Erro | null>(null);
   const [gravando, setGravando] = React.useState(false);
+  // Atendido e Faltou ficam lado a lado: só o clicado gira (#126).
+  const [registrando, setRegistrando] = React.useState<ResultadoDaPresenca | null>(null);
   const [recargaHorarios, setRecargaHorarios] = React.useState(0);
 
   React.useEffect(() => {
@@ -120,9 +122,11 @@ export function DetalheAgendamento({
   const presenca = async (resultado: ResultadoDaPresenca) => {
     if (!d) return;
     setGravando(true);
+    setRegistrando(resultado);
     setErro(null);
     const r = await acaoRegistrarPresenca({ id: d.id, resultado }).catch(() => SEM_CONEXAO);
     setGravando(false);
+    setRegistrando(null);
     if (r.tipo === "erro") return setErro({ mensagem: r.mensagem });
     const suspensa = r.suspensaAte ? ` ${d.pessoa.nome} está suspensa por faltas até ${dataNaBahia(new Date(r.suspensaAte))}.` : "";
     depois(resultado === "concluido" ? `Presença registrada: ${d.pessoa.nome} foi atendida.` : `Falta registrada.${suspensa}`);
@@ -200,21 +204,21 @@ export function DetalheAgendamento({
     ) : modo === "cancelar" ? (
       <>
         {voltar}
-        <Button type="submit" variant="perigo" disabled={gravando || motivo.trim() === ""} className={BOTAO}>
+        <Button carregando={gravando} type="submit" variant="perigo" disabled={gravando || motivo.trim() === ""} className={BOTAO}>
           {gravando ? "Cancelando…" : "Cancelar atendimento"}
         </Button>
       </>
     ) : modo === "remarcar" ? (
       <>
         {voltar}
-        <Button type="submit" disabled={gravando} className={BOTAO}>
+        <Button carregando={gravando} type="submit" disabled={gravando} className={BOTAO}>
           {gravando ? "Remarcando…" : "Remarcar"}
         </Button>
       </>
     ) : modo === "corrigir" ? (
       <>
         {voltar}
-        <Button type="submit" disabled={gravando} className={BOTAO}>
+        <Button carregando={gravando} type="submit" disabled={gravando} className={BOTAO}>
           {gravando ? "Corrigindo…" : "Corrigir presença"}
         </Button>
       </>
@@ -336,7 +340,7 @@ export function DetalheAgendamento({
           />
         </>
       ) : (
-        <Ver d={d} gravando={gravando} aoPresenca={(r) => void presenca(r)} aoCorrigir={() => entrar("corrigir")} aoAbrir={aoAbrir} />
+        <Ver d={d} gravando={gravando} registrando={registrando} aoPresenca={(r) => void presenca(r)} aoCorrigir={() => entrar("corrigir")} aoAbrir={aoAbrir} />
       )}
     </PainelLateral>
   );
@@ -358,12 +362,14 @@ function Carregando() {
 function Ver({
   d,
   gravando,
+  registrando,
   aoPresenca,
   aoCorrigir,
   aoAbrir,
 }: {
   d: DetalheDoAtendimento;
   gravando: boolean;
+  registrando: ResultadoDaPresenca | null;
   aoPresenca: (resultado: ResultadoDaPresenca) => void;
   aoCorrigir: () => void;
   aoAbrir: (id: string) => void;
@@ -405,11 +411,11 @@ function Ver({
             Registrar presença
           </h3>
           <div className="flex gap-3">
-            <Button type="button" disabled={gravando} onClick={() => aoPresenca("concluido")} className="h-auto min-h-11 flex-1 whitespace-normal">
+            <Button carregando={registrando === "concluido"} type="button" disabled={gravando} onClick={() => aoPresenca("concluido")} className="h-auto min-h-11 flex-1 whitespace-normal">
               <Check aria-hidden />
               Atendido
             </Button>
-            <Button type="button" variant="secundario" disabled={gravando} onClick={() => aoPresenca("faltou")} className="h-auto min-h-11 flex-1 whitespace-normal">
+            <Button carregando={registrando === "faltou"} type="button" variant="secundario" disabled={gravando} onClick={() => aoPresenca("faltou")} className="h-auto min-h-11 flex-1 whitespace-normal">
               <UserX aria-hidden />
               Faltou
             </Button>

@@ -34,7 +34,7 @@ export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number;
         </Alerta>
         <form action={enviar} className="flex flex-col gap-[18px]">
           <input type="hidden" name="email" value={estado.enviadoPara} />
-          <Button type="submit" variant="secundario" className="w-full" disabled={enviando || faltam > 0}>
+          <Button carregando={enviando} type="submit" variant="secundario" className="w-full" disabled={enviando || faltam > 0}>
             {enviando ? "Enviando…" : faltam > 0 ? `Reenviar link (${relogio(faltam)})` : "Reenviar link"}
           </Button>
         </form>
@@ -69,7 +69,7 @@ export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number;
           defaultValue={estado.email}
           required
         />
-        <Button type="submit" className="w-full" disabled={enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
           {enviando ? "Enviando…" : "Enviar link"}
         </Button>
       </form>

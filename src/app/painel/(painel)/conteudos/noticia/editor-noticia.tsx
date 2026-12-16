@@ -788,6 +788,7 @@ export function EditorNoticia({
           <DesfazerRefazer editor={corpoEditor} />
           {estado.id || estado.situacao !== "sincronizado" ? (
             <Button
+              carregando={preparando === "previa"}
               type="button"
               variant="secundario"
               size="pequeno"
@@ -809,6 +810,7 @@ export function EditorNoticia({
             <BotaoTravado rotulo={<RotuloPublicar rotulo={rotuloPublicar} alteracoes={noAr} />} dica={dicaPublicar} icone={<Upload aria-hidden />} className="max-lg:hidden" />
           ) : (
             <Button
+              carregando={preparando === "publicar"}
               ref={botaoPublicar}
               type="button"
               size="pequeno"
@@ -1151,6 +1153,7 @@ export function EditorNoticia({
                 ) : null}
                 {agendada ? (
                   <Button
+                    carregando={mudandoData}
                     type="button"
                     variant="secundario"
                     size="pequeno"
@@ -1220,7 +1223,7 @@ export function EditorNoticia({
         {dicaPublicar ? (
           <BotaoTravado rotulo={rotuloPublicar} dica={dicaPublicar} icone={<Upload aria-hidden />} avisarAoTocar />
         ) : (
-          <Button ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
+          <Button carregando={preparando === "publicar"} ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
             {vaiAgendar ? <CalendarDays aria-hidden /> : <Upload aria-hidden />}
             {preparando === "publicar" ? "Conferindo…" : rotuloPublicar}
           </Button>

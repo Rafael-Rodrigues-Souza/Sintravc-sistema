@@ -276,7 +276,7 @@ export function EdicaoRapida({
                       ? "Ao mostrar no site, volta a versão publicada. Depois, publique as alterações."
                       : "O site continua mostrando a versão publicada até você publicar as alterações."}
                     {noticia.estado === "publicado" ? (
-                      <Button type="button" size="pequeno" disabled={publicandoAlteracoes || mudou} onClick={() => void publicarAlteracoes()}>
+                      <Button carregando={publicandoAlteracoes} type="button" size="pequeno" disabled={publicandoAlteracoes || mudou} onClick={() => void publicarAlteracoes()}>
                         <Upload aria-hidden />
                         {publicandoAlteracoes ? "Publicando…" : "Publicar alterações"}
                       </Button>
@@ -470,7 +470,7 @@ export function EdicaoRapida({
                   </Button>
                 ) : null}
               </div>
-              <Button type="submit" disabled={salvando || !mudou}>
+              <Button carregando={salvando} type="submit" disabled={salvando || !mudou}>
                 {salvando ? "Salvando…" : "Salvar alterações"}
               </Button>
             </footer>

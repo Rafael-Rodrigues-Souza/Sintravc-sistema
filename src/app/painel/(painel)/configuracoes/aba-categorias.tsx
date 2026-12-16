@@ -197,7 +197,7 @@ export function AbaCategorias({ categorias }: { categorias: CategoriaDaLista[] }
                 </Button>
               </AlertDialogCancel>
               {recusa ? null : (
-                <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmarExclusao}>
+                <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmarExclusao}>
                   {ocupado ? "Aguarde…" : "Excluir categoria"}
                 </Button>
               )}

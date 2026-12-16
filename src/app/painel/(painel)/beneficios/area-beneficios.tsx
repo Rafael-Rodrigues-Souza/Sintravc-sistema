@@ -353,7 +353,7 @@ export function AreaBeneficios({
                   {confirmacao.tipo === "arquivar" ? "Manter no site" : "Cancelar"}
                 </Button>
               </AlertDialogCancel>
-              <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
+              <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
                 {ocupado ? "Aguarde…" : confirmacao.tipo === "arquivar" ? "Arquivar" : "Excluir rascunho"}
               </Button>
             </AlertDialogFooter>

@@ -254,7 +254,7 @@ function Confirmacao({
               {voltar}
             </Button>
           </AlertDialogCancel>
-          <Button variant={perigo ? "perigo" : "primario"} size="pequeno" disabled={ocupado} onClick={confirmar}>
+          <Button carregando={ocupado} variant={perigo ? "perigo" : "primario"} size="pequeno" disabled={ocupado} onClick={confirmar}>
             {ocupado ? "Aguarde…" : botao}
           </Button>
         </AlertDialogFooter>
@@ -335,7 +335,7 @@ function ModalComMotivo({
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" variant="perigo" disabled={ocupado}>
+            <Button carregando={ocupado} type="submit" variant="perigo" disabled={ocupado}>
               {ocupado ? "Aguarde…" : botao}
             </Button>
           </DialogFooter>
@@ -503,7 +503,7 @@ function EditarAcesso({ pessoa, primeiro, fechar, devolverFoco, servicos, perfis
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={ocupado}>
+            <Button carregando={ocupado} type="submit" disabled={ocupado}>
               {ocupado ? "Salvando…" : "Salvar alterações"}
             </Button>
           </DialogFooter>

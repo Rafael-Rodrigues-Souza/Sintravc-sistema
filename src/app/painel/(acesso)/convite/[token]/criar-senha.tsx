@@ -33,7 +33,7 @@ export function CriarSenha({
 
       <CamposNovaSenha pessoa={pessoa} minimo={minimo} />
 
-      <Button type="submit" className="w-full" disabled={enviando}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
         {enviando ? "Criando…" : "Criar senha e continuar"}
       </Button>
     </form>

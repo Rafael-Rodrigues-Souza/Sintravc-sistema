@@ -282,7 +282,7 @@ export function AreaRadio({
                   {confirmacao.tipo === "tirar" ? "Manter no site" : "Cancelar"}
                 </Button>
               </AlertDialogCancel>
-              <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
+              <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
                 {ocupado ? "Aguarde…" : confirmacao.tipo === "tirar" ? "Tirar do site" : "Excluir rascunho"}
               </Button>
             </AlertDialogFooter>

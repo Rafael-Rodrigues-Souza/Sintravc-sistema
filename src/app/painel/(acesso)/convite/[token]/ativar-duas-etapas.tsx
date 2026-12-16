@@ -81,7 +81,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
         ) : null}
         <p className="texto-rotulo text-texto-primario">Digite o código de 6 números que aparece no aplicativo</p>
         <CampoCodigo name="codigo" invalido={Boolean(estado.erro)} />
-        <Button type="submit" className="w-full" disabled={enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
           {enviando ? "Conferindo…" : "Ativar e continuar"}
         </Button>
       </form>
@@ -174,7 +174,7 @@ function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos:
             Guardei os códigos em um lugar seguro
           </Label>
         </div>
-        <Button type="submit" className="w-full" disabled={!guardei || enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={!guardei || enviando}>
           {enviando ? "Entrando…" : "Entrar no painel"}
         </Button>
       </form>

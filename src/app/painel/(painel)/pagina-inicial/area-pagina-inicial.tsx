@@ -522,7 +522,7 @@ export function AreaPaginaInicial({
                   {confirmacao.tipo === "tirar" ? "Manter no ar" : "Cancelar"}
                 </Button>
               </AlertDialogCancel>
-              <Button variant={confirmacao.tipo === "publicar" ? "primario" : "perigo"} size="pequeno" disabled={ocupado} onClick={confirmar}>
+              <Button carregando={ocupado} variant={confirmacao.tipo === "publicar" ? "primario" : "perigo"} size="pequeno" disabled={ocupado} onClick={confirmar}>
                 {ocupado
                   ? "Aguarde…"
                   : confirmacao.tipo === "publicar"

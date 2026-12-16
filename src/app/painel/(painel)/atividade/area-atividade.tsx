@@ -101,7 +101,7 @@ function ExportarPlanilha({ periodo }: { periodo: Periodo }) {
   }
 
   return (
-    <Button type="button" variant="secundario" onClick={gerar} disabled={gerando} className="shrink-0 self-start">
+    <Button carregando={gerando} type="button" variant="secundario" onClick={gerar} disabled={gerando} className="shrink-0 self-start">
       <Download aria-hidden />
       {gerando ? "Gerando…" : "Exportar planilha"}
     </Button>
@@ -338,7 +338,7 @@ function Lista({
           {aviso || "Mais recentes primeiro."}
         </p>
         {pagina.depois ? (
-          <Button variant="secundario" onClick={verMais} disabled={carregando} className="min-h-11">
+          <Button carregando={carregando} variant="secundario" onClick={verMais} disabled={carregando} className="min-h-11">
             {carregando ? "Carregando…" : "Ver mais"}
           </Button>
         ) : null}

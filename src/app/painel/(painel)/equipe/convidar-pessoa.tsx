@@ -134,7 +134,7 @@ export function ConvidarPessoa({ perfis, validadeHoras }: { perfis: Perfil[]; va
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={enviando}>
+            <Button carregando={enviando} type="submit" disabled={enviando}>
               <IconeFigma src="/painel/icone-email.svg" tamanho={18} />
               {enviando ? "Enviando…" : "Enviar convite"}
             </Button>

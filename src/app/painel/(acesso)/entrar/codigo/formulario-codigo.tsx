@@ -27,7 +27,7 @@ export function FormularioCodigo({ voltar }: { voltar: string }) {
       ) : null}
 
       <CampoCodigo name="codigo" invalido={Boolean(estado.erro)} />
-      <Button type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
         {enviando ? "Conferindo…" : "Confirmar e entrar"}
       </Button>
       <p className="texto-pequeno text-texto-secundario">

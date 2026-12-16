@@ -731,6 +731,7 @@ export function EditorDocumento({
         <div className="flex shrink-0 items-center gap-1 max-lg:pointer-coarse:vao-toque-10 lg:gap-2">
           {estado.id ? (
             <Button
+              carregando={preparando === "previa"}
               type="button"
               variant="secundario"
               size="pequeno"
@@ -752,6 +753,7 @@ export function EditorDocumento({
             <BotaoTravado rotulo={<RotuloPublicar rotulo={rotuloPublicar} alteracoes={noAr} />} dica={dicaPublicar} icone={<Upload aria-hidden />} className="max-lg:hidden" />
           ) : (
             <Button
+              carregando={preparando === "publicar"}
               ref={botaoPublicar}
               type="button"
               size="pequeno"
@@ -1076,6 +1078,7 @@ export function EditorDocumento({
                 ) : null}
                 {agendado ? (
                   <Button
+                    carregando={mudandoData}
                     type="button"
                     variant="secundario"
                     size="pequeno"
@@ -1117,7 +1120,7 @@ export function EditorDocumento({
         {dicaPublicar ? (
           <BotaoTravado rotulo={rotuloPublicar} dica={dicaPublicar} icone={<Upload aria-hidden />} avisarAoTocar />
         ) : (
-          <Button ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
+          <Button carregando={preparando === "publicar"} ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
             {vaiAgendar ? <CalendarDays aria-hidden /> : <Upload aria-hidden />}
             {preparando === "publicar" ? "Conferindo…" : rotuloPublicar}
           </Button>
@@ -1568,7 +1571,7 @@ function ModalPublicarDocumento({
           <Button type="button" variant="secundario" disabled={publicando} onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="button" disabled={!confirmo || publicando} onClick={() => aoConfirmar(confirmo)}>
+          <Button carregando={publicando} type="button" disabled={!confirmo || publicando} onClick={() => aoConfirmar(confirmo)}>
             {agendarPara ? <CalendarDays aria-hidden /> : <Upload aria-hidden />}
             {publicando ? (agendarPara ? "Agendando…" : "Publicando…") : agendarPara ? "Agendar documento" : "Publicar documento"}
           </Button>

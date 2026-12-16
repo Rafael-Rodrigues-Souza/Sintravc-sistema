@@ -130,7 +130,7 @@ function Corpo({ pessoa, grande, aoFechar }: { pessoa: PessoaDaConta; grande: bo
             Foto
           </h3>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secundario" size="pequeno" disabled={ocupado !== null} onClick={() => arquivo.current?.click()}>
+            <Button carregando={ocupado === "enviando"} type="button" variant="secundario" size="pequeno" disabled={ocupado !== null} onClick={() => arquivo.current?.click()}>
               {ocupado === "enviando" ? "Enviando…" : foto ? "Trocar foto" : "Enviar foto"}
             </Button>
             {foto ? (
@@ -174,7 +174,7 @@ function Corpo({ pessoa, grande, aoFechar }: { pessoa: PessoaDaConta; grande: bo
                 Cancelar
               </Button>
             </AlertDialogCancel>
-            <Button variant="perigo" size="pequeno" disabled={ocupado !== null} onClick={() => void remover()}>
+            <Button carregando={ocupado === "removendo"} variant="perigo" size="pequeno" disabled={ocupado !== null} onClick={() => void remover()}>
               {ocupado === "removendo" ? "Removendo…" : "Remover foto"}
             </Button>
           </AlertDialogFooter>
@@ -191,7 +191,7 @@ function Corpo({ pessoa, grande, aoFechar }: { pessoa: PessoaDaConta; grande: bo
           Fechar
         </Button>
       )}
-      <Button type="submit" disabled={ocupado !== null} className="flex-1 sm:flex-none">
+      <Button carregando={ocupado === "salvando"} type="submit" disabled={ocupado !== null} className="flex-1 sm:flex-none">
         {ocupado === "salvando" ? "Salvando…" : "Salvar nome"}
       </Button>
     </>

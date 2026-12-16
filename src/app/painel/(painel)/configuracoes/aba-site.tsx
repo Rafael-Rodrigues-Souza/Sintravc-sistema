@@ -295,7 +295,7 @@ export function AbaSite({ inicial }: { inicial: ConfigSiteEditavel }) {
         data-barra-de-baixo
         className="fixed inset-x-0 bottom-[calc(var(--altura-barra-de-baixo)+env(safe-area-inset-bottom))] z-30 flex justify-end border-t border-borda-padrao bg-fundo-cabecalho px-4 py-3 lg:sticky lg:bottom-0 lg:-mx-10 lg:px-10 [&>*]:w-full lg:[&>*]:w-auto"
       >
-        <Button type="submit" disabled={gravando}>
+        <Button carregando={gravando} type="submit" disabled={gravando}>
           {gravando ? "Salvando…" : "Salvar alterações"}
         </Button>
       </div>

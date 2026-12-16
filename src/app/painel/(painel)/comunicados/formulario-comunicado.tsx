@@ -285,7 +285,7 @@ function Corpo({
   const botoes = (
     <>
       {situacao === "rascunho" ? (
-        <Button type="button" variant="secundario" disabled={!!gravando} onClick={() => salvar("rascunho")} className="flex-1 sm:flex-none">
+        <Button carregando={gravando === "rascunho"} type="button" variant="secundario" disabled={!!gravando} onClick={() => salvar("rascunho")} className="flex-1 sm:flex-none">
           {gravando === "rascunho" ? "Salvando…" : grande ? "Salvar rascunho" : "Rascunho"}
         </Button>
       ) : (
@@ -293,7 +293,7 @@ function Corpo({
           Cancelar
         </Button>
       )}
-      <Button type="submit" disabled={!!gravando} className="flex-1 sm:flex-none">
+      <Button carregando={gravando === "programar"} type="submit" disabled={!!gravando} className="flex-1 sm:flex-none">
         {situacao === "rascunho" && grande ? <CalendarDays aria-hidden /> : null}
         {gravando === "programar" ? "Salvando…" : rotuloPrincipal}
       </Button>

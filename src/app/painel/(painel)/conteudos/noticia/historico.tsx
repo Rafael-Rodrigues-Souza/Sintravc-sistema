@@ -206,6 +206,7 @@ export function HistoricoDeVersoes({
               Cancelar
             </Button>
             <Button
+              carregando={restaurando}
               type="button"
               disabled={restaurando}
               onClick={async () => {

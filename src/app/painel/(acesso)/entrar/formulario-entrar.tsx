@@ -55,7 +55,7 @@ export function FormularioEntrar({
         autoComplete="current-password"
         required
       />
-      <Button type="submit" className="w-full" disabled={enviando}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
         {enviando ? "Conferindo…" : rotuloBotao}
       </Button>
       <Link

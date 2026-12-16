@@ -208,7 +208,7 @@ function CadastroRapido({ termo, aoCancelar, aoSalvar }: { termo: string; aoCanc
         </Alerta>
       ) : null}
       <CamposDaPessoa prefixo="agenda-nova" valores={campos} erro={erro} aoMudar={(m) => setCampos((c) => ({ ...c, ...m }))} />
-      <Button type="button" variant="marinho" size="pequeno" disabled={gravando} onClick={() => void salvar()} className="w-fit">
+      <Button carregando={gravando} type="button" variant="marinho" size="pequeno" disabled={gravando} onClick={() => void salvar()} className="w-fit">
         {gravando ? "Salvando…" : "Salvar e escolher"}
       </Button>
     </section>

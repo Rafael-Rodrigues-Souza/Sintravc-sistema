@@ -38,7 +38,7 @@ export function FormularioNovaSenha({
         rotuloConfirmacao="Confirmar nova senha *"
       />
 
-      <Button type="submit" className="w-full" disabled={enviando}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
         {enviando ? "Salvando…" : "Salvar nova senha"}
       </Button>
     </form>
