@@ -9,8 +9,10 @@ import { IconeFigma } from "@/components/icone-figma";
 import { AlertDialog, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
+import { JANELA_ESMAECE, JANELA_LATERAL } from "@/components/ui/janela";
 import { Skeleton } from "@/components/ui/skeleton";
 import { quandoNaBahia } from "@/lib/datas";
+import { cn } from "@/lib/utils";
 
 import { acaoListarVersoes, type VersaoNaTela } from "../acoes-ciclo-de-vida";
 
@@ -63,11 +65,11 @@ export function HistoricoDeVersoes({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)} />
         <DialogPrimitive.Content
           aria-describedby="historico-descricao"
           onOpenAutoFocus={() => void carregar()}
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+          className={cn("fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none", JANELA_LATERAL)}
         >
           <header className="flex items-start gap-3 border-b border-borda-padrao px-6 pt-6 pb-5">
             <div className="flex min-w-0 flex-1 flex-col gap-1">

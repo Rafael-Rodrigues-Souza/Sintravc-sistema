@@ -6,6 +6,8 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { IconeFigma } from "@/components/icone-figma";
 import { cn } from "@/lib/utils";
 
+import { JANELA_CENTRAL, JANELA_ESMAECE } from "./janela";
+
 /**
  * Modal 2.0 (Figma 168:19064): cabeçalho com título e descrição e o botão fechar,
  * corpo com rolagem e rodapé com as ações.
@@ -19,13 +21,13 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)}
       />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[600px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[20px] border border-borda-padrao bg-fundo-superficie outline-none",
-          "duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          JANELA_CENTRAL,
           className,
         )}
         {...props}
@@ -47,7 +49,7 @@ function DialogHeader({ titulo, descricao }: { titulo: string; descricao?: strin
       </div>
       <DialogPrimitive.Close
         aria-label="Fechar"
-        className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+        className="ao-apertar alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
       >
         <IconeFigma src="/painel/icone-fechar.svg" tamanho={18} />
       </DialogPrimitive.Close>

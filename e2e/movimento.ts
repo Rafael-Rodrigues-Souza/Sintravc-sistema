@@ -28,3 +28,15 @@ export async function conferirCartaoQueLevanta(page: Page, cartao: Locator, redu
   await semAnimacao(page);
   expect((await estiloDoMovimento(cartao)).sobe).toBe(levantado(6, reduz));
 }
+
+/** O destaque que desliza (`MarcadorQueDesliza`) do grupo: quantas transições ele roda agora. */
+export const destaqueDeslizando = (grupo: Locator) =>
+  grupo.locator("span[aria-hidden]").first().evaluate((m) => m.getAnimations().filter((a) => a instanceof CSSTransition).length);
+
+/** O destaque está embaixo da opção com este nome: mesma posição e mesma largura. */
+export async function destaqueEmbaixo(grupo: Locator, nome: string | RegExp) {
+  const marcador = (await grupo.locator("span[aria-hidden]").first().boundingBox())!;
+  const opcao = (await grupo.getByRole("button", { name: nome }).boundingBox())!;
+  expect(Math.abs(marcador.x - opcao.x)).toBeLessThan(1);
+  expect(Math.abs(marcador.width - opcao.width)).toBeLessThan(1);
+}

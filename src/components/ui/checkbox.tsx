@@ -24,7 +24,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="text-destaque-amarelo-texto">
+      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="animate-in fade-in-0 zoom-in-90 text-destaque-amarelo-texto">
         <IconeFigma src="/painel/icone-check-caixa.svg" tamanho={14} className="group-data-[state=indeterminate]:hidden" />
         <span aria-hidden className="hidden h-0.5 w-2.5 rounded-full bg-current group-data-[state=indeterminate]:block" />
       </CheckboxPrimitive.Indicator>

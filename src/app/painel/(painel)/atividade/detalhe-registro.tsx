@@ -10,6 +10,7 @@ import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
+import { JANELA_LATERAL } from "@/components/ui/janela";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DetalheDoRegistro, FiltrosDaAtividade } from "@/lib/atividade/consulta";
 import { fraseDoRegistro, nomeDaArea, paresDoDetalhe } from "@/lib/atividade/textos";
@@ -102,7 +103,8 @@ export function DetalheRegistro({
           onCloseAutoFocus={devolverFoco}
           className={cn(
             "top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-[480px] translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0",
-            "data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right motion-reduce:animate-none",
+            "data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100",
+            JANELA_LATERAL,
           )}
         >
           <DialogHeader titulo="Detalhes do registro" descricao="Registro automático. Não pode ser editado nem apagado." />

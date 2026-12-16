@@ -7,7 +7,8 @@ import sharp from "sharp";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { ambienteE2E } from "../playwright.config";
-import { usarFerramentaDoCorpo } from "./responsivo";
+import { destaqueDeslizando, destaqueEmbaixo } from "./movimento";
+import { semAnimacao, usarFerramentaDoCorpo } from "./responsivo";
 
 // Envia a capa para a Mídia: por isso roda depois de midia.spec.ts (que começa com a Mídia vazia).
 // Tudo é feito pela tela, como uma pessoa faria; o banco só é lido para conferir o resultado.
@@ -67,10 +68,25 @@ test("CA-US21.3 · faltando obrigatórios, a publicação é impedida e cada cam
   await salvo(page);
   id = new URL(page.url()).pathname.split("/").at(-1)!;
 
+  // A rolagem até o campo que falta é suave; com “reduzir movimento”, na hora (E83).
+  await page.evaluate(() => {
+    const original = Element.prototype.scrollIntoView;
+    const rolagens: unknown[] = [];
+    Object.assign(window, { rolagens });
+    Element.prototype.scrollIntoView = function (opcoes?: boolean | ScrollIntoViewOptions) {
+      rolagens.push(typeof opcoes === "object" ? opcoes.behavior : opcoes);
+      return original.call(this, opcoes);
+    };
+  });
+  const rolagens = () => page.evaluate(() => (window as unknown as { rolagens: unknown[] }).rolagens.splice(0));
+
   await page.getByRole("button", { name: "Publicar…" }).click();
   const alerta = page.getByRole("alert").filter({ hasText: "obrigatórios para publicar" });
   await expect(alerta).toContainText("Faltam 4 itens obrigatórios para publicar");
+  // O alerta esmaece ao aparecer, sem atrasar mais que 200 ms; o texto já está lá para o leitor de tela.
+  expect(await alerta.evaluate((e) => getComputedStyle(e).animationDuration)).toBe("0.2s");
   await expect(page.getByLabel("Lide")).toBeFocused();
+  expect(await rolagens()).toEqual(["smooth"]);
   await expect(page.getByLabel("Lide")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -92,11 +108,14 @@ test("CA-US21.3 · faltando obrigatórios, a publicação é impedida e cada cam
   await expect(page.getByLabel("Texto alternativo")).toHaveValue("");
   await salvo(page);
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Publicar…" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Falta 1 item obrigatório para publicar" })).toContainText(
     "Texto alternativo da capa",
   );
   await expect(page.getByLabel("Texto alternativo")).toBeFocused();
+  expect(await rolagens()).toEqual(["auto"]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.getByLabel("Texto alternativo")).toHaveAttribute("aria-invalid", "true");
   expect(await situacaoNoBanco(id)).toMatchObject({ estado: "rascunho", ja_publicado: false, versoes: 0 });
 
@@ -120,8 +139,14 @@ test("pré-visualizar como no site, trocar para Celular e publicar pela confirma
   await expect(page.getByRole("heading", { level: 1, name: MANCHETE })).toBeVisible();
   await expect(page.getByText("Prévia · ainda não publicada")).toBeVisible();
   await expect(page.getByRole("img", { name: "Advogada atende trabalhador na sede do sindicato" })).toBeVisible();
+  // O destaque aparece no lugar ao abrir e desliza para a opção escolhida (E83).
+  const verComo = page.getByRole("group", { name: "Ver como no" });
+  expect(await destaqueDeslizando(verComo)).toBe(0);
+  await destaqueEmbaixo(verComo, "Computador");
   await page.getByRole("button", { name: "Celular" }).click();
   await expect(page.getByRole("button", { name: "Celular" })).toHaveAttribute("aria-pressed", "true");
+  await semAnimacao(page);
+  await destaqueEmbaixo(verComo, "Celular");
   await expect(page.getByTestId("moldura-da-previa")).toHaveAttribute("data-tela", "celular");
 
   // "Publicar…" da prévia volta ao editor com a confirmação aberta.

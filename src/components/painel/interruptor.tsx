@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Interruptor do painel (Figma 166:17373 e 166:17629): botão com role="switch", usado no Rádio Chofer e em Serviços. */
+/** Interruptor do painel (Figma 166:17373, 166:17629 e 114:1972): botão com role="switch", usado no Rádio Chofer, em Serviços e na vigência do documento. */
 export function Interruptor({
   id,
   ligado,

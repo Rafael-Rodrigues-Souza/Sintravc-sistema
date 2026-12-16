@@ -65,9 +65,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
+    # Postgres e Mailpit vêm de cópias fora do Docker Hub, com o mesmo digest do docker-compose.yml: o
+    # Docker Hub recusa downloads anônimos do runner por limite (429), e o CI parava antes de testar (#125).
     services:
       postgres:
-        image: postgres:18.6-alpine
+        image: public.ecr.aws/docker/library/postgres:18.6-alpine
         env:
           POSTGRES_USER: sintravc
           POSTGRES_PASSWORD: sintravc
@@ -81,7 +83,7 @@ jobs:
           --health-retries 20
       # Recebe o e-mail do convite nos testes de ponta a ponta (E32).
       mailpit:
-        image: axllent/mailpit:v1.33.0
+        image: ghcr.io/axllent/mailpit:v1.33.0
         ports:
           - 1025:1025
           - 8025:8025
@@ -140,7 +142,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18.6-alpine
+        image: public.ecr.aws/docker/library/postgres:18.6-alpine
         env:
           POSTGRES_USER: sintravc
           POSTGRES_PASSWORD: sintravc
@@ -154,7 +156,7 @@ jobs:
           --health-retries 20
       # Recebe o e-mail do convite nos testes de ponta a ponta (E32).
       mailpit:
-        image: axllent/mailpit:v1.33.0
+        image: ghcr.io/axllent/mailpit:v1.33.0
         ports:
           - 1025:1025
           - 8025:8025

@@ -254,8 +254,8 @@ export function ListaDeEnvios() {
                 className="h-1.5 w-full overflow-hidden rounded-full bg-fundo-superficie-alt"
               >
                 <div
-                  className="h-1.5 rounded-full bg-destaque-azul transition-[width] duration-200"
-                  style={{ width: `${envio.progresso}%` }}
+                  className="h-1.5 origin-left bg-destaque-azul transition-transform duration-(--tempo-medio)"
+                  style={{ transform: `scaleX(${envio.progresso / 100})` }}
                 />
               </div>
             </div>

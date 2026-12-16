@@ -5,6 +5,7 @@ import * as React from "react";
 import { useTelaGrande } from "@/components/painel/use-tela-grande";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
+import { JANELA_LATERAL } from "@/components/ui/janela";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,7 +51,8 @@ export function PainelLateral({
           onCloseAutoFocus={devolverFoco}
           className={cn(
             "top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-[560px] translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0",
-            "data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right motion-reduce:animate-none",
+            "data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100",
+            JANELA_LATERAL,
           )}
         >
           <DialogHeader titulo={titulo} descricao={descricao} />

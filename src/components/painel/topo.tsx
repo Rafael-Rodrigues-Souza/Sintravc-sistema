@@ -15,9 +15,11 @@ import {
   acaoMarcarTodasLidas,
 } from "@/app/painel/(painel)/acoes-do-topo";
 import { IconeFigma } from "@/components/icone-figma";
+import { MarcadorQueDesliza } from "@/components/painel/marcador-que-desliza";
 import { ICONES } from "@/components/painel/navegacao-lateral";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { CommandDialog, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { JANELA_ESMAECE, JANELA_LATERAL } from "@/components/ui/janela";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GrupoDaBusca } from "@/lib/busca";
 import type { Notificacao } from "@/lib/notificacoes";
@@ -309,6 +311,13 @@ function PainelNotificacoes({
   const router = useRouter();
   const [lista, setLista] = useState<Notificacao[] | null>(null);
   const [aba, setAba] = useState<"nao_lidas" | "todas">("nao_lidas");
+  // A aba volta para “Não lidas” ao abrir, com o painel fora da tela: fechar por Esc, por clique fora ou
+  // por um aviso que leva a outra tela não troca a aba no meio da saída.
+  const [abertoAntes, setAbertoAntes] = useState(aberto);
+  if (aberto !== abertoAntes) {
+    setAbertoAntes(aberto);
+    if (aberto) setAba("nao_lidas");
+  }
 
   useEffect(() => {
     if (!aberto) return;
@@ -357,16 +366,13 @@ function PainelNotificacoes({
   return (
     <DialogPrimitive.Root
       open={aberto}
-      onOpenChange={(a) => {
-        aoMudar(a);
-        if (!a) setAba("nao_lidas");
-      }}
+      onOpenChange={aoMudar}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)} />
         <DialogPrimitive.Content
           onCloseAutoFocus={devolverFoco}
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+          className={cn("fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none", JANELA_LATERAL)}
         >
           <div className="flex flex-col gap-3 border-b border-borda-padrao px-5 pt-5 sm:px-6">
             <div className="flex items-start justify-between gap-4">
@@ -380,7 +386,8 @@ function PainelNotificacoes({
             </div>
             <DialogPrimitive.Description className="sr-only">Avisos do painel para você. Abrir um aviso marca como lido.</DialogPrimitive.Description>
             <div className="flex items-end justify-between gap-3">
-              <div role="group" aria-label="Mostrar" className="flex gap-5">
+              <div role="group" aria-label="Mostrar" className="relative flex gap-5">
+                <MarcadorQueDesliza ativo={aba} className="bottom-0 h-[3px] bg-destaque-amarelo" />
                 {(
                   [
                     ["nao_lidas", `Não lidas (${totalNaoLidas})`],
@@ -393,8 +400,8 @@ function PainelNotificacoes({
                     aria-pressed={aba === valor}
                     onClick={() => setAba(valor)}
                     className={cn(
-                      "flex min-h-11 min-w-11 items-end justify-center border-b-[3px] pb-2.5 texto-rotulo outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                      aba === valor ? "border-destaque-amarelo text-texto-primario" : "border-transparent text-texto-secundario hover:text-texto-primario",
+                      "flex min-h-11 min-w-11 items-end justify-center border-b-[3px] border-transparent pb-2.5 texto-rotulo outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+                      aba === valor ? "text-texto-primario" : "text-texto-secundario hover:text-texto-primario",
                     )}
                   >
                     {rotulo}

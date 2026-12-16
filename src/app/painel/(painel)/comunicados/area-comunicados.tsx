@@ -22,6 +22,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { rolagemSuave } from "@/components/movimento";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { FaixaComunicado, type ComunicadoNaFaixa } from "@/components/site/faixa-comunicado";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
@@ -162,7 +163,7 @@ export function AreaComunicados({
   React.useEffect(() => {
     if (!destacar) return;
     const alvo = [...document.querySelectorAll<HTMLElement>("[data-destacado]")].find((el) => el.offsetParent !== null);
-    alvo?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    alvo?.scrollIntoView({ block: "center", behavior: rolagemSuave() });
   }, [destacar]);
 
   const depois = (r: Resposta, sucesso: string) => {

@@ -114,7 +114,7 @@ export function SecaoQueAbre({
         </div>
         {acao}
       </div>
-      <div id={`${id}-conteudo`} className={cn("flex flex-col gap-5", !aberta && "max-lg:hidden")}>
+      <div id={`${id}-conteudo`} className={cn("flex flex-col gap-5 max-lg:animate-in max-lg:fade-in-0 max-lg:duration-(--tempo-medio)", !aberta && "max-lg:hidden")}>
         {children}
       </div>
     </section>

@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { JANELA_ESMAECE } from "@/components/ui/janela";
 import { useFecharPeloVoltar } from "@/components/use-fechar-pelo-voltar";
 import { enquadramentoDaImagem } from "@/lib/midia/apresentacao";
 import {
@@ -86,7 +87,7 @@ export function VisualizadorImagem({
             evento.preventDefault();
             aoDevolverFoco();
           }}
-          className="fixed inset-0 z-50 flex flex-col bg-fundo-visualizador text-texto-invertido outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
+          className={cn("fixed inset-0 z-50 flex flex-col bg-fundo-visualizador text-texto-invertido outline-none", JANELA_ESMAECE)}
         >
           {/* Só existe com o diálogo aberto: cada abertura começa ajustada à tela. */}
           <ImagemComZoom imagem={imagem} aoFecharPeloFundo={() => mudar(false)} />

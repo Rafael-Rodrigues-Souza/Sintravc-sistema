@@ -6,6 +6,8 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import { IconeFigma } from "@/components/icone-figma";
 import { cn } from "@/lib/utils";
 
+import { JANELA_CENTRAL, JANELA_ESMAECE } from "./janela";
+
 /**
  * Confirmação 2.0 (Figma 118:3448, "Confirmações"): modal curto sobre a tela, com ícone,
  * título, texto e rodapé cinza. O botão principal sempre descreve a ação (E23).
@@ -39,13 +41,13 @@ function AlertDialogContent({
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay
         data-slot="alert-dialog-overlay"
-        className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)}
       />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-borda-padrao bg-fundo-superficie shadow-[0px_12px_32px_0px_rgba(3,13,31,0.16)] outline-none",
-          "duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          JANELA_CENTRAL,
           className,
         )}
         {...props}
