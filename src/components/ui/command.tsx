@@ -29,12 +29,12 @@ function CommandDialog({
   return (
     <DialogPrimitive.Root {...props}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao" />
         <DialogPrimitive.Content
           onCloseAutoFocus={onCloseAutoFocus}
+          // Abre na hora, sem animação: é do teclado e se usa toda hora (E83).
           className={cn(
             "fixed top-4 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[640px] -translate-x-1/2 flex-col overflow-hidden rounded-[20px] border border-borda-padrao bg-fundo-superficie shadow-xl outline-none sm:top-[12vh]",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none",
           )}
         >
           <DialogPrimitive.Title className="sr-only">{titulo}</DialogPrimitive.Title>

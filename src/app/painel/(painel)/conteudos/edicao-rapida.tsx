@@ -12,6 +12,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogFooter } from "@/components
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JANELA_ESMAECE, JANELA_LATERAL } from "@/components/ui/janela";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -219,10 +220,10 @@ export function EdicaoRapida({
   return (
     <DialogPrimitive.Root open={aberto} onOpenChange={(valor) => (valor ? null : pedirParaFechar())}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-fundo-sobreposicao data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-fundo-sobreposicao", JANELA_ESMAECE)} />
         <DialogPrimitive.Content
           aria-describedby="edicao-rapida-descricao"
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+          className={cn("fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col border-l border-borda-padrao bg-fundo-superficie outline-none", JANELA_LATERAL)}
         >
           <form onSubmit={salvar} className="flex min-h-0 flex-1 flex-col">
             <header className="flex items-start gap-3 border-b border-borda-padrao px-6 pt-6 pb-5">

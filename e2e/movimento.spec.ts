@@ -8,7 +8,7 @@ import { conferirCartaoQueLevanta, estiloDoMovimento, levantado } from "./movime
 import { publicarNoticiaPelaTela } from "./noticias";
 import { limparServicos, servicoNoBanco } from "./servicos";
 import { carrosselComDois, conferirMovimentoDaHome, episodioNoAr, limparHome } from "./pagina-inicial";
-import { entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
+import { assentar, entrarComo, entrarComoAdm, pessoas, semAnimacao, telaEstreita } from "./responsivo";
 
 /** Movimento da interface (E83): os cartões e botões da Home, a troca de tema, e “reduzir movimento” em tudo que abre e fecha. */
 
@@ -182,6 +182,64 @@ test("Novo serviço: o que foi digitado continua no painel enquanto ele sai, e a
 
   await apertar(novo, hasTouch);
   await expect(nome).toHaveValue("");
+});
+
+/** Quanto dura cada animação que começa a partir de agora, com o papel de quem anima: entrada e saída. */
+async function anotarDuracoes(page: Page) {
+  await page.evaluate(() => {
+    const janela = window as unknown as { duracoes?: unknown[] };
+    // Já anotando: só começa a lista de novo.
+    if (janela.duracoes) return void (janela.duracoes.length = 0);
+    const duracoes: { alvo: string; nome: string; ms: number }[] = [];
+    Object.assign(window, { duracoes });
+    document.addEventListener("animationstart", (evento) => {
+      const alvo = evento.target as HTMLElement;
+      const animacao = alvo.getAnimations().find((a) => a instanceof CSSAnimation && a.animationName === evento.animationName);
+      if (animacao) duracoes.push({ alvo: alvo.getAttribute("role") ?? alvo.dataset.slot ?? alvo.tagName, nome: evento.animationName, ms: Number(animacao.effect!.getTiming().duration) });
+    });
+  });
+}
+const duracoes = (page: Page, alvo: string) =>
+  page.evaluate((alvo) => (window as unknown as { duracoes: { alvo: string; nome: string; ms: number }[] }).duracoes.filter((d) => d.alvo === alvo), alvo);
+
+test("janelas do painel: o painel lateral entra em 300 ms e sai em 200, a janela do meio entra em 200 e sai em 150, a busca do Ctrl K abre na hora, e o foco volta para quem abriu", async ({ page }) => {
+  await entrarComoAdm(page, "/painel/servicos");
+  await anotarDuracoes(page);
+
+  const novo = page.getByRole("button", { name: "Novo serviço" }).first();
+  await novo.click();
+  await expect.poll(() => duracoes(page, "dialog")).toEqual([{ alvo: "dialog", nome: "enter", ms: 300 }]);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => duracoes(page, "dialog")).toEqual([
+    { alvo: "dialog", nome: "enter", ms: 300 },
+    { alvo: "dialog", nome: "exit", ms: 200 },
+  ]);
+  await expect(page.getByRole("dialog", { name: "Novo serviço" })).toBeHidden();
+  await expect(novo).toBeFocused();
+
+  // A janela do meio da tela (a mesma do AlertDialog, `JANELA_CENTRAL`): Editar perfil, no menu da conta.
+  await anotarDuracoes(page);
+  const conta = page.getByRole("button", { name: /^Sua conta: / });
+  await conta.click();
+  await page.getByRole("menuitem", { name: "Editar perfil" }).click();
+  await expect(page.getByRole("dialog", { name: "Editar perfil" })).toBeVisible();
+  await expect.poll(() => duracoes(page, "dialog")).toEqual([{ alvo: "dialog", nome: "enter", ms: 200 }]);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => duracoes(page, "dialog")).toEqual([
+    { alvo: "dialog", nome: "enter", ms: 200 },
+    { alvo: "dialog", nome: "exit", ms: 150 },
+  ]);
+  await expect(conta).toBeFocused();
+
+  // Ctrl K: nada anima, nem o fundo.
+  await anotarDuracoes(page);
+  await page.keyboard.press("ControlOrMeta+k");
+  const busca = page.getByRole("dialog", { name: "Buscar no painel" });
+  await expect(busca).toBeVisible();
+  await assentar(page);
+  expect(await page.evaluate(() => (window as unknown as { duracoes: unknown[] }).duracoes)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(busca).toBeHidden();
 });
 
 test("clicar no tema já ativo enquanto a troca anterior não terminou: vale o último clique", async ({ page }) => {
