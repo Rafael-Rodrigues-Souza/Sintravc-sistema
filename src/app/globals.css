@@ -751,8 +751,12 @@ html[data-trocando-tema] {
     :is(a, button):hover .mov-anda {
       translate: 4px 0;
     }
-    button:hover .mov-anda-volta {
+    :is(a, button):hover .mov-anda-volta {
       translate: -3px 0;
+    }
+    /* A seta na diagonal (abrir em outra aba) anda na direção dela. */
+    :is(a, button):hover .mov-anda.mov-anda-diagonal {
+      translate: 3px -3px;
     }
     :is(.area-do-cartao, .mov-linha):hover .mov-foto {
       scale: 1.05;

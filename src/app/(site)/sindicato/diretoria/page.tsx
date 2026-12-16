@@ -123,7 +123,7 @@ export default async function PaginaDiretoria() {
             <IconeFigma src="/site/icone-whatsapp.svg" tamanho={24} />
             <h3 className="texto-titulo-card">{FALAR_COM_A_DIRETORIA.titulo}</h3>
             <p className="texto-pequeno flex-1 opacity-85">{FALAR_COM_A_DIRETORIA.texto}</p>
-            <Button asChild variant="marinho" className="h-auto min-h-12 w-full py-3 whitespace-normal">
+            <Button asChild variant="marinho" className="botao-que-levanta h-auto min-h-12 w-full py-3 whitespace-normal">
               <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
                 Fale no WhatsApp

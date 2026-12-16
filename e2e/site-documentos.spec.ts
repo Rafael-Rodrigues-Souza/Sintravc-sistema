@@ -4,7 +4,7 @@ import { RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { semAvisoDeCookies } from "./dados-do-site";
 import { diaNaBahiaDaquiA, publicarDocumentoPelaTela } from "./documentos";
-import { entrarComo, pessoas, semRolagemLateral } from "./responsivo";
+import { entrarComo, pessoas, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // Documentos no site (US03, RF04, C2, P3, E60; CA-US03.1 a CA-US03.3) pela tela: o ADM publica
 // pelo painel, e o visitante entra pelo menu, busca, escolhe tipo e ano nos seletores, abre o
@@ -146,8 +146,18 @@ test.describe("Documentos no site", () => {
 
   test("CA-US03.2 · o título abre o documento; “Abrir PDF” abre no navegador e “Baixar PDF” baixa o arquivo oficial", async ({ page }) => {
     await page.goto("/documentos/editais");
+    // Movimento (E83): o cartão de documento não levanta com o mouse; o “Abrir PDF” levanta e a seta anda na diagonal.
+    const cartao = lista(page).locator("article").filter({ hasText: PRAZO.titulo });
+    await cartao.hover();
+    await semAnimacao(page);
+    expect(await cartao.evaluate((e) => getComputedStyle(e).translate)).toBe("none");
     await lista(page).getByRole("link", { name: PRAZO.titulo, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: PRAZO.titulo })).toBeVisible();
+    const abrir = page.getByRole("link", { name: /Abrir PDF/ });
+    await abrir.hover();
+    await semAnimacao(page);
+    expect(await abrir.evaluate((e) => getComputedStyle(e).translate)).toBe("0px -2px");
+    expect(await abrir.locator(".mov-anda-diagonal").evaluate((e) => getComputedStyle(e).translate)).toBe("3px -3px");
     await expect(page.getByText("Faltam 2 dias")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Você está em" }).getByRole("link", { name: "Editais" })).toHaveAttribute("href", "/documentos/editais");
 

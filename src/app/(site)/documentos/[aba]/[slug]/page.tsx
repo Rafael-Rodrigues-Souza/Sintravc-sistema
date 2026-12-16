@@ -140,16 +140,16 @@ export default async function PaginaDoDocumento({ params }: { params: Params }) 
                 href={d.hrefAbrir}
                 target="_blank"
                 rel="noopener"
-                className="alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+                className="botao-que-levanta alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full bg-destaque-amarelo pr-6 pl-5 texto-botao text-destaque-amarelo-texto outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
               >
-                <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} />
+                <IconeFigma src="/site/icone-seta-diagonal.svg" tamanho={18} className="mov-anda mov-anda-diagonal" />
                 {t.abrirPdf}
                 <span className="sr-only"> (abre em nova aba)</span>
               </a>
               {d.hrefBaixar ? (
                 <a
                   href={d.hrefBaixar}
-                  className="alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie pr-6 pl-5 texto-botao text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-ring"
+                  className="botao-que-levanta alvo-toque inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-sobre-escuro-borda bg-sobre-escuro-superficie pr-6 pl-5 texto-botao text-texto-invertido outline-none hover:bg-sobre-escuro-chip focus-visible:ring-[3px] focus-visible:ring-ring"
                 >
                   <IconeFigma src="/site/icone-download.svg" tamanho={18} />
                   {t.baixarPdf}
@@ -185,7 +185,7 @@ export default async function PaginaDoDocumento({ params }: { params: Params }) 
             href={enderecoDaAba(aba, {})}
             className="alvo-toque inline-flex items-center gap-1.5 self-start rounded-sm texto-botao text-destaque-azul outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
           >
-            <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} className="rotate-180" />
+            <IconeFigma src="/site/icone-seta-direita.svg" tamanho={16} className="mov-anda mov-anda-volta rotate-180" />
             {voltar}
           </Link>
         </div>

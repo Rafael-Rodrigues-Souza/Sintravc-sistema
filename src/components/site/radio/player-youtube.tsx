@@ -118,7 +118,8 @@ export function PlayerYoutube({
             className={cn(
               "relative transition-transform group-hover:scale-105 motion-reduce:transition-none",
               // No cartão o botão fica sempre à vista: quem chega pelo celular não tem o “passar o mouse”.
-variante === "topo" ? "size-14 sm:size-[72px]" : "size-12 drop-shadow-md",
+              // Com o mouse, ele salta junto com o cartão que levanta (`mov-icone`, E83).
+              variante === "topo" ? "size-14 sm:size-[72px]" : "mov-icone size-12 drop-shadow-md",
             )}
           />
           {selo ? (

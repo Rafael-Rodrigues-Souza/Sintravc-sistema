@@ -28,10 +28,10 @@ export default function NaoEncontrada() {
         texto={ERRO_404.texto}
       >
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild>
+          <Button asChild className="botao-que-levanta">
             <Link href="/">Voltar ao início</Link>
           </Button>
-          <Button asChild variant="secundario">
+          <Button asChild variant="secundario" className="botao-que-levanta">
             <Link href={LINKS.noticias.href}>
               <IconeFigma src="/site/icone-busca.svg" tamanho={18} />
               Buscar notícias

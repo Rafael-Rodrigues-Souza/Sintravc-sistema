@@ -48,14 +48,14 @@ export default async function PaginaBeneficios({ searchParams }: { searchParams:
         ilustracao={<Carteirinha />}
         acoes={
           <>
-            <Button asChild>
+            <Button asChild className="botao-que-levanta">
               <a href={linkFiliacao(config)} target="_blank" rel="noopener noreferrer">
                 <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
                 Filiar-se pelo WhatsApp
                 <span className="sr-only">(abre em nova aba)</span>
               </a>
             </Button>
-            <Button asChild variant="sobre-escuro">
+            <Button asChild variant="sobre-escuro" className="botao-que-levanta">
               <a href="#duvidas">
                 <IconeFigma src="/site/icone-conversa.svg" tamanho={18} />
                 {t.hero.tirarDuvidas}
@@ -109,7 +109,7 @@ export default async function PaginaBeneficios({ searchParams }: { searchParams:
               </span>
               <p className="texto-titulo-card text-texto-primario">{categoria ? t.parceiros.semParceirosNaCategoria : t.parceiros.semParceirosTitulo}</p>
               {categoria ? (
-                <Button asChild variant="secundario" size="pequeno">
+                <Button asChild variant="secundario" size="pequeno" className="botao-que-levanta">
                   <Link href={`${LINKS.beneficios.href}#parceiros`} scroll={false}>
                     {t.parceiros.verTodas}
                   </Link>
@@ -157,7 +157,7 @@ export default async function PaginaBeneficios({ searchParams }: { searchParams:
           <p className="texto-corpo text-texto-secundario">
             {t.duvidas.texto} Atendimento: <TextoDoSite texto={config.contato.horario} />
           </p>
-          <Button asChild className="self-start">
+          <Button asChild className="botao-que-levanta self-start">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer">
               <IconeFigma src="/site/icone-whatsapp.svg" tamanho={18} />
               {t.duvidas.acao}
