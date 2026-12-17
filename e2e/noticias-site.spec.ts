@@ -75,9 +75,9 @@ test.describe("Notícias no site", () => {
     await expect(page.getByRole("status").filter({ hasText: "1 notícia encontrada em Jurídico" })).toBeVisible();
 
     // Todas as categorias, com a busca: as duas; “Mais antigas” inverte a ordem.
+    // “Todas as categorias” sai do endereço, sem `categoria=` vazio.
     await seletor(page).selectOption("");
-    await expect(page).toHaveURL(/busca=/);
-    await expect(page).not.toHaveURL(/categoria=juridico/);
+    await expect(page).toHaveURL(/\/noticias\?busca=[^&]+$/);
     await expect(grade(page).getByRole("heading")).toHaveText([geral, juridico]);
     await page.getByLabel("Ordenar").selectOption("antigas");
     await expect(page).toHaveURL(/ordem=antigas/);
@@ -315,7 +315,7 @@ test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => 
     await expect(page).toHaveURL(new RegExp(`categoria=${ultima}$`));
     await semRolagemLateral(page);
     await seletor(page).selectOption("");
-    await expect(page).toHaveURL(/\/noticias\?categoria=$/);
+    await expect(page).toHaveURL(/\/noticias$/);
     await expect(grade(page).getByRole("article")).toHaveCount(6);
 
     const estreita = page.viewportSize()!.width < RESPONSIVO.menuLateralAPartirDe;

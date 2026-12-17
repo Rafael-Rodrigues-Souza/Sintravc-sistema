@@ -54,7 +54,11 @@ export function SeletorDeFiltro({
             id={id}
             name={nome}
             defaultValue={atual ?? ""}
-            onChange={() => formulario.current?.requestSubmit()}
+            onChange={(e) => {
+              // “Todas as …” sai do endereço (sem `?categoria=` vazio). O `key` recria o seletor com o nome.
+              if (!e.currentTarget.value) e.currentTarget.removeAttribute("name");
+              formulario.current?.requestSubmit();
+            }}
             className="h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-[14px] border border-borda-padrao bg-fundo-superficie pr-10 pl-11 texto-navegacao text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15"
           >
             <option value="">{`${rotuloDeTodas} (${total})`}</option>
