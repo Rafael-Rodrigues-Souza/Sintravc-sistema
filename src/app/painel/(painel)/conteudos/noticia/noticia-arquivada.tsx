@@ -47,7 +47,7 @@ export function NoticiaArquivada({
     <div className="flex flex-1 flex-col gap-6 px-5 pt-8 pb-12 lg:px-10">
       <header className="flex items-center gap-3">
         <Link
-          href="/painel/conteudos?arquivados=1"
+          href="/painel/conteudos?tipo=arquivados"
           aria-label="Voltar para Arquivados"
           className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-primario outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
         >
