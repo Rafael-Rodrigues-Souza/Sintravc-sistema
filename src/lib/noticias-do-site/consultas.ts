@@ -332,13 +332,14 @@ export async function noticiaPeloSlug(slug: string): Promise<NoticiaPublica | nu
   const env = arquivos.length ? lerEnvArmazenamento() : null;
   const enderecoDe = new Map(arquivos.map((a) => [a.id, urlPublica(a.chave, env!)]));
   const imagemDe = new Map(arquivos.map((a) => [a.id, imagemDoSite(a.chave, a.variantes, env!)]));
+  const medidasDe = new Map(arquivos.map((a) => [a.id, { largura: a.largura, altura: a.altura }]));
   const capa = retrato.capaMidiaId ? arquivos.find((a) => a.id === retrato.capaMidiaId) : undefined;
 
   return {
     id: linha.id,
     slug: linha.slug!,
-    // As imagens do corpo ganham o srcset das cópias (E71); o retrato guarda só o original.
-    dados: { ...retrato, corpo: trocarEnderecosDasImagens(retrato.corpo, (id) => imagemDe.get(id)) },
+    // As imagens do corpo ganham o srcset das cópias (E71) e as medidas da Mídia (E87); o retrato guarda só o original.
+    dados: { ...retrato, corpo: trocarEnderecosDasImagens(retrato.corpo, (id) => imagemDe.has(id) ? { ...imagemDe.get(id)!, ...medidasDe.get(id) } : undefined) },
     publicadoEm: linha.publicadoEm!,
     atualizadoEm: linha.versao > 1 ? linha.versaoCriadaEm : null,
     categoria: cat ? { ...cat, slug: slugificar(cat.nome, "categoria") } : null,
