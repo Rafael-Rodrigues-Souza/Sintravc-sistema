@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Carregando Comunicados (E23): título, “No site agora”, abas e a lista. */
+/** Carregando Comunicados (E23): título, “No site agora”, o seletor e a lista. */
 export default function CarregandoComunicados() {
   return (
     <div className="flex flex-col gap-6 px-5 pt-8 pb-12 lg:px-10" aria-busy="true" aria-label="Carregando Comunicados">
@@ -15,11 +15,8 @@ export default function CarregandoComunicados() {
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-14 w-full rounded-[8px]" />
       </div>
-      <div className="flex gap-2 overflow-hidden">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-28 shrink-0 rounded-full" />
-        ))}
-      </div>
+      {/* O seletor “Mostrar” (E86). */}
+      <Skeleton className="h-11 w-full rounded-[12px] lg:w-56" />
       <div className="flex flex-col gap-3 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex items-center gap-4 py-2">

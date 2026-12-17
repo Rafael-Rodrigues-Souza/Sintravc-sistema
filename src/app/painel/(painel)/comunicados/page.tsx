@@ -21,8 +21,8 @@ function curto(d: Date) {
 }
 
 /**
- * Comunicados (RF43, RF44, RN14; Figma 165:16358 e M 170:18854): o que está no site agora, as abas
- * No ar, Agendados, Rascunhos e Encerrados, o novo comunicado e o menu ⋯ de cada um. As abas seguem
+ * Comunicados (RF43, RF44, RN14; Figma 165:16358 e M 170:18854): o que está no site agora, o seletor “Mostrar”
+ * (No ar, Agendados, Rascunhos e Encerrados, E86), o novo comunicado e o menu ⋯ de cada um. As opções seguem
  * o relógio (E58). `?abrir=<id>` abre o comunicado (clique no calendário de Conteúdos, E17);
  * `?aba=encerrados&ver=<id>` mostra o encerrado na página dele, rolado até a vista e destacado
  * (E17, E58); `?novo=1` abre o formulário vazio (menu “Criar conteúdo”).

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { IconeFigma } from "@/components/icone-figma";
 import { rolagemSuave } from "@/components/movimento";
+import { FiltroSelect } from "@/components/painel/filtros";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { FaixaComunicado, type ComunicadoNaFaixa } from "@/components/site/faixa-comunicado";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
@@ -231,11 +232,10 @@ export function AreaComunicados({
   };
 
   const fila = aba === "no_ar" && podeGerenciar && ordem.length > 1;
-  const href = (mudanca: { aba?: Aba; pagina?: number }) => {
+  const href = (mudanca: { pagina: number }) => {
     const consulta = new URLSearchParams();
-    const proximaAba = mudanca.aba ?? aba;
-    if (proximaAba !== "no_ar") consulta.set("aba", proximaAba);
-    const proximaPagina = mudanca.pagina ?? (mudanca.aba ? 1 : pagina);
+    if (aba !== "no_ar") consulta.set("aba", aba);
+    const proximaPagina = mudanca.pagina;
     if (proximaPagina > 1) consulta.set("pagina", String(proximaPagina));
     return `/painel/comunicados${consulta.size ? `?${consulta}` : ""}`;
   };
@@ -288,30 +288,18 @@ export function AreaComunicados({
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:items-start">
         <section aria-label="Lista de comunicados" className="flex min-w-0 flex-col gap-4 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-borda-padrao lg:bg-fundo-superficie">
-          <nav
-            aria-label="Estados dos comunicados"
-            className="-mx-4 -my-1 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-0 lg:px-6 lg:pt-5 lg:pb-1"
-          >
-            {ABAS.map((a) => {
-              const atual = a === aba;
-              return (
-                <Link
-                  key={a}
-                  href={href({ aba: a })}
-                  aria-current={atual ? "page" : undefined}
-                  className={cn(
-                    "alvo-toque flex shrink-0 items-center gap-2 rounded-full px-[18px] py-2.5 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                    atual
-                      ? "bg-destaque-amarelo text-destaque-marinho-fixo"
-                      : "border border-borda-padrao bg-fundo-superficie text-texto-secundario hover:bg-fundo-superficie-alt",
-                  )}
-                >
-                  {ROTULO_DA_ABA[a]}
-                  <span className={cn("texto-etiqueta", atual ? "opacity-70" : "text-texto-terciario")}>{contagem[a]}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          {/* Seletor no lugar das abas (E86); a troca fecha o que estava aberto pelo endereço. */}
+          <div className="flex lg:px-6 lg:pt-5">
+            <FiltroSelect
+              nome="aba"
+              rotulo="Mostrar"
+              valor={aba === "no_ar" ? "" : aba}
+              opcoes={ABAS.map((a) => ({ valor: a === "no_ar" ? "" : a, rotulo: `${ROTULO_DA_ABA[a]} (${contagem[a]})` }))}
+              tambemApagar={["ver", "abrir", "novo"]}
+              larguraTotal
+              className="lg:w-auto"
+            />
+          </div>
 
           <p role="status" className="sr-only">
             {aviso}
