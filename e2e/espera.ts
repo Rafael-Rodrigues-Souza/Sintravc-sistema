@@ -21,3 +21,18 @@ export async function conferirEspera(alvo: Locator) {
   expect(await alvo.evaluate((e) => getComputedStyle(e).transitionDelay)).toBe("0.1s");
   await expect.poll(() => alvo.evaluate((e) => getComputedStyle(e).opacity)).toBe("0.6");
 }
+
+/** As server actions (cabeçalho next-action) falham como se a internet tivesse caído; o resto da página segue. */
+export async function semInternetNasAcoes(page: Page) {
+  await page.route("**/*", (rota) => (rota.request().headers()["next-action"] ? rota.abort("internetdisconnected") : rota.fallback()));
+}
+
+/** As server actions enviadas, pelo id de cada uma (clique duplo não pode mandar a mesma duas vezes). */
+export function contarAcoes(page: Page) {
+  const enviadas: string[] = [];
+  page.on("request", (pedido) => {
+    const acao = pedido.headers()["next-action"];
+    if (acao) enviadas.push(acao);
+  });
+  return enviadas;
+}

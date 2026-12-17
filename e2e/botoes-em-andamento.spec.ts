@@ -2,23 +2,17 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { SEM_CONEXAO } from "../src/components/painel/sem-conexao";
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentoNoBanco, amanha, hoje, limparAgenda, naBahia, pessoaNoBanco, servicoDaAgenda } from "./agenda";
 import { apertar } from "./entrar";
-import { segurarPaginaNova } from "./espera";
+import { contarAcoes, segurarPaginaNova, semInternetNasAcoes } from "./espera";
 import { entrarComo, semAnimacao } from "./responsivo";
 
 // Botões que mostram a ação em andamento (issue #126; E83, E23, RNF09), pela tela, como a pessoa usaria.
 
-type Chave = "adm" | "editar";
-const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<Chave, PessoaDeTeste>;
-
-const SEM_CONEXAO = "Sem conexão com o servidor. Confira a internet e tente de novo.";
-
-/** As server actions (cabeçalho next-action) falham como se a internet tivesse caído; o resto da página segue. */
-async function semInternetNasAcoes(page: Page) {
-  await page.route("**/*", (rota) => (rota.request().headers()["next-action"] ? rota.abort("internetdisconnected") : rota.fallback()));
-}
+type PessoaDoTeste = "adm" | "editar" | "atd" | "admAtd" | "com";
+const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<PessoaDoTeste, PessoaDeTeste>;
 
 test.describe("Botão em andamento · sem conexão", () => {
   test("Entrar sem conexão: o botão volta ao normal e o aviso aparece", async ({ page }) => {
@@ -29,7 +23,7 @@ test.describe("Botão em andamento · sem conexão", () => {
     const botao = page.getByRole("button", { name: "Continuar" });
     await botao.click();
 
-    await expect(page.getByText(SEM_CONEXAO)).toBeVisible();
+    await expect(page.getByText(SEM_CONEXAO.mensagem)).toBeVisible();
     await expect(botao).toBeEnabled();
     await expect(botao).not.toHaveAttribute("aria-busy");
   });
@@ -48,23 +42,13 @@ test.describe("Botão em andamento · sem conexão", () => {
     const botao = modal.getByRole("button", { name: "Salvar alterações" });
     await botao.click();
 
-    await expect(modal.getByText(SEM_CONEXAO)).toBeVisible();
+    await expect(modal.getByText(SEM_CONEXAO.mensagem)).toBeVisible();
     await expect(botao).toBeEnabled();
     await expect(botao).not.toHaveAttribute("aria-busy");
   });
 });
 
-const pessoasDaAgenda = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Record<"atd" | "admAtd", PessoaDeTeste>;
 
-/** As server actions enviadas, pelo id de cada uma (clique duplo não pode mandar a mesma duas vezes). */
-function contarAcoes(page: Page) {
-  const enviadas: string[] = [];
-  page.on("request", (pedido) => {
-    const acao = pedido.headers()["next-action"];
-    if (acao) enviadas.push(acao);
-  });
-  return enviadas;
-}
 
 /** O botão gira, avisa o leitor de tela e não muda de altura (nem quebra a linha); com “reduzir movimento”, o ícone fica parado. */
 async function conferirGirando(page: Page, botao: Locator, alturaAntes: number) {
@@ -83,11 +67,11 @@ test.describe("Botão em andamento na Agenda", { tag: "@responsivo" }, () => {
   test.afterAll(() => limparAgenda());
 
   test("presença: só o botão tocado gira, o outro espera, e o clique duplo registra uma vez só", async ({ page, hasTouch }) => {
-    const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoasDaAgenda.atd.id] });
+    const servico = await servicoDaAgenda("Salão feminino", { responsaveis: [pessoas.atd.id] });
     const iara = await pessoaNoBanco("Iara Espera");
     await agendamentoNoBanco(servico.id, iara.id, new Date(Math.max(Date.now() - 20 * 60_000, naBahia(hoje(), "00:00").getTime())));
 
-    await entrarComo(page, pessoasDaAgenda.atd, "/painel/agenda", { toque: hasTouch });
+    await entrarComo(page, pessoas.atd, "/painel/agenda", { toque: hasTouch });
     await page.getByLabel("Mostrar").selectOption("meus");
     await page.waitForLoadState("networkidle");
     await apertar(page.getByRole("button", { name: new RegExp(`^${iara.nome} · `) }).locator("visible=true"), hasTouch);
@@ -117,7 +101,7 @@ test.describe("Botão em andamento na Agenda", { tag: "@responsivo" }, () => {
   test("bloquear e remover o bloqueio: o botão da ação gira e o de cancelar nunca", async ({ page, hasTouch }) => {
     const servico = await servicoDaAgenda("Passe Livre");
     const dia = amanha();
-    await entrarComo(page, pessoasDaAgenda.admAtd, "/painel/agenda/bloqueios", { toque: hasTouch });
+    await entrarComo(page, pessoas.admAtd, "/painel/agenda/bloqueios", { toque: hasTouch });
 
     await apertar(page.getByRole("button", { name: "Bloquear horário" }).locator("visible=true"), hasTouch);
     const painel = page.getByRole("dialog");
@@ -151,5 +135,27 @@ test.describe("Botão em andamento na Agenda", { tag: "@responsivo" }, () => {
     await soltar();
     await expect(page.getByText("Bloqueio removido. O horário voltou a ficar livre.")).toBeVisible();
     await expect(item).toHaveCount(0);
+  });
+});
+
+test.describe("Botão em andamento no editor", { tag: "@responsivo" }, () => {
+  test("Salvar gira enquanto o rascunho vai ao servidor e volta ao normal depois", async ({ page, hasTouch }) => {
+    await entrarComo(page, pessoas.com, "/painel/conteudos/noticia/nova", { toque: hasTouch });
+    await page.getByLabel("Manchete").fill("Plantão de dúvidas no sábado (e2e espera)");
+    const status = page.getByTestId("status-do-salvamento");
+    await expect(status).toContainText("Salvo automaticamente às");
+
+    await page.getByLabel("Lide").fill("O plantão funciona das 8h às 12h, na sede do sindicato.");
+    // No computador o Salvar fica no topo; no celular, na barra de baixo.
+    const salvar = page.getByRole("button", { name: /^Salvar/ }).locator("visible=true");
+    const altura = (await salvar.boundingBox())!.height;
+    const soltar = await segurarPaginaNova(page);
+    await apertar(salvar, hasTouch);
+    await conferirGirando(page, salvar, altura);
+    await expect(salvar).toBeDisabled();
+    await soltar();
+    await expect(salvar).not.toHaveAttribute("aria-busy");
+    await expect(salvar).toBeEnabled();
+    await expect(status).toContainText("Salvo automaticamente às");
   });
 });

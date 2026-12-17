@@ -76,6 +76,7 @@ import {
   resumoDasFaltas,
   RotuloPublicar,
   RotuloSalvar,
+  useSalvarAgora,
   SecaoQueAbre,
   StatusDoSalvamento,
   useSecoesAbertas,
@@ -240,6 +241,7 @@ export function EditorDocumento({
       nova: `${tipo}-nova`,
     }),
   );
+  const [salvandoAgora, salvarAgora] = useSalvarAgora(fila.salvarAgora);
   const estado = React.useSyncExternalStore(fila.assinar, fila.estado, fila.estado);
   React.useEffect(
     () => () => {
@@ -746,7 +748,7 @@ export function EditorDocumento({
           ) : (
             <BotaoTravado rotulo="Pré-visualizar" dica="Preencha o documento para pré-visualizar" icone={<Eye aria-hidden />} compacto />
           )}
-          <Button type="button" variant="secundario" size="pequeno" className="max-lg:hidden" onClick={() => void fila.salvarAgora()}>
+          <Button carregando={salvandoAgora} type="button" variant="secundario" size="pequeno" className="max-lg:hidden" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
             <RotuloSalvar rascunho={!jaFoiAoAr(publicacao.estado)} />
           </Button>
           {dicaPublicar ? (
@@ -1114,7 +1116,7 @@ export function EditorDocumento({
       </div>
 
       <BarraDoEditor>
-        <Button type="button" variant="secundario" onClick={() => void fila.salvarAgora()}>
+        <Button carregando={salvandoAgora} type="button" variant="secundario" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
           Salvar
         </Button>
         {dicaPublicar ? (

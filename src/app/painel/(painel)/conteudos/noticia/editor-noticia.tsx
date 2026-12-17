@@ -68,6 +68,7 @@ import {
   resumoDasFaltas,
   RotuloPublicar,
   RotuloSalvar,
+  useSalvarAgora,
   SecaoQueAbre,
   StatusCurto,
   StatusDoSalvamento,
@@ -224,6 +225,7 @@ export function EditorNoticia({
       versaoServidor: inicio.servidor ?? undefined,
     }),
   );
+  const [salvandoAgora, salvarAgora] = useSalvarAgora(fila.salvarAgora);
   const estado = React.useSyncExternalStore(fila.assinar, fila.estado, fila.estado);
   // Saiu do editor sem passar pelo modal (ex.: botão Voltar do navegador): salva o que estiver pendente.
   // A cópia no navegador continua como garantia se o envio não chegar.
@@ -803,7 +805,7 @@ export function EditorNoticia({
           ) : (
             <BotaoTravado rotulo="Pré-visualizar" dica="Escreva a notícia para pré-visualizar" icone={<Eye aria-hidden />} compacto />
           )}
-          <Button type="button" variant="secundario" size="pequeno" className="max-lg:hidden" onClick={() => void fila.salvarAgora()}>
+          <Button carregando={salvandoAgora} type="button" variant="secundario" size="pequeno" className="max-lg:hidden" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
             <RotuloSalvar rascunho={!jaFoiAoAr(publicacao.estado)} />
           </Button>
           {dicaPublicar ? (
@@ -1217,7 +1219,7 @@ export function EditorNoticia({
       </div>
 
       <BarraDoEditor>
-        <Button type="button" variant="secundario" onClick={() => void fila.salvarAgora()}>
+        <Button carregando={salvandoAgora} type="button" variant="secundario" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
           Salvar
         </Button>
         {dicaPublicar ? (
