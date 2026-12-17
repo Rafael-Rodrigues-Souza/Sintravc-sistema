@@ -75,13 +75,16 @@ const TIPOS: { valor: TipoConteudo | "todos"; rotulo: string }[] = [
 export default async function PaginaConteudos({ searchParams }: { searchParams: Promise<Busca> }) {
   const pessoa = await exigirArea("conteudos");
   const p = await searchParams;
-  const tipo = TIPOS.some((t) => t.valor === p.tipo && t.valor !== "todos") ? (p.tipo as TipoConteudo) : undefined;
   const categoriaId = ehUuid(p.categoria) ? p.categoria : undefined;
   const autorId = ehUuid(p.autor) ? p.autor : undefined;
   const busca = p.busca?.trim() ?? "";
   const pagina = Math.max(1, Number.parseInt(p.pagina ?? "1", 10) || 1);
   const calendario = p.visao === "calendario";
   const arquivados = !calendario && (p.tipo === "arquivados" || p.arquivados === "1");
+  // Arquivados vale para todos os tipos, mesmo num endereço antigo com `arquivados=1&tipo=…`.
+  const tipo = !arquivados && TIPOS.some((t) => t.valor === p.tipo && t.valor !== "todos") ? (p.tipo as TipoConteudo) : undefined;
+  /** O que o seletor “Mostrar” tem escolhido: um tipo, Arquivados ou nada (todos). */
+  const mostrando = arquivados ? "arquivados" : tipo;
   // Em Arquivados o Estado não vale: fica no endereço até a próxima busca ou página (E86).
   const estado = !arquivados && (ESTADOS_DA_LISTA as readonly string[]).includes(p.estado ?? "") ? (p.estado as EstadoConteudo) : undefined;
   const hoje = diaNoCalendario(new Date());
@@ -107,7 +110,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
 
   const endereco = (mudanca: Partial<Busca>) => {
     const valores: Busca = {
-      tipo: arquivados ? "arquivados" : tipo,
+      tipo: mostrando,
       estado,
       categoria: categoriaId,
       autor: autorId,
@@ -117,6 +120,8 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
       mes: calendario && p.mes ? mesTexto(mesAberto) : undefined,
       ...mudanca,
     };
+    // O calendário não tem Arquivados: o link para ele sai sem esse tipo.
+    if (valores.visao && valores.tipo === "arquivados") valores.tipo = undefined;
     const consulta = new URLSearchParams();
     for (const [chave, valor] of Object.entries(valores)) {
       if (valor && !(chave === "pagina" && valor === "1")) consulta.set(chave, valor);
@@ -214,7 +219,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
       <FiltroSelect
         nome="tipo"
         rotulo="Mostrar"
-        valor={arquivados ? "arquivados" : (tipo ?? "")}
+        valor={mostrando ?? ""}
         opcoes={[
           ...TIPOS.map((t) => ({ valor: t.valor === "todos" ? "" : t.valor, rotulo: `${t.rotulo} (${porTipo[t.valor]})` })),
           ...(calendario ? [] : [{ valor: "arquivados", rotulo: `Arquivados (${porTipo.arquivados})` }]),
@@ -265,7 +270,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
           largura do que está escolhido (filtros.tsx). */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form role="search" action="/painel/conteudos" className="lg:min-w-48 lg:flex-1">
-          {Object.entries({ tipo: arquivados ? "arquivados" : tipo, estado, categoria: categoriaId, autor: autorId }).map(([nome, valor]) =>
+          {Object.entries({ tipo: mostrando, estado, categoria: categoriaId, autor: autorId }).map(([nome, valor]) =>
             valor ? <input key={nome} type="hidden" name={nome} value={valor} /> : null,
           )}
           <div className="flex h-11 w-full items-center gap-1 rounded-[12px] border border-borda-padrao bg-fundo-superficie pr-1 pl-3.5 focus-within:ring-[3px] focus-within:ring-ring lg:pr-3.5">

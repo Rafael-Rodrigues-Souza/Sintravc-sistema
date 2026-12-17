@@ -67,7 +67,7 @@ describe("listarConteudos (RF35)", () => {
     expect((await listarConteudos({ busca: `conceicao ${marca}` }, { quem: autora })).total).toBe(2);
   });
 
-  it("não mostra arquivados (eles têm aba própria, #11)", async () => {
+  it("não mostra arquivados (eles têm opção própria no seletor, #11 e E86)", async () => {
     const autora = await pessoaDaEquipe();
     const id = await noticia(autora, { titulo: "Antiga" });
     await banco().update(conteudo).set({ estado: "arquivado" }).where(eq(conteudo.id, id));

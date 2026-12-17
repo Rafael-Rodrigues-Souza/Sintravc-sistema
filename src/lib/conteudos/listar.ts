@@ -22,7 +22,7 @@ export type FiltrosConteudos = {
   autorId?: string;
   busca?: string;
   pagina?: number;
-  /** Aba Arquivados (RF35): só os arquivados. Sem ela, os arquivados ficam fora (RN10). */
+  /** Arquivados (RF35; opção do seletor “Mostrar”, E86): só os arquivados. Sem ela, os arquivados ficam fora (RN10). */
   arquivados?: boolean;
 };
 
@@ -65,7 +65,7 @@ function condicaoDaBusca(busca: string | undefined): SQL | undefined {
 
 /**
  * Lista de Conteúdos (RF35): da alteração mais recente para a mais antiga, com filtros, busca e
- * páginas. Os arquivados ficam fora das listas (RN10) e têm aba própria (`arquivados`).
+ * páginas. Os arquivados ficam fora das listas (RN10) e têm opção própria no seletor (`arquivados`, E86).
  */
 export async function listarConteudos(
   filtros: FiltrosConteudos,
@@ -140,7 +140,7 @@ export async function listarConteudos(
   };
 }
 
-/** Quantos conteúdos de cada tipo (sem arquivados), e quantos arquivados, para as abas da lista. */
+/** Quantos conteúdos de cada tipo (sem arquivados), e quantos arquivados, para as opções do seletor “Mostrar” (E86). */
 export async function contarConteudosPorTipo(
   deps: { quem: QuemDaEquipe },
 ): Promise<Record<TipoConteudo | "todos" | "arquivados", number>> {

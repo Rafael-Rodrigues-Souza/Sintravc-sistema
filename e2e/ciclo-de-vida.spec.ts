@@ -155,6 +155,8 @@ test("CA-US22.2 · arquivar 2 em lote, desfazer pelo aviso e encontrar em Arquiv
   await page.goto(`/painel/conteudos?arquivados=1&busca=${MARCA}`);
   await expect(mostrar).toHaveValue("arquivados");
   await expect(linhaDa(page, MARCA)).toHaveCount(2);
+  // O calendário não tem Arquivados: o link para ele sai sem esse tipo.
+  await expect(page.getByRole("navigation", { name: "Modo de ver" }).getByRole("link", { name: "Calendário" })).not.toHaveAttribute("href", /tipo=/);
 
   // Uma linha na Atividade para cada notícia, a cada vez.
   for (const id of [a, b]) {

@@ -56,7 +56,7 @@ export function FiltroSelect({
           if (evento.target.value) consulta.set(nome, evento.target.value);
           else consulta.delete(nome);
           for (const parametro of ["pagina", ...tambemApagar]) consulta.delete(parametro);
-          // Sem rolar: nos Relatórios o seletor fica no meio da página (E86).
+          // Sem rolar: a tela fica onde a pessoa estava, mesmo com o seletor no meio dela, como nos Relatórios (E86).
           iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`, { scroll: false }));
         }}
         className={cn(
