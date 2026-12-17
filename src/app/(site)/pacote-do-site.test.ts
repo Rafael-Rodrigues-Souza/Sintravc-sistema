@@ -20,13 +20,17 @@ const SRC = path.join(RAIZ, "src");
 /** O que não pode chegar ao navegador do site, com o motivo. */
 const PROIBIDOS: { nome: string; pega: (pacote: string, nomes: string[]) => boolean }[] = [
   { nome: "zod (validação do servidor)", pega: (p) => p === "zod" || p.startsWith("zod/") },
-  { nome: "DropdownMenu do radix-ui (menu da conta do painel)", pega: (p, nomes) => p === "radix-ui" && nomes.includes("DropdownMenu") },
+  {
+    nome: "DropdownMenu do radix-ui (menu da conta do painel)",
+    // `import * as R from "radix-ui"` traz tudo, o menu junto.
+    pega: (p, nomes) => (p === "radix-ui" && (nomes.includes("DropdownMenu") || nomes.includes("*"))) || p === "@radix-ui/react-dropdown-menu",
+  },
 ];
 
 type Importacao = { de: string; nomes: string[] };
 
 /** As importações e reexportações que levam código (não só tipos). */
-export function importacoes(texto: string): Importacao[] {
+function importacoes(texto: string): Importacao[] {
   const saida: Importacao[] = [];
   // `import x, { a, type B } from "y"`, `import * as x from "y"`, `export { a } from "y"`, `export * from "y"`.
   // A lista não tem `(`, `=` nem `;`: assim `export function f(` e `export const x =` não entram.
@@ -40,6 +44,7 @@ export function importacoes(texto: string): Importacao[] {
     // Só tipos entre as chaves e nada fora delas: não vai para o navegador.
     if (dentro.length > 0 && fora.length === 0 && dentro.every((s) => s.startsWith("type "))) continue;
     const nomes = dentro.filter((s) => !s.startsWith("type ")).map((s) => s.split(/\s+as\s+/)[0]!.trim());
+    if (fora.some((s) => s.startsWith("*"))) nomes.push("*");
     saida.push({ de: m[4]!, nomes });
   }
   for (const m of texto.matchAll(/^[ \t]*import\s*["']([^"']+)["']/gm)) saida.push({ de: m[1]!, nomes: [] });
@@ -48,7 +53,7 @@ export function importacoes(texto: string): Importacao[] {
 }
 
 /** `"use client"` ou `"use server"` no começo do arquivo (depois de comentários). */
-export function diretiva(texto: string): "client" | "server" | null {
+function diretiva(texto: string): "client" | "server" | null {
   const m = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use (client|server)["']/.exec(texto);
   return (m?.[1] as "client" | "server" | undefined) ?? null;
 }
@@ -80,7 +85,7 @@ function arquivosDeEntrada(): string[] {
 }
 
 /** Cada caminho, do começo do site até o proibido, que o navegador recebe. */
-export function caminhosProibidos(): string[] {
+function caminhosProibidos(): string[] {
   const lerCache = new Map<string, string>();
   const ler = (f: string) => lerCache.get(f) ?? (lerCache.set(f, readFileSync(f, "utf8")), lerCache.get(f)!);
   const nome = (f: string) => path.relative(RAIZ, f).replaceAll("\\", "/");
@@ -128,12 +133,14 @@ describe("JavaScript do site (#101)", () => {
       `import "oito.css";`,
       `export function nove() { return "from \\"x\\""; }`,
       `const dez = await import("dez");`,
+      `import * as Onze from "onze";`,
     ].join("\n");
     expect(importacoes(texto)).toEqual([
       { de: "um", nomes: ["a"] },
-      { de: "cinco", nomes: [] },
+      { de: "cinco", nomes: ["*"] },
       { de: "seis", nomes: ["F"] },
       { de: "sete", nomes: ["H"] },
+      { de: "onze", nomes: ["*"] },
       { de: "oito.css", nomes: [] },
       { de: "dez", nomes: [] },
     ]);

@@ -89,6 +89,3 @@ export const esquemaConfigSite = z.object({
 });
 
 export type ConfigSite = z.infer<typeof esquemaConfigSite>;
-
-// No navegador, importe de "./marcador": este arquivo traz o zod (#101).
-export { ehMarcador } from "./marcador";

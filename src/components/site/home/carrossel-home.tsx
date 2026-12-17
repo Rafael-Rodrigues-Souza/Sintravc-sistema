@@ -37,7 +37,8 @@ const botaoRedondo =
  * - Setas e traços (um por slide, o atual mais longo e amarelo; tocar num traço vai ao slide), ← e →
  *   com o foco dentro, e deslize do dedo de lado.
  * - Fotos (E87): as dos outros slides só começam a baixar quando a do primeiro chega (ou falha), para não
- *   disputarem a rede com ela, que é o LCP da Home. O slide que fica ativo antes disso baixa a sua na hora.
+ *   disputarem a rede com ela, que é o LCP da Home. O slide que fica ativo antes disso baixa a sua na hora e
+ *   não a perde depois.
  */
 export function CarrosselHome({
   slides,
@@ -59,6 +60,8 @@ export function CarrosselHome({
   const [reduzMovimento, setReduzMovimento] = React.useState<boolean | null>(null);
   /** A foto do primeiro slide chegou ou falhou: as outras podem baixar (E87). */
   const [outrasLiberadas, setOutrasLiberadas] = React.useState(false);
+  /** Slides que já foram o ativo: a foto deles não some ao sair (ainda esmaecendo), nem baixa de novo. */
+  const [jaAtivos, setJaAtivos] = React.useState<ReadonlySet<number>>(() => new Set([0]));
   const primeiraFoto = React.useRef<HTMLImageElement>(null);
   const liberarOutras = React.useCallback(() => setOutrasLiberadas(true), []);
   // A foto pode ter chegado antes de o React assumir a página: aí o onLoad não vem.
@@ -69,6 +72,8 @@ export function CarrosselHome({
   const total = slides.length;
   const indice = Math.min(atual, total - 1);
   const varios = total > 1;
+  // Guardado durante o render (padrão do React para lembrar algo do render anterior), sem um efeito a mais.
+  if (!jaAtivos.has(indice)) setJaAtivos(new Set(jaAtivos).add(indice));
 
   React.useEffect(() => {
     const consulta = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -196,7 +201,7 @@ export function CarrosselHome({
                 <Slide
                   slide={s}
                   primeiro={i === 0}
-                  carregar={i === 0 || ativo || outrasLiberadas}
+                  carregar={ativo || outrasLiberadas || jaAtivos.has(i)}
                   fotoRef={i === 0 ? primeiraFoto : undefined}
                   aoTerminar={i === 0 ? liberarOutras : undefined}
                 />

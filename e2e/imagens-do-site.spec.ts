@@ -105,7 +105,9 @@ test.describe("Imagens leves no site", { tag: "@responsivo" }, () => {
     // Antes de chegar, o espaço já tem a proporção da foto: o texto não pula quando ela carrega.
     const caixa = await foto.boundingBox();
     expect(caixa!.height / caixa!.width).toBeCloseTo(1600 / 2400, 2);
-    // As cópias têm o nome do arquivo com a largura no fim: nenhuma foi pedida ainda.
+    // Com a página carregada (a foto preguiçosa não segura o load), nenhuma cópia dela foi pedida. As cópias têm o
+    // nome do arquivo com a largura no fim.
+    await page.waitForLoadState("load");
     const base = (await foto.getAttribute("src"))!.replace(/(-\d+)?\.\w+$/, "");
     expect(pedidas.filter((u) => u.startsWith(base))).toEqual([]);
 

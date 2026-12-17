@@ -353,13 +353,18 @@ test.describe("carrossel: as fotos dos outros slides esperam a do primeiro (E87)
     const primeira = await fotoDoPrimeiro(browser, baseURL);
     let soltar!: () => void;
     const segura = new Promise<void>((r) => (soltar = r));
+    let avisarPedida!: () => void;
+    const pedida = new Promise<void>((r) => (avisarPedida = r));
     await page.route((u) => primeira.includes(u.href), async (rota) => {
+      avisarPedida();
       await segura;
       await rota.continue();
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await pedida;
+    // O data-movimento sai do mesmo commit dos efeitos que liberariam as outras fotos: depois dele, sem espera, a
+    // foto do segundo já teria endereço se não esperasse a do primeiro.
     await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
-    await page.waitForTimeout(500);
     await expect(fotoDoSlide(page, 2)).not.toHaveAttribute("src");
     await expect(fotoDoSlide(page, 2)).not.toHaveAttribute("srcset");
 
@@ -379,10 +384,9 @@ test.describe("carrossel: as fotos dos outros slides esperam a do primeiro (E87)
 
   test("se a foto do primeiro chega antes de a página ficar pronta, a do segundo baixa mesmo assim", async ({ page }) => {
     // Segura o JavaScript até a foto do primeiro terminar: o onLoad dela acontece antes de o React estar na página.
+    // Sem .catch: se a foto não terminar antes, o JavaScript não chega e o teste falha, em vez de passar pelo onLoad.
     await page.route(/\/_next\/static\/chunks\/.+\.js$/, async (rota) => {
-      await page
-        .waitForFunction(() => (document.querySelector("[data-testid=slide-home] img") as HTMLImageElement | null)?.complete === true)
-        .catch(() => {});
+      await page.waitForFunction(() => (document.querySelector("[data-testid=slide-home] img") as HTMLImageElement | null)?.complete === true);
       await rota.continue();
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -391,7 +395,7 @@ test.describe("carrossel: as fotos dos outros slides esperam a do primeiro (E87)
     await chegou(fotoDoSlide(page, 2));
   });
 
-  test("o slide escolhido antes de a foto do primeiro chegar baixa a sua na hora", async ({ page, browser, baseURL }) => {
+  test("o slide escolhido antes de a foto do primeiro chegar baixa a sua na hora e não a perde ao sair", async ({ page, browser, baseURL }) => {
     const primeira = await fotoDoPrimeiro(browser, baseURL);
     await page.route((u) => primeira.includes(u.href), () => {
       // Nunca responde: a foto do primeiro fica pendente o teste todo.
@@ -402,6 +406,10 @@ test.describe("carrossel: as fotos dos outros slides esperam a do primeiro (E87)
     await expect(ativo(page)).toHaveAttribute("aria-label", "2 de 2");
     await chegou(fotoDoSlide(page, 2));
     expect(await fotoDoSlide(page, 1).evaluate((i: HTMLImageElement) => i.complete)).toBe(false);
+    // De volta ao primeiro, a foto do segundo fica: ele ainda esmaece e não precisa baixar de novo.
+    await traco(page, 1, 2).click();
+    await expect(ativo(page)).toHaveAttribute("aria-label", "1 de 2");
+    await expect(fotoDoSlide(page, 2)).toHaveAttribute("src", /./);
   });
 
   test("na troca sozinha, a foto do próximo slide já chegou: não pisca", async ({ page }) => {
