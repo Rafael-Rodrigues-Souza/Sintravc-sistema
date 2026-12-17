@@ -125,7 +125,7 @@ export async function categoriasDoSite(): Promise<(CategoriaDoSite & { total: nu
   return linhas.map((l) => ({ ...l, slug: slugificar(l.nome, "categoria") }));
 }
 
-/** Total de notícias no ar (o chip “Todas”). */
+/** Total de notícias no ar (o “Todas as categorias” do seletor). */
 export async function totalNoAr(): Promise<number> {
   const [linha] = await banco()
     .select({ total: sql<number>`count(*)::int` })

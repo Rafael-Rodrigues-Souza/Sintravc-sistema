@@ -39,13 +39,14 @@ test.afterAll(desafixarTudo);
 
 const grade = (page: Page) => page.getByTestId("grade-noticias");
 const destaque = (page: Page) => page.getByTestId("destaque");
+const seletor = (page: Page) => page.getByLabel("Categoria", { exact: true });
 
 test.describe("Notícias no site", () => {
   test.beforeEach(async ({ page, baseURL }) => {
     await semAvisoDeCookies(page, baseURL);
   });
 
-  test("CA-US02.1: escolher a categoria “Jurídico” mostra só as publicadas dessa categoria; busca e ordem pela tela", async ({ page }) => {
+  test("CA-US02.1: escolher a categoria “Jurídico” no seletor mostra só as publicadas dessa categoria; busca e ordem pela tela", async ({ page }) => {
     const marca = `Filtro ${Date.now()}`;
     const juridico = `Plantão jurídico de horas extras (${marca})`;
     const geral = `Feriado de dezembro (${marca})`;
@@ -55,9 +56,11 @@ test.describe("Notícias no site", () => {
 
     await page.goto("/noticias");
     await expect(page.getByRole("heading", { level: 1, name: "Notícias do SINTRAVC" })).toBeVisible();
-    await page.getByRole("navigation", { name: "Assuntos" }).getByRole("link", { name: /^Jurídico/ }).click();
+    await expect(seletor(page).locator("option").first()).toHaveText(/^Todas as categorias \(\d+\)$/);
+    await expect(seletor(page).locator("option", { hasText: /^Jurídico \(\d+\)$/ })).toHaveCount(1);
+    await seletor(page).selectOption("juridico");
     await expect(page).toHaveURL(/\/noticias\?categoria=juridico$/);
-    await expect(page.getByRole("navigation", { name: "Assuntos" }).getByRole("link", { name: /^Jurídico/ })).toHaveAttribute("aria-current", "page");
+    await expect(seletor(page)).toHaveValue("juridico");
     await expect(grade(page)).toContainText(juridico);
     await expect(grade(page)).not.toContainText(geral);
     for (const selo of await grade(page).getByText(/^(Geral|Benefícios|Esportes|Rádio Chofer)$/).all()) {
@@ -72,11 +75,59 @@ test.describe("Notícias no site", () => {
     await expect(page.getByRole("status").filter({ hasText: "1 notícia encontrada em Jurídico" })).toBeVisible();
 
     // Todas as categorias, com a busca: as duas; “Mais antigas” inverte a ordem.
-    await page.getByRole("navigation", { name: "Assuntos" }).getByRole("link", { name: /^Todas/ }).click();
+    await seletor(page).selectOption("");
+    await expect(page).toHaveURL(/busca=/);
+    await expect(page).not.toHaveURL(/categoria=juridico/);
     await expect(grade(page).getByRole("heading")).toHaveText([geral, juridico]);
     await page.getByLabel("Ordenar").selectOption("antigas");
     await expect(page).toHaveURL(/ordem=antigas/);
     await expect(grade(page).getByRole("heading")).toHaveText([juridico, geral]);
+  });
+
+  test("trocar a categoria mantém a busca e a ordem e volta para a página 1; o Voltar devolve a categoria ao seletor (E84)", async ({ page }) => {
+    const marca = `Seletor ${Date.now()}`;
+    const geral = `Escala de fim de ano (${marca})`;
+    await entrarComo(page, pessoas.com, "/painel");
+    await publicarNoticiaPelaTela(page, geral, { categoria: "Geral" });
+
+    await page.goto(`/noticias?categoria=juridico&busca=${encodeURIComponent(marca)}&ordem=antigas&pagina=2`);
+    await expect(seletor(page)).toHaveValue("juridico");
+    await seletor(page).selectOption("geral");
+    await expect(page).toHaveURL(/\/noticias\?categoria=geral&busca=[^&]+&ordem=antigas$/);
+    await expect(seletor(page)).toHaveValue("geral");
+    await expect(page.getByRole("searchbox", { name: "Buscar notícias" })).toHaveValue(marca);
+    await expect(page.getByLabel("Ordenar")).toHaveValue("antigas");
+    await expect(grade(page).getByRole("heading")).toHaveText([geral]);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/categoria=juridico/);
+    await expect(seletor(page)).toHaveValue("juridico");
+  });
+
+  test("categoria inexistente: o seletor mostra o endereço com (0) e a lista, o vazio do E23", async ({ page }) => {
+    await page.goto("/noticias?categoria=nao-existe");
+    await expect(seletor(page)).toHaveValue("nao-existe");
+    await expect(seletor(page).locator("option:checked")).toHaveText("nao-existe (0)");
+    await expect(page.getByRole("heading", { name: "Nenhuma notícia encontrada" })).toBeVisible();
+    await page.getByRole("link", { name: "Limpar filtros" }).click();
+    await expect(page).toHaveURL(/\/noticias$/);
+    await expect(seletor(page)).toHaveValue("");
+  });
+
+  test("sem JavaScript, o botão “Filtrar” envia a categoria com a busca", async ({ browser, baseURL }) => {
+    const contexto = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      await contexto.addCookies([{ name: "sintravc_cookies", value: "essenciais", url: baseURL! }]);
+      const sem = await contexto.newPage();
+      await sem.goto("/noticias?busca=dezembro");
+      const categoria = (await seletor(sem).locator("option").nth(1).getAttribute("value"))!;
+      await seletor(sem).selectOption(categoria);
+      await sem.getByRole("button", { name: "Filtrar" }).click();
+      await expect(sem).toHaveURL(new RegExp(`/noticias\\?categoria=${categoria}&busca=dezembro$`));
+      await expect(seletor(sem)).toHaveValue(categoria);
+    } finally {
+      await contexto.close();
+    }
   });
 
   test("notícia aberta: migalhas, compartilhar, copiar link, Mais notícias; o contador soma sem cookie (E30)", async ({ page, context, baseURL }) => {
@@ -204,7 +255,7 @@ test.describe("Notícias no site", () => {
 
 /**
  * Garante notícias no ar suficientes para a lista ter mais de uma página, com pelo menos uma em cada
- * categoria de notícias (os assuntos passam da largura do celular, como no site de verdade). O volume
+ * categoria de notícias (o seletor tem todas as opções, como no site de verdade). O volume
  * viria de dias de uso.
  */
 async function garantirVolume(minimo: number) {
@@ -254,10 +305,17 @@ test.describe("Notícias no celular e no tablet", { tag: "@responsivo" }, () => 
     await semAvisoDeCookies(page, baseURL);
   });
 
-  test("lista sem rolagem lateral, assuntos que rolam para o lado e, no celular, “Carregar mais” que leva o foco", async ({ page, hasTouch }) => {
+  test("lista sem rolagem lateral, seletor de categoria e, no celular, “Carregar mais” que leva o foco", async ({ page, hasTouch }) => {
     await garantirVolume(14);
     await page.goto("/noticias");
     await semRolagemLateral(page);
+    // O seletor cabe na tela com o nome mais longo e troca a categoria pelo toque.
+    const ultima = (await seletor(page).locator("option").last().getAttribute("value"))!;
+    await seletor(page).selectOption(ultima);
+    await expect(page).toHaveURL(new RegExp(`categoria=${ultima}$`));
+    await semRolagemLateral(page);
+    await seletor(page).selectOption("");
+    await expect(page).toHaveURL(/\/noticias\?categoria=$/);
     await expect(grade(page).getByRole("article")).toHaveCount(6);
 
     const estreita = page.viewportSize()!.width < RESPONSIVO.menuLateralAPartirDe;
