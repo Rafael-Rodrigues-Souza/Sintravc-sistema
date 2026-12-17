@@ -56,7 +56,8 @@ export function FiltroSelect({
           if (evento.target.value) consulta.set(nome, evento.target.value);
           else consulta.delete(nome);
           for (const parametro of ["pagina", ...tambemApagar]) consulta.delete(parametro);
-          iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`));
+          // Sem rolar: a tela fica onde a pessoa estava, mesmo com o seletor no meio dela, como nos Relatórios (E86).
+          iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`, { scroll: false }));
         }}
         className={cn(
           "min-w-0 cursor-pointer truncate bg-transparent texto-titulo-card-pequeno text-texto-primario outline-none field-sizing-content",

@@ -289,7 +289,8 @@ for (const tema of ["claro", "escuro"] as const) {
       const modo = cabecalho.getByRole("navigation", { name: "Modo de ver" });
       const criar = cabecalho.getByRole("button", { name: "Criar conteúdo" });
       const busca = page.getByRole("search");
-      const filtros = page.locator("main select:visible");
+      // Os filtros da linha da busca; o “Mostrar” fica acima, no lugar das antigas abas (E86).
+      const filtros = page.locator("main select:visible:not([name=tipo])");
       await expect(criar).toBeVisible();
 
       await emCadaLargura(page, testInfo, async (largura) => {

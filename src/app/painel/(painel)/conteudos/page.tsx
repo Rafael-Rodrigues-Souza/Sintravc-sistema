@@ -55,12 +55,12 @@ type Busca = {
   mes?: string;
   /** Notícia aberta na Edição rápida. */
   editar?: string;
-  /** "1" mostra a aba Arquivados (RF35). */
+  /** Endereço antigo de Arquivados: "1" vale como `tipo=arquivados` (E86). */
   arquivados?: string;
 };
 
 const TIPOS: { valor: TipoConteudo | "todos"; rotulo: string }[] = [
-  { valor: "todos", rotulo: "Todos" },
+  { valor: "todos", rotulo: "Todos os conteúdos" },
   { valor: "noticia", rotulo: "Notícias" },
   { valor: "edital", rotulo: "Editais" },
   { valor: "acordo", rotulo: "Acordos e convenções" },
@@ -68,21 +68,25 @@ const TIPOS: { valor: TipoConteudo | "todos"; rotulo: string }[] = [
 
 /**
  * Conteúdos (RF35; Figma 110:845, 120:3650 e 214:33364): notícias, editais e acordos num lugar
- * só, com abas por tipo, busca, filtros e páginas, seleção em lote (Ocultar, Arquivar), o menu ⋯
- * de cada linha e a aba Arquivados (RF40, #11).
+ * só, com o seletor “Mostrar” (tipos e Arquivados, E86), busca, filtros e páginas, seleção em lote
+ * (Ocultar, Arquivar), o menu ⋯ de cada linha e Arquivados (RF40, #11).
  * Também mostra o calendário de publicações (RF36, 115:2992) e a Edição rápida (115:2324).
  */
 export default async function PaginaConteudos({ searchParams }: { searchParams: Promise<Busca> }) {
   const pessoa = await exigirArea("conteudos");
   const p = await searchParams;
-  const tipo = TIPOS.some((t) => t.valor === p.tipo && t.valor !== "todos") ? (p.tipo as TipoConteudo) : undefined;
-  const estado = (ESTADOS_DA_LISTA as readonly string[]).includes(p.estado ?? "") ? (p.estado as EstadoConteudo) : undefined;
   const categoriaId = ehUuid(p.categoria) ? p.categoria : undefined;
   const autorId = ehUuid(p.autor) ? p.autor : undefined;
   const busca = p.busca?.trim() ?? "";
   const pagina = Math.max(1, Number.parseInt(p.pagina ?? "1", 10) || 1);
   const calendario = p.visao === "calendario";
-  const arquivados = !calendario && p.arquivados === "1";
+  const arquivados = !calendario && (p.tipo === "arquivados" || p.arquivados === "1");
+  // Arquivados vale para todos os tipos, mesmo num endereço antigo com `arquivados=1&tipo=…`.
+  const tipo = !arquivados && TIPOS.some((t) => t.valor === p.tipo && t.valor !== "todos") ? (p.tipo as TipoConteudo) : undefined;
+  /** O que o seletor “Mostrar” tem escolhido: um tipo, Arquivados ou nada (todos). */
+  const mostrando = arquivados ? "arquivados" : tipo;
+  // Em Arquivados o Estado não vale: fica no endereço até a próxima busca ou página (E86).
+  const estado = !arquivados && (ESTADOS_DA_LISTA as readonly string[]).includes(p.estado ?? "") ? (p.estado as EstadoConteudo) : undefined;
   const hoje = diaNoCalendario(new Date());
   const mesAberto = lerMes(p.mes) ?? { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
   const mesTexto = (m: { ano: number; mes: number }) => `${m.ano}-${String(m.mes).padStart(2, "0")}`;
@@ -93,7 +97,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
   const [lista, porTipo, categorias, autores, doCalendario, rascunhos, rapida, comunicadosDoMes] = await Promise.all([
     calendario
       ? null
-      : listarConteudos({ tipo, estado: arquivados ? undefined : estado, categoriaId, autorId, busca, pagina, arquivados }, deps),
+      : listarConteudos({ tipo, estado, categoriaId, autorId, busca, pagina, arquivados }, deps),
     contarConteudosPorTipo(deps),
     listarCategorias(["noticias", "documentos"], deps),
     listarAutores(deps),
@@ -106,7 +110,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
 
   const endereco = (mudanca: Partial<Busca>) => {
     const valores: Busca = {
-      tipo,
+      tipo: mostrando,
       estado,
       categoria: categoriaId,
       autor: autorId,
@@ -114,9 +118,10 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
       pagina: String(pagina),
       visao: calendario ? "calendario" : undefined,
       mes: calendario && p.mes ? mesTexto(mesAberto) : undefined,
-      arquivados: arquivados ? "1" : undefined,
       ...mudanca,
     };
+    // O calendário não tem Arquivados: o link para ele sai sem esse tipo.
+    if (valores.visao && valores.tipo === "arquivados") valores.tipo = undefined;
     const consulta = new URLSearchParams();
     for (const [chave, valor] of Object.entries(valores)) {
       if (valor && !(chave === "pagina" && valor === "1")) consulta.set(chave, valor);
@@ -209,47 +214,20 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
         </div>
       </header>
 
-      {/* Abaixo do lg, as abas ficam numa linha que rola só por dentro (E49); o py dá espaço à área de toque. */}
-      <nav
-        aria-label="Tipos de conteúdo"
-        className="-mx-4 -my-1 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:my-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:py-0"
-      >
-        {TIPOS.map((aba) => {
-          const atual = !arquivados && (tipo ?? "todos") === aba.valor;
-          return (
-            <Link
-              key={aba.valor}
-              href={endereco({ tipo: aba.valor === "todos" ? undefined : aba.valor, pagina: "1", arquivados: undefined })}
-              aria-current={atual ? "page" : undefined}
-              className={cn(
-                "alvo-toque flex shrink-0 items-center gap-2 rounded-full px-[18px] py-2.5 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                atual
-                  ? "bg-destaque-amarelo text-destaque-marinho-fixo"
-                  : "border border-borda-padrao bg-fundo-superficie text-texto-secundario hover:bg-fundo-superficie-alt",
-              )}
-            >
-              {aba.rotulo}
-              <span className={cn("texto-etiqueta", atual ? "opacity-70" : "text-texto-terciario")}>{porTipo[aba.valor]}</span>
-            </Link>
-          );
-        })}
-        {calendario ? null : (
-          <Link
-            href={endereco({ arquivados: "1", tipo: undefined, estado: undefined, pagina: "1" })}
-            aria-current={arquivados ? "page" : undefined}
-            className={cn(
-              "alvo-toque flex shrink-0 items-center gap-2 rounded-full px-[18px] py-2.5 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:ml-auto",
-              arquivados
-                ? "bg-destaque-marinho-fixo text-texto-invertido"
-                : "border border-borda-padrao bg-fundo-superficie text-texto-secundario hover:bg-fundo-superficie-alt",
-            )}
-          >
-            <Archive aria-hidden className="size-4" />
-            Arquivados
-            <span className={cn("texto-etiqueta", arquivados ? "opacity-70" : "text-texto-terciario")}>{porTipo.arquivados}</span>
-          </Link>
-        )}
-      </nav>
+      {/* O seletor fica onde estavam as abas, à vista também no celular (E86): os outros filtros vão
+          para a folha. No calendário, ele filtra por tipo e não tem Arquivados. */}
+      <FiltroSelect
+        nome="tipo"
+        rotulo="Mostrar"
+        valor={mostrando ?? ""}
+        opcoes={[
+          ...TIPOS.map((t) => ({ valor: t.valor === "todos" ? "" : t.valor, rotulo: `${t.rotulo} (${porTipo[t.valor]})` })),
+          ...(calendario ? [] : [{ valor: "arquivados", rotulo: `Arquivados (${porTipo.arquivados})` }]),
+        ]}
+        tambemApagar={["arquivados", "editar"]}
+        larguraTotal
+        className="lg:w-auto lg:self-start"
+      />
 
       {calendario && doCalendario && rascunhos ? (
         <Calendario
@@ -292,7 +270,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
           largura do que está escolhido (filtros.tsx). */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form role="search" action="/painel/conteudos" className="lg:min-w-48 lg:flex-1">
-          {Object.entries({ tipo, estado, categoria: categoriaId, autor: autorId, arquivados: arquivados ? "1" : undefined }).map(([nome, valor]) =>
+          {Object.entries({ tipo: mostrando, estado, categoria: categoriaId, autor: autorId }).map(([nome, valor]) =>
             valor ? <input key={nome} type="hidden" name={nome} value={valor} /> : null,
           )}
           <div className="flex h-11 w-full items-center gap-1 rounded-[12px] border border-borda-padrao bg-fundo-superficie pr-1 pl-3.5 focus-within:ring-[3px] focus-within:ring-ring lg:pr-3.5">
@@ -325,7 +303,7 @@ export default async function PaginaConteudos({ searchParams }: { searchParams: 
           podeCriar={podeCriar}
           podeCriarDocumento={podeCriarDocumento}
           arquivados={arquivados}
-          hrefLimpar={arquivados ? "/painel/conteudos?arquivados=1" : "/painel/conteudos"}
+          hrefLimpar={arquivados ? "/painel/conteudos?tipo=arquivados" : "/painel/conteudos"}
         />
       ) : (
         <TabelaConteudos

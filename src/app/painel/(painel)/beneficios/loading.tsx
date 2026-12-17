@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Carregando os Benefícios (E23): título, abas e a lista de parceiros. */
+/** Carregando os Benefícios (E23): título, os seletores e a lista de parceiros. */
 export default function CarregandoBeneficios() {
   return (
     <div className="flex flex-col gap-6 px-4 pt-5 pb-12 lg:px-10 lg:pt-8" aria-busy="true" aria-label="Carregando os Benefícios">
@@ -11,10 +11,10 @@ export default function CarregandoBeneficios() {
         </div>
         <Skeleton className="h-11 w-11 shrink-0 rounded-full lg:w-48" />
       </div>
-      <div className="flex gap-2 overflow-hidden">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-11 w-28 shrink-0 rounded-full" />
-        ))}
+      {/* Os seletores “Mostrar” e “Categoria” (E86). */}
+      <div className="flex flex-col gap-3 lg:flex-row">
+        <Skeleton className="h-11 w-full rounded-[12px] lg:w-64" />
+        <Skeleton className="h-11 w-full rounded-[12px] lg:w-56" />
       </div>
       <div className="flex flex-col gap-3 rounded-[20px] border border-borda-padrao bg-fundo-superficie p-4">
         {Array.from({ length: 4 }, (_, i) => (

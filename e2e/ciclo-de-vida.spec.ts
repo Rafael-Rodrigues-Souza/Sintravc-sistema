@@ -92,6 +92,8 @@ test.describe.configure({ mode: "serial" });
 const MARCA = `ciclo${Date.now().toString(36)}`;
 
 test("CA-US22.2 · arquivar 2 em lote, desfazer pelo aviso e encontrar em Arquivados", async ({ page }) => {
+  // Publica duas notícias e passa pelo seletor, pelo Voltar e pelos endereços antigos (E86): mais que os 30 s padrão.
+  test.setTimeout(60_000);
   await entrar(page, pessoas.com, "/painel/conteudos/noticia/nova");
   const a = await publicar(page, `Assembleia de outubro ${MARCA}`);
   const b = await publicar(page, `Campanha salarial ${MARCA}`);
@@ -123,10 +125,38 @@ test("CA-US22.2 · arquivar 2 em lote, desfazer pelo aviso e encontrar em Arquiv
   await page.getByRole("alertdialog", { name: "Arquivar 2 conteúdos?" }).getByRole("button", { name: "Arquivar" }).click();
   await expect(linhaDa(page, MARCA)).toHaveCount(0);
 
-  await page.getByRole("link", { name: /Arquivados/ }).click();
-  await expect(page).toHaveURL(/arquivados=1/);
+  // Arquivados é a última opção do seletor “Mostrar” (E86), com a contagem do banco em cada opção.
+  const mostrar = page.getByRole("combobox", { name: "Mostrar" });
+  const [n] = await consultar((sql) => sql<{ todos: number; noticia: number; edital: number; acordo: number; arquivados: number }[]>`
+    select count(*) filter (where estado <> 'arquivado')::int as todos,
+           count(*) filter (where estado <> 'arquivado' and tipo = 'noticia')::int as noticia,
+           count(*) filter (where estado <> 'arquivado' and tipo = 'edital')::int as edital,
+           count(*) filter (where estado <> 'arquivado' and tipo = 'acordo')::int as acordo,
+           count(*) filter (where estado = 'arquivado')::int as arquivados
+    from conteudo`);
+  await expect(mostrar).toHaveValue("");
+  await expect(mostrar.locator("option")).toHaveText([
+    `Todos os conteúdos (${n!.todos})`,
+    `Notícias (${n!.noticia})`,
+    `Editais (${n!.edital})`,
+    `Acordos e convenções (${n!.acordo})`,
+    `Arquivados (${n!.arquivados})`,
+  ]);
+  await mostrar.selectOption({ label: `Arquivados (${n!.arquivados})` });
+  await expect(page).toHaveURL(/tipo=arquivados/);
+  await expect(page).toHaveURL(new RegExp(`busca=${MARCA}`));
   await expect(linhaDa(page, MARCA)).toHaveCount(2);
   await expect(linhaDa(page, `Campanha salarial ${MARCA}`)).toContainText("Arquivado");
+
+  // O Voltar do navegador mostra no seletor a opção do endereço; o endereço antigo de Arquivados continua valendo.
+  await page.goBack();
+  await expect(mostrar).toHaveValue("");
+  await expect(linhaDa(page, MARCA)).toHaveCount(0);
+  await page.goto(`/painel/conteudos?arquivados=1&busca=${MARCA}`);
+  await expect(mostrar).toHaveValue("arquivados");
+  await expect(linhaDa(page, MARCA)).toHaveCount(2);
+  // O calendário não tem Arquivados: o link para ele sai sem esse tipo.
+  await expect(page.getByRole("navigation", { name: "Modo de ver" }).getByRole("link", { name: "Calendário" })).not.toHaveAttribute("href", /tipo=/);
 
   // Uma linha na Atividade para cada notícia, a cada vez.
   for (const id of [a, b]) {
@@ -144,6 +174,11 @@ test("CA-US22.2 · arquivar 2 em lote, desfazer pelo aviso e encontrar em Arquiv
   await expect(page.getByText("Restaurado como rascunho.")).toBeVisible();
   await expect(linhaDa(page, `Campanha salarial ${MARCA}`)).toHaveCount(0);
   expect((await noBanco(b))!.estado).toBe("rascunho");
+
+  // O link “Ver rascunhos” do calendário e das tarefas (?estado=rascunho) continua valendo, com “Mostrar” em todos.
+  await page.goto(`/painel/conteudos?estado=rascunho&busca=${MARCA}`);
+  await expect(mostrar).toHaveValue("");
+  await expect(linhaDa(page, `Campanha salarial ${MARCA}`)).toContainText("Rascunho");
 });
 
 test("CA-US22.1 · ocultar pede motivo: o botão só libera com o motivo escrito", async ({ page }) => {

@@ -7,6 +7,7 @@ import { DropdownMenu } from "radix-ui";
 import * as React from "react";
 import { toast } from "sonner";
 
+import { FiltroSelect } from "@/components/painel/filtros";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -197,42 +198,26 @@ export function AreaBeneficios({
         className="flex min-w-0 flex-col gap-4 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-borda-padrao lg:bg-fundo-superficie"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:px-6 lg:pt-5">
-          <nav aria-label="Situação dos parceiros" className="-mx-4 -my-1 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:px-1">
-            {ABAS.map((a) => {
-              const atual = a === aba;
-              return (
-                <Link
-                  key={a}
-                  href={endereco({ aba: a })}
-                  aria-current={atual ? "page" : undefined}
-                  className={cn(
-                    "alvo-toque flex shrink-0 items-center gap-2 rounded-full px-[18px] py-2.5 whitespace-nowrap texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                    atual
-                      ? "bg-destaque-amarelo text-destaque-marinho-fixo"
-                      : "border border-borda-padrao bg-fundo-superficie text-texto-secundario hover:bg-fundo-superficie-alt",
-                  )}
-                >
-                  {NOME_DA_ABA[a]}
-                  <span className={cn("texto-etiqueta", atual ? "opacity-70" : "text-texto-terciario")}>{contagem[a]}</span>
-                </Link>
-              );
-            })}
-          </nav>
-          <label className="flex shrink-0 items-center gap-2">
-            <span className="sr-only">Categoria</span>
-            <select
-              value={categoriaId ?? ""}
-              onChange={(e) => router.push(endereco({ categoria: e.target.value || null }))}
-              className="alvo-toque h-11 w-full rounded-full border border-borda-padrao bg-fundo-superficie px-4 texto-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:w-56"
-            >
-              <option value="">Todas as categorias</option>
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Situação e categoria no seletor do painel (E86), no lugar das abas e da pílula. */}
+          <FiltroSelect
+            nome="aba"
+            rotulo="Mostrar"
+            valor={aba === "todos" ? "" : aba}
+            opcoes={ABAS.map((a) => ({
+              valor: a === "todos" ? "" : a,
+              rotulo: `${a === "todos" ? "Todos os parceiros" : NOME_DA_ABA[a]} (${contagem[a]})`,
+            }))}
+            larguraTotal
+            className="lg:w-auto"
+          />
+          <FiltroSelect
+            nome="categoria"
+            rotulo="Categoria"
+            valor={categoriaId ?? ""}
+            opcoes={[{ valor: "", rotulo: "Todas as categorias" }, ...categorias.map((c) => ({ valor: c.id, rotulo: c.nome }))]}
+            larguraTotal
+            className="lg:w-auto"
+          />
         </div>
 
         {itens.length === 0 ? (

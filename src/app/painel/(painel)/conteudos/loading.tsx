@@ -8,11 +8,8 @@ export default function CarregandoConteudos() {
         <Skeleton className="h-9 w-48" />
         <Skeleton className="h-6 w-full max-w-[640px]" />
       </div>
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-28 rounded-full" />
-        ))}
-      </div>
+      {/* O seletor “Mostrar” (E86). */}
+      <Skeleton className="h-11 w-full rounded-[12px] lg:w-64" />
       <div className="flex flex-col gap-3 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-4">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex items-center gap-4 py-2">

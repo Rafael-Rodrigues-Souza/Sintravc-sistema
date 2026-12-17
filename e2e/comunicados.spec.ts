@@ -9,7 +9,7 @@ import { bahiaEmCampos } from "../src/lib/datas";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { publicarNoticiaPelaTela } from "./noticias";
-import { entrarComo, semRolagemLateral, telaEstreita } from "./responsivo";
+import { entrarComo, semRolagemLateral, telaEstreita, TOLERANCIA } from "./responsivo";
 
 // Comunicados (US24, CA-US01.1, CA-US01.2, CA-US24.1, CA-US24.2) pela tela, como uma pessoa faria:
 // o painel cria, agenda, publica, encerra e duplica, e o site mostra a faixa. O banco só é lido para
@@ -101,7 +101,7 @@ test("CA-US24.1 · agendar pelo modal: fica em Agendados, fora do site, com as v
   expect(salvo.texto).toBe(texto);
   expect(await acoesNaAtividade(salvo.id)).toEqual(["comunicado.criar", "comunicado.agendar"]);
 
-  await page.getByRole("link", { name: /^Agendados/ }).click();
+  await page.getByRole("combobox", { name: "Mostrar" }).selectOption("agendados");
   await expect(page.getByTestId("linha-comunicado").filter({ hasText: titulo })).toContainText("Agendado");
 
   await page.goto("/contato");
@@ -455,8 +455,21 @@ test("CA-US24.2 · Encerrar agora com confirmação: a faixa sai do site e vai p
   await page.goto("/contato");
   await expect(faixa(page)).toBeHidden();
 
+  // Pelo teclado, a seta no seletor “Mostrar” leva de Rascunhos a Encerrados (E86); o Voltar mostra a opção do endereço.
+  await page.goto("/painel/comunicados?aba=rascunhos");
+  const mostrar = page.getByRole("combobox", { name: "Mostrar" });
+  await expect(mostrar.locator("option")).toHaveText([/^No ar \(\d+\)$/, /^Agendados \(\d+\)$/, /^Rascunhos \(\d+\)$/, /^Encerrados \(\d+\)$/]);
+  await mostrar.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page).toHaveURL(/aba=encerrados/);
+  await expect(mostrar).toHaveValue("encerrados");
+  await expect(page.getByTestId("linha-comunicado").filter({ hasText: titulo }).first()).toBeVisible();
+  await page.goBack();
+  await expect(mostrar).toHaveValue("rascunhos");
+  await page.goForward();
+  await expect(mostrar).toHaveValue("encerrados");
+
   // Encerrado pode ser duplicado: abre a cópia no formulário, como rascunho.
-  await page.goto("/painel/comunicados?aba=encerrados");
   await page.getByTestId("linha-comunicado").filter({ hasText: titulo }).first().getByRole("button", { name: /Ações do comunicado/ }).click();
   await page.getByRole("menuitem", { name: "Duplicar" }).click();
   await expect(formulario(page).getByRole("heading", { name: "Editar rascunho" })).toBeVisible();
@@ -535,6 +548,17 @@ test.describe("Comunicados no celular", { tag: "@responsivo" }, () => {
       await expect(page.getByTestId("linha-comunicado").filter({ hasText: titulo })).toBeVisible();
     }
     await semRolagemLateral(page);
+    // O seletor “Mostrar” (E86) tem a área de toque mínima e, no celular e no tablet em pé, a largura toda.
+    await expect(page.getByRole("combobox", { name: "Mostrar" })).toBeVisible();
+    if (hasTouch) {
+      const pequenos = await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "label:has(> select[name=aba])" });
+      expect(pequenos.map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
+    }
+    if (estreita) {
+      const seletor = (await page.locator("label:has(> select[name=aba])").boundingBox())!;
+      const lista = (await page.getByRole("region", { name: "Lista de comunicados" }).boundingBox())!;
+      expect(Math.abs(seletor.width - lista.width)).toBeLessThanOrEqual(TOLERANCIA.arredondamento);
+    }
 
     // Um segundo no ar, para a faixa ter setas e “Ver todos”.
     await apertar(page.getByRole("button", { name: "Novo comunicado", exact: true }), hasTouch);
@@ -739,7 +763,7 @@ test("calendário de Conteúdos: o clique num encerrado abre a aba Encerrados co
   await page.getByTestId("barra-comunicado").filter({ hasText: titulo }).first().click();
 
   await expect(page).toHaveURL(/aba=encerrados&ver=/);
-  await expect(page.getByRole("link", { name: /Encerrados/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("combobox", { name: "Mostrar" })).toHaveValue("encerrados");
   const linha = page.getByTestId("linha-comunicado").filter({ hasText: titulo });
   await expect(linha).toHaveAttribute("aria-current", "true");
   await expect(linha).toBeInViewport();

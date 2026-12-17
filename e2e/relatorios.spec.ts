@@ -93,11 +93,25 @@ test("a recepção abre a aba, volta ao mês passado e vê só a presença regis
   await expect(linhas.nth(1)).toContainText("MAT-REL-1");
   await expect(linhas.nth(1)).toContainText(ana.nome);
 
-  await page.getByRole("navigation", { name: "Qual lista" }).getByRole("link", { name: /^Faltas/ }).click();
-  await expect(page.getByRole("navigation", { name: "Qual lista" }).getByRole("link", { name: /^Faltas/ })).toHaveAttribute("aria-current", "page");
+  // A lista no seletor “Mostrar” (E86): contagem do período e do serviço em cada opção; a troca mantém os dois
+  // e não leva a tela para o topo.
+  const mostrar = page.getByRole("combobox", { name: "Mostrar" });
+  await expect(mostrar.locator("option")).toHaveText(["Realizados (2)", "Faltas (1)", "Cancelados (2)"]);
+  await mostrar.scrollIntoViewIfNeeded();
+  await mostrar.selectOption({ label: "Faltas (1)" });
+  await expect(page).toHaveURL(/lista=faltas/);
+  await expect(page).toHaveURL(new RegExp(`servico=${servico.id}`));
+  await expect(mostrar).toHaveValue("faltas");
+  await expect(mostrar).toBeInViewport();
+  await expect(numero(page, "Faltas")).toHaveText("1");
   await expect(linhas).toHaveCount(1);
   await expect(linhas.first()).toContainText(beto.nome);
   await expect(linhas.first()).toContainText("Faltou");
+
+  // O Voltar do navegador mostra no seletor a lista do endereço.
+  await page.goBack();
+  await expect(mostrar).toHaveValue("");
+  await expect(linhas).toHaveCount(2);
 
   await page.getByRole("alert").getByRole("link", { name: "Ver pendentes" }).click();
   await expect(page).toHaveURL(/\/painel\/agenda\?pendentes=1/);

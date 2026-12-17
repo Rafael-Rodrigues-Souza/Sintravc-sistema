@@ -105,8 +105,8 @@ test("CA-US28.2 · com “Começa em” no futuro, o botão vira Agendar e o par
   const agendado = linha(page, "Academia Teste");
   await expect(agendado).toContainText("Agendado");
   await expect(agendado).toContainText(`Começa em ${diaNaTela(comecaEm)}`);
-  // A aba Agendados mostra o parceiro com a contagem.
-  await page.getByRole("link", { name: /^Agendados 1$/ }).click();
+  // “Agendados” no seletor “Mostrar” (E86) mostra o parceiro com a contagem.
+  await page.getByRole("combobox", { name: "Mostrar" }).selectOption({ label: "Agendados (1)" });
   await expect(page).toHaveURL(/aba=agendado/);
   await expect(linha(page, "Academia Teste")).toBeVisible();
   expect((await parceiroPeloNome("Academia Teste")).estado).toBe("agendado");
@@ -126,6 +126,16 @@ test("P5 · aviso das parcerias que vencem em até 30 dias, e o filtro por categ
   await expect(page).toHaveURL(/categoria=/);
   await expect(linha(page, "Escola Longe")).toBeVisible();
   await expect(linha(page, "Ótica Vencendo")).toHaveCount(0);
+
+  // A contagem de cada situação é a da categoria escolhida, e trocar a situação mantém a categoria (E86).
+  const mostrar = page.getByRole("combobox", { name: "Mostrar" });
+  await expect(mostrar.locator("option").first()).toHaveText("Todos os parceiros (1)");
+  await mostrar.selectOption({ label: "No site (1)" });
+  await expect(page).toHaveURL(/aba=no_site/);
+  await expect(page).toHaveURL(/categoria=/);
+  await expect(linha(page, "Escola Longe")).toBeVisible();
+  await page.goBack();
+  await expect(mostrar).toHaveValue("");
 });
 
 test("arquivar pelo teclado, restaurar como rascunho e excluir o rascunho que nunca foi ao site", async ({ page }) => {
@@ -188,6 +198,8 @@ test.describe("Benefícios no painel, no celular", { tag: "@responsivo" }, () =>
       await expect(linha(page, "Parceiro pelo Celular")).toBeVisible();
     }
     await expect(page.getByTestId("parcerias-vencendo")).toContainText("Ótica do Celular vence em 3 dias");
+    // Os seletores “Mostrar” e “Categoria” (E86) entram na conta dos alvos de toque abaixo.
+    await expect(page.getByRole("combobox", { name: "Mostrar" })).toBeVisible();
     await semRolagemLateral(page);
     if (hasTouch) {
       await expect(page.getByText("Parceiro publicado: já está na página Benefícios")).toBeHidden({ timeout: 10_000 });
