@@ -119,7 +119,7 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
           {podeEnviar ? <BotaoEnviarArquivos /> : null}
         </header>
 
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           {/* Trocar o filtro mantém a busca, volta para a página 1 e fecha o detalhe aberto. No celular, à mostra (E85). */}
           <FiltroSelect
             nome="filtro"
@@ -127,11 +127,11 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
             valor={filtro === "todos" ? "" : filtro}
             opcoes={opcoesDoFiltro}
             limpar={["pagina", "arquivo"]}
-            className="w-full xl:w-auto [&_select]:max-w-none [&_select]:flex-1"
+            className="w-full lg:w-auto [&_select]:max-w-none [&_select]:flex-1"
           />
-          <form role="search" action="/painel/midia" className="xl:ml-auto">
+          <form role="search" action="/painel/midia" className="lg:ml-auto">
             {filtro !== "todos" ? <input type="hidden" name="filtro" value={filtro} /> : null}
-            <label className="flex h-11 w-full items-center gap-2.5 rounded-[12px] border border-borda-padrao bg-fundo-superficie px-3.5 text-texto-terciario focus-within:ring-[3px] focus-within:ring-ring xl:w-[240px]">
+            <label className="flex h-11 w-full items-center gap-2.5 rounded-[12px] border border-borda-padrao bg-fundo-superficie px-3.5 text-texto-terciario focus-within:ring-[3px] focus-within:ring-ring lg:w-[240px]">
               <IconeFigma src="/painel/icone-busca.svg" tamanho={18} />
               <span className="sr-only">Buscar arquivo</span>
               <input
