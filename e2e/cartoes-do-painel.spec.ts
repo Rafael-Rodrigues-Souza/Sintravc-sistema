@@ -28,7 +28,7 @@ const visual = (alvo: Locator) =>
   });
 
 /** Põe o mouse em cima e espera a transição terminar. Devolve como estava antes e como ficou. */
-async function comOMouse(page: Page, alvo: Locator) {
+async function antesEDepoisDoMouse(page: Page, alvo: Locator) {
   await alvo.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await semAnimacao(page);
@@ -63,6 +63,23 @@ async function prepararAgenda() {
   return pessoa;
 }
 
+/** Abre os atendimentos da pessoa atendida pelo endereço da ficha dela. */
+async function abrirAtendimentos(page: Page, nome: string) {
+  const [linha] = await consultar((sql) => sql<{ id: string }[]>`select id from pessoa_atendida where nome = ${nome}`);
+  await page.goto(`/painel/agenda/pessoas/${linha!.id}?aba=atendimentos`);
+  return page.getByRole("list", { name: /^Atendimentos de/ }).getByRole("link").first();
+}
+
+/** A escala do botão enquanto o mouse está apertado em cima dele. */
+async function escalaApertado(page: Page, botao: Locator) {
+  await botao.hover();
+  await page.mouse.down();
+  await semAnimacao(page);
+  const escala = await botao.evaluate((e) => getComputedStyle(e).scale);
+  await page.mouse.up();
+  return escala;
+}
+
 async function prepararCalendario() {
   const dia = amanha();
   await consultar((sql) => sql`
@@ -83,29 +100,30 @@ test("com o mouse, cartões e linhas do painel mudam só a cor e a borda, em 150
   await entrarComo(page, pessoas.adm, "/painel");
 
   // Visão geral: o bloco é cartão com borda.
-  soCorEBorda(await comOMouse(page, page.getByRole("list", { name: "Conteúdos por estado" }).getByRole("link").first()), { fundo: true, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, page.getByRole("list", { name: "Conteúdos por estado" }).getByRole("link").first()), { fundo: true, borda: true });
 
   // Agenda: o agendamento é cartão.
   await page.goto(`/painel/agenda?dia=${dia}`);
   const agendamento = page.getByTestId("agendamento").getByRole("button", { name: new RegExp(pessoa.nome) });
-  soCorEBorda(await comOMouse(page, agendamento), { fundo: true, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, agendamento), { fundo: true, borda: true });
 
   // Pessoa atendida: o atendimento é cartão.
-  const [linha] = await consultar((sql) => sql<{ id: string }[]>`select id from pessoa_atendida where nome = ${pessoa.nome}`);
-  await page.goto(`/painel/agenda/pessoas/${linha!.id}?aba=atendimentos`);
-  soCorEBorda(await comOMouse(page, page.getByRole("list", { name: /^Atendimentos de/ }).getByRole("link").first()), { fundo: true, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, await abrirAtendimentos(page, pessoa.nome)), { fundo: true, borda: true });
 
   // Calendário: o item colorido ganha a borda da cor do texto sem mudar de tamanho; o rascunho é cartão;
   // o quadro do dia não se clica.
   await page.goto(`/painel/conteudos?visao=calendario&mes=${dia.slice(0, 7)}`);
   const quadro = page.locator(`li[data-dia="${dia}"]`);
   const item = quadro.getByRole("link", { name: new RegExp(`Mutirão de saúde ${MARCA}`) });
-  soCorEBorda(await comOMouse(page, item), { fundo: false, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, item), { fundo: false, borda: true });
   expect((await visual(item)).borda).toBe(await item.evaluate((e) => getComputedStyle(e).color));
-  soCorEBorda(await comOMouse(page, page.getByRole("link", { name: new RegExp(`Rascunho da assembleia ${MARCA}`) })), { fundo: true, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, page.getByRole("link", { name: new RegExp(`Rascunho da assembleia ${MARCA}`) })), { fundo: true, borda: true });
   await page.mouse.move(0, 0);
   const vazio = page.locator("li[data-dia]").filter({ hasNot: page.getByRole("link") }).first();
-  soCorEBorda({ antes: await visual(vazio), depois: (await vazio.hover(), await semAnimacao(page), await visual(vazio)) }, { fundo: false, borda: false });
+  const semMouse = await visual(vazio);
+  await vazio.hover();
+  await semAnimacao(page);
+  soCorEBorda({ antes: semMouse, depois: await visual(vazio) }, { fundo: false, borda: false });
 
   // Arrastar no calendário continua igual: o item agendado e o rascunho continuam arrastáveis.
   await expect(item).toHaveAttribute("draggable", "true");
@@ -119,36 +137,32 @@ test("Mídia: o arquivo comum escurece a borda; o selecionado só muda o fundo, 
   const cartao = page.getByRole("list", { name: "Arquivos" }).getByRole("link").filter({ hasText: ARQUIVO });
   await expect(cartao).toBeVisible();
 
-  soCorEBorda(await comOMouse(page, cartao), { fundo: true, borda: true });
+  soCorEBorda(await antesEDepoisDoMouse(page, cartao), { fundo: true, borda: true });
 
   await cartao.click();
   await expect(cartao).toHaveAttribute("aria-current", "true");
-  const selecionado = await comOMouse(page, cartao);
+  const selecionado = await antesEDepoisDoMouse(page, cartao);
   soCorEBorda(selecionado, { fundo: true, borda: false });
   expect(selecionado.depois.borda).toBe(selecionado.antes.borda);
   expect(await cartao.evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("2px");
 });
 
 test("botão quadrado de 36 px encolhe ao apertar; o que abre menu não", async ({ page }) => {
+  await consultar((sql) => sql`
+    insert into conteudo (tipo, titulo, estado, autor_id, atualizado_por)
+    values ('noticia', ${`Pauta do menu ${MARCA}`}, 'rascunho', ${pessoas.adm.id}, ${pessoas.adm.id})
+    returning id`);
   await entrarComo(page, pessoas.adm, "/painel/conteudos/noticia/nova");
-  const barra = barraDoCorpo(page);
   await page.getByRole("textbox", { name: /Corpo/ }).click();
+  const negrito = barraDoCorpo(page).getByRole("button", { name: "Negrito (Ctrl+B)", exact: true });
+  expect(await escalaApertado(page, negrito)).not.toBe("none");
 
-  const negrito = barra.getByRole("button", { name: "Negrito (Ctrl+B)", exact: true });
-  await negrito.hover();
-  await page.mouse.down();
-  await semAnimacao(page);
-  expect(await negrito.evaluate((e) => getComputedStyle(e).scale)).not.toBe("none");
-  await page.mouse.up();
-
-  const mais = barra.getByRole("button", { name: "Mais formatação" });
-  if (await mais.isVisible()) {
-    await mais.hover();
-    await page.mouse.down();
-    await semAnimacao(page);
-    expect(await mais.evaluate((e) => getComputedStyle(e).scale)).toBe("none");
-    await page.mouse.up();
-  }
+  // O “⋯” da tabela de Conteúdos usa a mesma classe dos outros botões quadrados, mas abre menu.
+  await page.goto("/painel/conteudos");
+  const menu = page.getByRole("button", { name: `Mais ações para “Pauta do menu ${MARCA}”` });
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-haspopup", "menu");
+  expect(await escalaApertado(page, menu)).toBe("none");
 });
 
 test("no toque, os cartões do painel não sobem, não ganham sombra e não mudam de tamanho @responsivo", async ({ page, hasTouch }) => {
@@ -163,13 +177,11 @@ test("no toque, os cartões do painel não sobem, não ganham sombra e não muda
   expect(depois.sobe).toBe("none");
   expect(depois.sombra).toBe(antes.sombra);
   expect(depois.largura).toBe(antes.largura);
+  expect(depois.altura).toBe(antes.altura);
 
-  const [linha] = await consultar((sql) => sql<{ id: string }[]>`select id from pessoa_atendida where nome = ${pessoa.nome}`);
-  await page.goto(`/painel/agenda/pessoas/${linha!.id}?aba=atendimentos`);
-  const atendimento = page.getByRole("list", { name: /^Atendimentos de/ }).getByRole("link").first();
+  const atendimento = await abrirAtendimentos(page, pessoa.nome);
   await expect(atendimento).toBeVisible();
   const parado = await visual(atendimento);
   expect(parado.sobe).toBe("none");
   expect(parado.sombra).toBe("none");
-  await limparAgenda();
 });

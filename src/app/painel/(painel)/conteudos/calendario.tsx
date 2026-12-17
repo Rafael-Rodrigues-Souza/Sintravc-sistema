@@ -524,8 +524,9 @@ function Dia({
             className={cn(
               "clicavel-cor flex h-6 items-center gap-1 truncate border border-transparent px-[7px] texto-etiqueta outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
               COR_DA_BARRA,
-              comeca ? "rounded-l-[6px]" : "-ml-2 pl-[15px]",
-              termina ? "rounded-r-[6px]" : "-mr-2",
+              // Onde a barra continua no dia vizinho não há borda: com o mouse, o pedaço não parece cortado.
+              comeca ? "rounded-l-[6px]" : "-ml-2 border-l-0 pl-4",
+              termina ? "rounded-r-[6px]" : "-mr-2 border-r-0",
             )}
           >
             {comTexto ? (
