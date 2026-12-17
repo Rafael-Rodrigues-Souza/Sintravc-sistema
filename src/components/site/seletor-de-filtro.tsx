@@ -11,7 +11,8 @@ import { IconeFigma } from "@/components/icone-figma";
  * lugar dos chips do Figma. Envia sozinho pelo GET, sem rolar a página; sem JavaScript, o botão
  * “Filtrar” envia. Recriado a cada valor (`key`), para o seletor mostrar o que a URL diz depois do
  * Voltar. Um valor da URL sem item aparece selecionado com (0): o seletor e a lista nunca discordam.
- * Usado nas Últimas notícias da Home e nos parceiros da página Benefícios.
+ * Os outros filtros da página que a troca mantém vão em `manter` (campos escondidos; vazio fica fora).
+ * Usado nas Últimas notícias da Home, na página Notícias e nos parceiros da página Benefícios.
  */
 export function SeletorDeFiltro({
   acao,
@@ -23,6 +24,7 @@ export function SeletorDeFiltro({
   atual,
   total,
   rotuloDoFormulario,
+  manter = {},
 }: {
   /** O endereço da página (o GET volta para ela). */
   acao: string;
@@ -35,6 +37,8 @@ export function SeletorDeFiltro({
   atual: string | null;
   total: number;
   rotuloDoFormulario: string;
+  /** Outros parâmetros da URL que a troca leva junto (na Notícias, a busca e a ordem). */
+  manter?: Record<string, string>;
 }) {
   const formulario = useRef<HTMLFormElement>(null);
   const semItem = atual && !opcoes.some((o) => o.valor === atual) ? atual : null;
@@ -50,7 +54,11 @@ export function SeletorDeFiltro({
             id={id}
             name={nome}
             defaultValue={atual ?? ""}
-            onChange={() => formulario.current?.requestSubmit()}
+            onChange={(e) => {
+              // “Todas as …” sai do endereço (sem `?categoria=` vazio). O `key` recria o seletor com o nome.
+              if (!e.currentTarget.value) e.currentTarget.removeAttribute("name");
+              formulario.current?.requestSubmit();
+            }}
             className="h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-[14px] border border-borda-padrao bg-fundo-superficie pr-10 pl-11 texto-navegacao text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15"
           >
             <option value="">{`${rotuloDeTodas} (${total})`}</option>
@@ -62,6 +70,7 @@ export function SeletorDeFiltro({
           <IconeFigma src="/site/icone-seta-baixo.svg" tamanho={18} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-texto-secundario" />
         </div>
       </div>
+      {Object.entries(manter).map(([n, v]) => (v ? <input key={n} type="hidden" name={n} value={v} /> : null))}
       <noscript>
         <button type="submit" className="h-12 rounded-full border border-borda-forte px-5 texto-botao">
           Filtrar

@@ -516,12 +516,7 @@ test("Notícias, notícia aberta e Comunicados: os cartões que são link levant
     expect(await andou(lida.locator(".mov-texto"))).toBe("4px");
     expect(await corEDecoracao(tituloDaLida)).toEqual({ cor: corDaLida, linha: "underline" });
 
-    // Os chips de assunto e a paginação não levantam.
-    const chip = page.getByRole("navigation", { name: /assunto/i }).getByRole("link").first();
-    if (await chip.count()) {
-      await comOMouse(page, chip);
-      expect(await andou(chip)).toBe("none");
-    }
+    // A paginação não levanta.
     const paginacao = page.getByRole("navigation", { name: /paginação/i }).getByRole("link").first();
     if (await paginacao.isVisible()) {
       await comOMouse(page, paginacao);

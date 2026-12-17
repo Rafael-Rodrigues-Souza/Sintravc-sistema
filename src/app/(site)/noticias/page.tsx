@@ -7,12 +7,12 @@ import { LINKS } from "@/components/site/navegacao";
 import { BuscaEOrdem } from "@/components/site/noticias/busca-e-ordem";
 import { CarregarMais } from "@/components/site/noticias/carregar-mais";
 import { CartaoNoticia } from "@/components/site/noticias/cartao-noticia";
-import { ChipsDeCategoria } from "@/components/site/noticias/chips-de-categoria";
 import { BlocoDestaque } from "@/components/site/noticias/destaque";
 import { MaisLidas } from "@/components/site/noticias/mais-lidas";
 import { Paginacao } from "@/components/site/noticias/paginacao";
 import { SugestaoDePauta } from "@/components/site/noticias/sugestao-de-pauta";
 import { Eyebrow, Migalhas } from "@/components/site/partes-da-pagina";
+import { SeletorDeFiltro } from "@/components/site/seletor-de-filtro";
 import { Button } from "@/components/ui/button";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
 import { lerConfigSite } from "@/lib/config-site";
@@ -25,8 +25,8 @@ export const metadata: Metadata = metadadosDaPagina({ titulo: "Notícias", descr
 
 /**
  * Notícias (Figma 80:629 / 81:995; RF02, US02, RN58, E30, E59). No topo, o Destaque (a fixada ou a
- * mais recente) e as Mais lidas da semana. Embaixo, a grade com busca, ordem e assuntos, que vivem
- * na URL. Sem filtro, a grade não repete a notícia do Destaque. Renderizada no servidor a cada
+ * mais recente) e as Mais lidas da semana. Embaixo, a grade com busca, ordem e o seletor de categoria
+ * (E84), que vivem na URL. Sem filtro, a grade não repete a notícia do Destaque. Renderizada no servidor a cada
  * visita (RNF08): o que é publicado aparece na hora.
  */
 export default async function PaginaNoticias({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -86,7 +86,20 @@ export default async function PaginaNoticias({ searchParams }: { searchParams: P
           {total > 0 ? <BuscaEOrdem filtros={filtros} /> : null}
         </div>
 
-        {total > 0 ? <ChipsDeCategoria categorias={categorias} total={total} filtros={filtros} /> : null}
+        {total > 0 ? (
+          <SeletorDeFiltro
+            acao="/noticias"
+            id="categoria-noticias"
+            nome="categoria"
+            rotulo={t.categoriaRotulo}
+            rotuloDeTodas={t.todasAsCategorias}
+            opcoes={categorias.map((c) => ({ valor: c.slug, nome: c.nome, total: c.total }))}
+            atual={filtros.categoria}
+            total={total}
+            rotuloDoFormulario="Filtrar as notícias por categoria"
+            manter={{ busca: filtros.busca, ordem: filtros.ordem === "antigas" ? "antigas" : "" }}
+          />
+        ) : null}
 
         <p role="status" className={filtrando ? "texto-pequeno text-texto-secundario" : "sr-only"}>
           {resultado}
