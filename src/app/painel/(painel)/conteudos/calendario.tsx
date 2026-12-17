@@ -307,7 +307,7 @@ export function Calendario({
                 <li key={c.id}>
                   <Link
                     href={hrefDoComunicado(c)}
-                    className={cn("flex items-start gap-2 rounded-[12px] p-3 texto-pequeno outline-none hover:brightness-125 focus-visible:ring-[3px] focus-visible:ring-ring", COR_DA_BARRA)}
+                    className={cn("clicavel-cor flex items-start gap-2 rounded-[12px] border border-transparent p-[11px] texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring", COR_DA_BARRA)}
                   >
                     <Megaphone aria-hidden className="mt-0.5 size-4 shrink-0" />
                     <span className="min-w-0">
@@ -331,7 +331,7 @@ export function Calendario({
                   <Link
                     href={hrefEditar(item.id)}
                     scroll={false}
-                    className="flex flex-col gap-1.5 rounded-[12px] bg-fundo-superficie-alt p-3 outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring"
+                    className="clicavel-cartao flex flex-col gap-1.5 rounded-[12px] border border-transparent bg-fundo-superficie-alt p-[11px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                   >
                     <span className="flex items-center justify-between gap-2 texto-pequeno text-texto-secundario">
                       {horaNaBahia(new Date(item.quando))}
@@ -374,7 +374,7 @@ export function Calendario({
                       }}
                       aria-label={`${rotuloDaNoticia(r.titulo)}: abrir no editor`}
                       className={cn(
-                        "alvo-toque flex items-center gap-2 rounded-[12px] border border-borda-padrao px-3 py-2.5 texto-pequeno text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring",
+                        "clicavel-cartao alvo-toque flex items-center gap-2 rounded-[12px] border border-borda-padrao px-3 py-2.5 texto-pequeno text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
                         podeAgendar && "md:cursor-grab",
                       )}
                     >
@@ -522,9 +522,9 @@ function Dia({
             aria-hidden={comTexto ? undefined : true}
             tabIndex={comTexto ? undefined : -1}
             className={cn(
-              "flex h-6 items-center gap-1 truncate px-2 texto-etiqueta outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+              "clicavel-cor flex h-6 items-center gap-1 truncate border border-transparent px-[7px] texto-etiqueta outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
               COR_DA_BARRA,
-              comeca ? "rounded-l-[6px]" : "-ml-2 pl-4",
+              comeca ? "rounded-l-[6px]" : "-ml-2 pl-[15px]",
               termina ? "rounded-r-[6px]" : "-mr-2",
             )}
           >
@@ -550,7 +550,7 @@ function Dia({
             onDragEnd={aoTerminarArraste}
             title={`${horaNaBahia(new Date(item.quando))} · ${rotuloDaNoticia(item.titulo)}`}
             className={cn(
-              "truncate rounded-[8px] px-2 py-1 texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+              "clicavel-cor truncate rounded-[8px] border border-transparent px-[7px] py-[3px] texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
               COR_DO_ITEM[item.estado],
               arrastavel && "cursor-grab",
             )}
@@ -605,7 +605,7 @@ function ListaDoMes({
                     <Link
                       href={hrefEditar(item.id)}
                       scroll={false}
-                      className={cn("alvo-toque flex gap-2 rounded-[10px] px-3 py-2 pointer-coarse:min-h-(--alvo-toque) pointer-coarse:py-3 texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring", COR_DO_ITEM[item.estado])}
+                      className={cn("clicavel-cor alvo-toque flex gap-2 rounded-[10px] border border-transparent px-[11px] py-[7px] pointer-coarse:min-h-(--alvo-toque) pointer-coarse:py-[11px] texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring", COR_DO_ITEM[item.estado])}
                     >
                       <span className="shrink-0 font-semibold">{horaNaBahia(new Date(item.quando))}</span>
                       <span className="min-w-0">{rotuloDaNoticia(item.titulo)}</span>
@@ -635,7 +635,7 @@ function ComunicadosDoMes({ comunicados }: { comunicados: ComunicadoNaTela[] }) 
           <li key={c.id}>
             <Link
               href={hrefDoComunicado(c)}
-              className={cn("alvo-toque flex flex-col gap-1 rounded-[10px] px-3 py-2.5 texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring", COR_DA_BARRA)}
+              className={cn("clicavel-cor alvo-toque flex flex-col gap-1 rounded-[10px] border border-transparent px-[11px] py-[9px] texto-pequeno outline-none focus-visible:ring-[3px] focus-visible:ring-ring", COR_DA_BARRA)}
             >
               <span className="font-semibold">
                 {dia(c.primeiroDia)} <span aria-hidden>→</span>

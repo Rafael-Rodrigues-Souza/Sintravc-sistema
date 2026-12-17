@@ -593,7 +593,7 @@ function Botao({ ferramenta, acao, className }: { ferramenta: Ferramenta; acao: 
         if (!desativado) agir();
       }}
       className={cn(
-        "alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[8px] text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&_svg]:size-[18px]",
+        "ao-apertar alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[8px] text-texto-primario outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&_svg]:size-[18px]",
         ligado ? "bg-fundo-marinho text-texto-invertido" : "hover:bg-fundo-superficie",
         desativado && "cursor-not-allowed opacity-40 hover:bg-transparent",
         className,

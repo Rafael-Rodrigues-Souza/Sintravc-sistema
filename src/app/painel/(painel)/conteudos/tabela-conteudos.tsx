@@ -52,7 +52,7 @@ const SO_FORA_DO_MEIO = "lg:max-2xl:hidden";
 const SO_NO_MEIO = "max-lg:hidden 2xl:hidden";
 
 const BOTAO_ICONE =
-  "alvo-toque inline-flex size-9 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring";
+  "ao-apertar alvo-toque inline-flex size-9 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring";
 
 /**
  * Tabela de Conteúdos (RF35, Figma 110:845): seleção em lote com a barra "N itens selecionados"

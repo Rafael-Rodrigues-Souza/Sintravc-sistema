@@ -190,7 +190,7 @@ function BotaoIcone({
       title={rotulo}
       disabled={desativado}
       onClick={aoClicar}
-      className="flex size-9 items-center justify-center rounded-[8px] text-texto-secundario outline-none hover:bg-fundo-superficie hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring disabled:opacity-30 [&_svg]:size-4"
+      className="ao-apertar flex size-9 items-center justify-center rounded-[8px] text-texto-secundario outline-none hover:bg-fundo-superficie hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring disabled:opacity-30 [&_svg]:size-4"
     >
       {children}
     </button>
