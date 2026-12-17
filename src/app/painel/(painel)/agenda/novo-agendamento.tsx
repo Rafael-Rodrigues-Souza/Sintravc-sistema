@@ -179,7 +179,7 @@ export function NovoAgendamento({
           <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             Cancelar
           </Button>
-          <Button type="submit" disabled={gravando || travado || carregandoHorarios} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
+          <Button carregando={gravando} type="submit" disabled={gravando || travado || carregandoHorarios} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
             {gravando ? "Marcando…" : precisaMotivo || suspensa ? "Confirmar com exceção" : "Confirmar agendamento"}
           </Button>
         </>

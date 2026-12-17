@@ -184,7 +184,7 @@ export function ExportarRelatorio({ tela, campoDoPeriodo, className }: { tela: T
           <Button type="button" variant="secundario" onClick={() => setAberto(false)}>
             Cancelar
           </Button>
-          <Button type="button" onClick={gerar} disabled={semSecao || gerando} aria-busy={gerando}>
+          <Button carregando={gerando} type="button" onClick={gerar} disabled={semSecao || gerando}>
             <Download aria-hidden />
             {gerando ? "Gerando…" : "Gerar e baixar"}
           </Button>

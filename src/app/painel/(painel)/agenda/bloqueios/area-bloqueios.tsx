@@ -123,7 +123,7 @@ export function AreaBloqueios({ bloqueios, servicos, hoje }: { bloqueios: Bloque
                   Manter
                 </Button>
               </AlertDialogCancel>
-              <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={() => void confirmarRemocao()}>
+              <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={() => void confirmarRemocao()}>
                 {ocupado ? "Aguarde…" : "Remover bloqueio"}
               </Button>
             </AlertDialogFooter>

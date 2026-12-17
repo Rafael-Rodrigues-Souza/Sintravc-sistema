@@ -53,7 +53,7 @@ export function ModalSair({
             <Button type="button" variant="secundario" onClick={aoVoltar}>
               Voltar
             </Button>
-            <Button type="button" onClick={aoSalvarESair} disabled={salvando}>
+            <Button carregando={salvando} type="button" onClick={aoSalvarESair} disabled={salvando}>
               {salvando ? "Salvando…" : "Salvar e sair"}
             </Button>
           </div>
@@ -154,7 +154,7 @@ export function ModalConflito<D = DadosNoticia>({
           <Button type="button" variant="secundario" onClick={aoDecidirDepois}>
             Decidir depois
           </Button>
-          <Button type="button" disabled={resolvendo} onClick={() => aoEscolher(escolha)}>
+          <Button carregando={resolvendo} type="button" disabled={resolvendo} onClick={() => aoEscolher(escolha)}>
             {resolvendo ? "Salvando…" : "Manter a versão escolhida"}
           </Button>
         </DialogFooter>
@@ -300,7 +300,7 @@ export function ModalPublicar({
           <Button type="button" variant="secundario" disabled={publicando} onClick={aoFechar}>
             Voltar ao editor
           </Button>
-          <Button type="button" disabled={publicando} onClick={aoConfirmar}>
+          <Button carregando={publicando} type="button" disabled={publicando} onClick={aoConfirmar}>
             {agendarPara ? <CalendarDays aria-hidden /> : null}
             {publicando
               ? agendarPara
@@ -342,7 +342,7 @@ export function ModalDescartarAlteracoes({
           <Button type="button" variant="secundario" disabled={descartando} onClick={aoVoltar}>
             Voltar
           </Button>
-          <Button type="button" variant="perigo" disabled={descartando} onClick={aoConfirmar}>
+          <Button carregando={descartando} type="button" variant="perigo" disabled={descartando} onClick={aoConfirmar}>
             {descartando ? "Descartando…" : "Descartar alterações"}
           </Button>
         </AlertDialogFooter>
@@ -375,7 +375,7 @@ export function ModalCancelarAgendamento({
           <Button type="button" variant="secundario" disabled={cancelando} onClick={aoVoltar}>
             Voltar
           </Button>
-          <Button type="button" variant="perigo" disabled={cancelando} onClick={aoConfirmar}>
+          <Button carregando={cancelando} type="button" variant="perigo" disabled={cancelando} onClick={aoConfirmar}>
             {cancelando ? "Cancelando…" : "Cancelar agendamento"}
           </Button>
         </AlertDialogFooter>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { Eyebrow } from "@/components/painel/moldura-acesso";
+import { comConexao, emailDigitado } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -15,7 +16,7 @@ const titulo = "texto-titulo-secao-mobile text-texto-primario lg:texto-titulo-se
 const linkVoltar = "alvo-toque self-start texto-rotulo text-destaque-azul underline underline-offset-2";
 
 export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number; intervaloSegundos: number }) {
-  const [estado, enviar, enviando] = useActionState<EstadoEsqueci, FormData>(acaoPedirNovaSenha, {});
+  const [estado, enviar, enviando] = useActionState<EstadoEsqueci, FormData>(comConexao(acaoPedirNovaSenha, emailDigitado), {});
   const faltam = useContagem(estado.enviadoEm, intervaloSegundos);
   const validade = duracaoPorExtenso(horas * 3600);
 
@@ -33,7 +34,7 @@ export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number;
         </Alerta>
         <form action={enviar} className="flex flex-col gap-[18px]">
           <input type="hidden" name="email" value={estado.enviadoPara} />
-          <Button type="submit" variant="secundario" className="w-full" disabled={enviando || faltam > 0}>
+          <Button carregando={enviando} type="submit" variant="secundario" className="w-full" disabled={enviando || faltam > 0}>
             {enviando ? "Enviando…" : faltam > 0 ? `Reenviar link (${relogio(faltam)})` : "Reenviar link"}
           </Button>
         </form>
@@ -68,7 +69,7 @@ export function FormularioEsqueci({ horas, intervaloSegundos }: { horas: number;
           defaultValue={estado.email}
           required
         />
-        <Button type="submit" className="w-full" disabled={enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
           {enviando ? "Enviando…" : "Enviar link"}
         </Button>
       </form>

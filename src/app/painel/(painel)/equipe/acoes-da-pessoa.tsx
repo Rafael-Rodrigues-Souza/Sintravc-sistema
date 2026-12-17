@@ -5,6 +5,7 @@ import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { toast } from "sonner";
 
+import { ERRO_SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export function AcoesDaPessoa(props: Props) {
   const desativarBloqueado = pessoa.perfil === "ADM" && pessoa.situacao === "ativa" && admsAtivos.length <= minimoAdms;
 
   async function enviarLink() {
-    const r = await acaoEnviarLinkDeSenha(pessoa.id);
+    const r = await acaoEnviarLinkDeSenha(pessoa.id).catch(() => ERRO_SEM_CONEXAO);
     if (r.erro) toast.error(r.erro, { duration: Infinity, closeButton: true });
     else toast.success(`Link para nova senha enviado para ${pessoa.email}.`);
   }
@@ -224,7 +225,7 @@ function Confirmacao({
 
   async function confirmar() {
     setOcupado(true);
-    const r = await acao();
+    const r = await acao().catch(() => ERRO_SEM_CONEXAO);
     setOcupado(false);
     if (r.erro) return setErro(r.erro);
     toast.success(sucesso);
@@ -253,7 +254,7 @@ function Confirmacao({
               {voltar}
             </Button>
           </AlertDialogCancel>
-          <Button variant={perigo ? "perigo" : "primario"} size="pequeno" disabled={ocupado} onClick={confirmar}>
+          <Button carregando={ocupado} variant={perigo ? "perigo" : "primario"} size="pequeno" disabled={ocupado} onClick={confirmar}>
             {ocupado ? "Aguarde…" : botao}
           </Button>
         </AlertDialogFooter>
@@ -293,7 +294,7 @@ function ModalComMotivo({
     // CA-US43.2: sem motivo, não confirma. O servidor confere de novo.
     if (!motivo.trim()) return setErro({ texto: mensagemSemMotivo, campo: "motivo" });
     setOcupado(true);
-    const r = await acao(motivo);
+    const r = await acao(motivo).catch(() => ERRO_SEM_CONEXAO);
     setOcupado(false);
     if (r.erro) return setErro({ texto: r.erro, campo: r.campo });
     toast.success(sucesso);
@@ -334,7 +335,7 @@ function ModalComMotivo({
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" variant="perigo" disabled={ocupado}>
+            <Button carregando={ocupado} type="submit" variant="perigo" disabled={ocupado}>
               {ocupado ? "Aguarde…" : botao}
             </Button>
           </DialogFooter>
@@ -424,7 +425,7 @@ function EditarAcesso({ pessoa, primeiro, fechar, devolverFoco, servicos, perfis
 
   async function enviar(formulario: FormData) {
     setOcupado(true);
-    const r = await acaoEditarAcesso(pessoa.id, { nome: String(formulario.get("nome") ?? ""), perfil });
+    const r = await acaoEditarAcesso(pessoa.id, { nome: String(formulario.get("nome") ?? ""), perfil }).catch(() => ERRO_SEM_CONEXAO);
     setOcupado(false);
     if (r.erro) return setErro({ texto: r.erro, campo: r.campo });
     toast.success(`Acesso de ${pessoa.nome} atualizado.`);
@@ -502,7 +503,7 @@ function EditarAcesso({ pessoa, primeiro, fechar, devolverFoco, servicos, perfis
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={ocupado}>
+            <Button carregando={ocupado} type="submit" disabled={ocupado}>
               {ocupado ? "Salvando…" : "Salvar alterações"}
             </Button>
           </DialogFooter>

@@ -424,7 +424,7 @@ function Corpo({
       <Button type="button" variant="secundario" disabled={gravando} onClick={aoCancelar} className="flex-1 sm:flex-none">
         Cancelar
       </Button>
-      <Button type="submit" disabled={gravando} className="flex-1 sm:flex-none">
+      <Button carregando={gravando} type="submit" disabled={gravando} className="flex-1 sm:flex-none">
         {gravando ? "Salvando…" : servico ? "Salvar serviço" : "Criar serviço"}
       </Button>
     </>

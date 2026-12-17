@@ -68,6 +68,7 @@ import {
   resumoDasFaltas,
   RotuloPublicar,
   RotuloSalvar,
+  useSalvarAgora,
   SecaoQueAbre,
   StatusCurto,
   StatusDoSalvamento,
@@ -224,6 +225,7 @@ export function EditorNoticia({
       versaoServidor: inicio.servidor ?? undefined,
     }),
   );
+  const [salvandoAgora, salvarAgora] = useSalvarAgora(fila.salvarAgora);
   const estado = React.useSyncExternalStore(fila.assinar, fila.estado, fila.estado);
   // Saiu do editor sem passar pelo modal (ex.: botão Voltar do navegador): salva o que estiver pendente.
   // A cópia no navegador continua como garantia se o envio não chegar.
@@ -788,6 +790,7 @@ export function EditorNoticia({
           <DesfazerRefazer editor={corpoEditor} />
           {estado.id || estado.situacao !== "sincronizado" ? (
             <Button
+              carregando={preparando === "previa"}
               type="button"
               variant="secundario"
               size="pequeno"
@@ -802,13 +805,14 @@ export function EditorNoticia({
           ) : (
             <BotaoTravado rotulo="Pré-visualizar" dica="Escreva a notícia para pré-visualizar" icone={<Eye aria-hidden />} compacto />
           )}
-          <Button type="button" variant="secundario" size="pequeno" className="max-lg:hidden" onClick={() => void fila.salvarAgora()}>
+          <Button carregando={salvandoAgora} type="button" variant="secundario" size="pequeno" className="max-lg:hidden" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
             <RotuloSalvar rascunho={!jaFoiAoAr(publicacao.estado)} />
           </Button>
           {dicaPublicar ? (
             <BotaoTravado rotulo={<RotuloPublicar rotulo={rotuloPublicar} alteracoes={noAr} />} dica={dicaPublicar} icone={<Upload aria-hidden />} className="max-lg:hidden" />
           ) : (
             <Button
+              carregando={preparando === "publicar"}
               ref={botaoPublicar}
               type="button"
               size="pequeno"
@@ -1151,6 +1155,7 @@ export function EditorNoticia({
                 ) : null}
                 {agendada ? (
                   <Button
+                    carregando={mudandoData}
                     type="button"
                     variant="secundario"
                     size="pequeno"
@@ -1214,13 +1219,13 @@ export function EditorNoticia({
       </div>
 
       <BarraDoEditor>
-        <Button type="button" variant="secundario" onClick={() => void fila.salvarAgora()}>
+        <Button carregando={salvandoAgora} type="button" variant="secundario" disabled={salvandoAgora} onClick={() => void salvarAgora()}>
           Salvar
         </Button>
         {dicaPublicar ? (
           <BotaoTravado rotulo={rotuloPublicar} dica={dicaPublicar} icone={<Upload aria-hidden />} avisarAoTocar />
         ) : (
-          <Button ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
+          <Button carregando={preparando === "publicar"} ref={botaoPublicarDaBarra} type="button" disabled={!!preparando || publicando} onClick={() => void pedirPublicacao()}>
             {vaiAgendar ? <CalendarDays aria-hidden /> : <Upload aria-hidden />}
             {preparando === "publicar" ? "Conferindo…" : rotuloPublicar}
           </Button>

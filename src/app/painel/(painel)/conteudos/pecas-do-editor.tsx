@@ -446,3 +446,17 @@ export function CamposDeData({ campos, erro, aoMudar }: { campos: CamposDaData; 
     </div>
   );
 }
+
+/** O Salvar da tela: gira só quando a pessoa pede, não no salvamento automático (#126). */
+export function useSalvarAgora(salvarAgora: () => Promise<unknown>) {
+  const [salvando, setSalvando] = React.useState(false);
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      await salvarAgora();
+    } finally {
+      setSalvando(false);
+    }
+  };
+  return [salvando, salvar] as const;
+}

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { CampoCodigo } from "@/components/painel/campo-codigo";
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 
 import { acaoConfirmarCodigo, type EstadoDoFormulario } from "../../acoes";
 
 export function FormularioCodigo({ voltar }: { voltar: string }) {
-  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(acaoConfirmarCodigo, {});
+  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(comConexao(acaoConfirmarCodigo), {});
 
   return (
     <form action={enviar} className="flex flex-col gap-[18px]">
@@ -26,7 +27,7 @@ export function FormularioCodigo({ voltar }: { voltar: string }) {
       ) : null}
 
       <CampoCodigo name="codigo" invalido={Boolean(estado.erro)} />
-      <Button type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
         {enviando ? "Conferindo…" : "Confirmar e entrar"}
       </Button>
       <p className="texto-pequeno text-texto-secundario">

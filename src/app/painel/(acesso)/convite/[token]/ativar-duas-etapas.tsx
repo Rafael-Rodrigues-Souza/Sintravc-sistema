@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Eyebrow } from "@/components/painel/moldura-acesso";
 import { CampoCodigo } from "@/components/painel/campo-codigo";
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,7 +33,7 @@ type Props = {
  * Serve também para ativar de novo depois de o ADM redefinir as duas etapas (E41).
  */
 export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, concluir }: Props) {
-  const [estado, enviar, enviando] = useActionState<EstadoDuasEtapas, FormData>(confirmar, {});
+  const [estado, enviar, enviando] = useActionState<EstadoDuasEtapas, FormData>(comConexao(confirmar), {});
 
   if (estado.codigos) return <GuardarCodigos token={token} codigos={estado.codigos} concluir={concluir} />;
 
@@ -80,7 +81,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
         ) : null}
         <p className="texto-rotulo text-texto-primario">Digite o código de 6 números que aparece no aplicativo</p>
         <CampoCodigo name="codigo" invalido={Boolean(estado.erro)} />
-        <Button type="submit" className="w-full" disabled={enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
           {enviando ? "Conferindo…" : "Ativar e continuar"}
         </Button>
       </form>
@@ -92,7 +93,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
 }
 
 function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos: string[]; concluir: Acao<EstadoConcluir> }) {
-  const [estado, enviar, enviando] = useActionState<EstadoConcluir, FormData>(concluir, {});
+  const [estado, enviar, enviando] = useActionState<EstadoConcluir, FormData>(comConexao(concluir), {});
   const [guardei, setGuardei] = useState(false);
   const texto = codigos.join("\n");
 
@@ -173,7 +174,7 @@ function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos:
             Guardei os códigos em um lugar seguro
           </Label>
         </div>
-        <Button type="submit" className="w-full" disabled={!guardei || enviando}>
+        <Button carregando={enviando} type="submit" className="w-full" disabled={!guardei || enviando}>
           {enviando ? "Entrando…" : "Entrar no painel"}
         </Button>
       </form>

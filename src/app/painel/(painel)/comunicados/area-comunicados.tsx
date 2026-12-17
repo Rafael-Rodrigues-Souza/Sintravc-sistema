@@ -550,7 +550,7 @@ export function AreaComunicados({
                   Cancelar
                 </Button>
               </AlertDialogCancel>
-              <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
+              <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={confirmar}>
                 {ocupado ? "Aguarde…" : "Excluir rascunho"}
               </Button>
             </AlertDialogFooter>

@@ -7,6 +7,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { IconeFigma } from "@/components/icone-figma";
+import { comConexao, SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import {
   AlertDialog,
@@ -58,7 +59,7 @@ export function DetalhesArquivo({
   podeEditar: boolean;
   podeExcluir: boolean;
 }) {
-  const [estado, salvar, salvando] = React.useActionState<EstadoDetalhes, FormData>(acaoSalvarDetalhes, {});
+  const [estado, salvar, salvando] = React.useActionState<EstadoDetalhes, FormData>(comConexao(acaoSalvarDetalhes), {});
 
   React.useEffect(() => {
     if (estado.salvoEm) toast.success("Alterações salvas.");
@@ -212,7 +213,7 @@ export function DetalhesArquivo({
             Copiar link
           </Button>
           {podeEditar ? (
-            <Button type="submit" disabled={salvando}>
+            <Button carregando={salvando} type="submit" disabled={salvando}>
               {salvando ? "Salvando…" : "Salvar"}
             </Button>
           ) : null}
@@ -308,12 +309,13 @@ function Excluir({ arquivo, hrefFechar }: { arquivo: ArquivoDetalhado; hrefFecha
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
+              carregando={excluindo}
               variant="perigo"
               disabled={excluindo}
               onClick={(evento) => {
                 evento.preventDefault();
                 iniciar(async () => {
-                  const resultado = await acaoExcluirMidia(arquivo.id);
+                  const resultado = await acaoExcluirMidia(arquivo.id).catch(() => ({ ok: false as const, erro: SEM_CONEXAO.mensagem }));
                   setAberto(false);
                   if (resultado.ok) {
                     toast.success(`${arquivo.nomeArquivo} foi excluído.`);

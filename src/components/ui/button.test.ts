@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -36,5 +37,38 @@ describe("Botão 2.0", () => {
     const girando = renderToStaticMarkup(createElement(Button, { carregando: true }, "Salvar"));
     expect(girando).toContain('aria-busy="true"');
     expect(girando).toMatch(/<svg[^>]*data-girando[^>]*>.*<\/svg>Salvar<\/button>/);
+  });
+});
+
+/** As tags `<Button …>` do arquivo com o que vem dentro: a tag de abertura termina no `>` fora de chaves e de aspas. */
+function botoesDoArquivo(codigo: string) {
+  const botoes: { abertura: string; corpo: string; linha: number }[] = [];
+  for (let inicio = codigo.indexOf("<Button"); inicio >= 0; inicio = codigo.indexOf("<Button", inicio + 1)) {
+    let fim = inicio;
+    for (let chaves = 0, aspas = ""; fim < codigo.length; fim++) {
+      const c = codigo[fim];
+      if (aspas) aspas = c === aspas ? "" : aspas;
+      else if (c === '"' || c === "'" || c === "`") aspas = c;
+      else if (c === "{") chaves++;
+      else if (c === "}") chaves--;
+      else if (c === ">" && chaves === 0) break;
+    }
+    const fecha = codigo.indexOf("</Button>", fim);
+    botoes.push({ abertura: codigo.slice(inicio, fim), corpo: codigo.slice(fim, fecha), linha: codigo.slice(0, inicio).split("\n").length });
+  }
+  return botoes;
+}
+
+// #126: o botão com rótulo de espera (“Salvando…”, “Aguarde…”) gira o ícone e avisa o leitor de tela com o mesmo estado.
+const ROTULO_DE_ESPERA = /"(Aguarde|[A-ZÀ-Ú][a-zà-ú]+(ando|endo|indo))…"|textos\.enviando/;
+
+describe("Botão com a ação em andamento (#126)", () => {
+  it("todo botão com rótulo de espera liga o carregando", () => {
+    const semCarregando = globSync("src/**/*.tsx").flatMap((arquivo) =>
+      botoesDoArquivo(readFileSync(arquivo, "utf8"))
+        .filter((b) => ROTULO_DE_ESPERA.test(b.corpo) && !b.abertura.includes("carregando="))
+        .map((b) => `${arquivo.replaceAll("\\", "/")}:${b.linha}`),
+    );
+    expect(semCarregando).toEqual([]);
   });
 });

@@ -57,7 +57,7 @@ export function ConfirmacaoDeEncerrar({ titulo, ocupado, aoConfirmar }: { titulo
             Manter no ar
           </Button>
         </AlertDialogCancel>
-        <Button variant="perigo" size="pequeno" disabled={ocupado} onClick={aoConfirmar}>
+        <Button carregando={ocupado} variant="perigo" size="pequeno" disabled={ocupado} onClick={aoConfirmar}>
           {ocupado ? "Aguarde…" : "Encerrar agora"}
         </Button>
       </AlertDialogFooter>

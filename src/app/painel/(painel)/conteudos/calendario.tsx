@@ -421,7 +421,7 @@ export function Calendario({
               <Button type="button" variant="secundario" disabled={gravando} onClick={() => setPendente(null)}>
                 Voltar
               </Button>
-              <Button type="button" disabled={gravando || !pendente.hora} onClick={() => void confirmar()}>
+              <Button carregando={gravando} type="button" disabled={gravando || !pendente.hora} onClick={() => void confirmar()}>
                 {gravando ? "Salvando…" : pendente.arrastado.tipo === "agendado" ? "Reagendar" : "Agendar"}
               </Button>
             </AlertDialogFooter>

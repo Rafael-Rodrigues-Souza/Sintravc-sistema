@@ -79,7 +79,7 @@ export function FormularioPessoa({
           <Button type="button" variant="secundario" disabled={gravando} onClick={aoFechar} className="flex-1 sm:flex-none">
             Cancelar
           </Button>
-          <Button type="submit" disabled={gravando} className="flex-1 sm:flex-none">
+          <Button carregando={gravando} type="submit" disabled={gravando} className="flex-1 sm:flex-none">
             {gravando ? "Salvando…" : "Salvar"}
           </Button>
         </>

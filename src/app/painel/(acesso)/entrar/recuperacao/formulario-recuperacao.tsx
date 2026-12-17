@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -10,7 +11,7 @@ import { Campo } from "@/components/ui/campo";
 import { acaoConfirmarRecuperacao, type EstadoDoFormulario } from "../../acoes";
 
 export function FormularioRecuperacao({ voltar }: { voltar: string }) {
-  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(acaoConfirmarRecuperacao, {});
+  const [estado, enviar, enviando] = useActionState<EstadoDoFormulario, FormData>(comConexao(acaoConfirmarRecuperacao), {});
   const linkCodigo = voltar === "/painel" ? "/painel/entrar/codigo" : `/painel/entrar/codigo?voltar=${encodeURIComponent(voltar)}`;
 
   return (
@@ -40,7 +41,7 @@ export function FormularioRecuperacao({ voltar }: { voltar: string }) {
         aria-invalid={estado.erro ? true : undefined}
         required
       />
-      <Button type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando || Boolean(estado.bloqueadaAte)}>
         {enviando ? "Conferindo…" : "Confirmar e entrar"}
       </Button>
       <Link href={linkCodigo} className="alvo-toque self-start texto-rotulo text-destaque-azul underline underline-offset-2">

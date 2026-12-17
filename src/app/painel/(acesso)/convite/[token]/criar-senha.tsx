@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { CamposNovaSenha } from "@/components/painel/campos-nova-senha";
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 
@@ -18,7 +19,7 @@ export function CriarSenha({
   pessoa: { nome: string; email: string };
   minimo: number;
 }) {
-  const [estado, enviar, enviando] = useActionState<EstadoCriarSenha, FormData>(acaoCriarSenha, {});
+  const [estado, enviar, enviando] = useActionState<EstadoCriarSenha, FormData>(comConexao(acaoCriarSenha), {});
 
   return (
     <form action={enviar} className="flex flex-col gap-[18px]" noValidate>
@@ -32,7 +33,7 @@ export function CriarSenha({
 
       <CamposNovaSenha pessoa={pessoa} minimo={minimo} />
 
-      <Button type="submit" className="w-full" disabled={enviando}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
         {enviando ? "Criando…" : "Criar senha e continuar"}
       </Button>
     </form>

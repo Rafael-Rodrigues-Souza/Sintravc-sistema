@@ -144,7 +144,7 @@ export function BloquearHorario({
         <Button type="button" variant="secundario" disabled={gravando} onClick={() => setPasso("dados")} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
           Voltar
         </Button>
-        <Button type="submit" variant="perigo" disabled={gravando} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
+        <Button carregando={gravando} type="submit" variant="perigo" disabled={gravando} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
           {gravando ? "Bloqueando…" : `Bloquear e cancelar ${quantos}`}
         </Button>
       </>
@@ -153,7 +153,7 @@ export function BloquearHorario({
         <Button type="button" variant="secundario" disabled={gravando} onClick={fechar} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
           Cancelar
         </Button>
-        <Button type="submit" disabled={gravando} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
+        <Button carregando={gravando} type="submit" disabled={gravando} className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal sm:flex-none">
           {gravando ? "Conferindo…" : "Bloquear horário"}
         </Button>
       </>

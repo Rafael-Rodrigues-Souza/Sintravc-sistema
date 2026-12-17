@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { CamposNovaSenha } from "@/components/painel/campos-nova-senha";
+import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 
@@ -19,7 +20,7 @@ export function FormularioNovaSenha({
   minimo: number;
   ultimasSenhas: number;
 }) {
-  const [estado, enviar, enviando] = useActionState<EstadoNovaSenha, FormData>(acaoTrocarSenha, {});
+  const [estado, enviar, enviando] = useActionState<EstadoNovaSenha, FormData>(comConexao(acaoTrocarSenha), {});
 
   return (
     <form action={enviar} className="flex flex-col gap-[18px]" noValidate>
@@ -37,7 +38,7 @@ export function FormularioNovaSenha({
         rotuloConfirmacao="Confirmar nova senha *"
       />
 
-      <Button type="submit" className="w-full" disabled={enviando}>
+      <Button carregando={enviando} type="submit" className="w-full" disabled={enviando}>
         {enviando ? "Salvando…" : "Salvar nova senha"}
       </Button>
     </form>

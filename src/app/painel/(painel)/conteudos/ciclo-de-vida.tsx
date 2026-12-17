@@ -187,6 +187,7 @@ function ModalDaAcao({
             Cancelar
           </Button>
           <Button
+            carregando={enviando}
             type="button"
             variant={textos.tom === "perigo" ? "perigo" : undefined}
             disabled={enviando || quantos === 0 || (pedido.acao === "ocultar" && !motivo.trim())}
