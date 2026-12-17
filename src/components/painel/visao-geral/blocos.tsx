@@ -89,7 +89,7 @@ export function ContadoresDosEstados({ c, agora }: { c: Contadores; agora: Date 
         <li key={i.estado}>
           <Link
             href={i.href}
-            className={cn(CARTAO, "flex h-full flex-col gap-3 p-4 outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring lg:p-5")}
+            className={cn(CARTAO, "clicavel-cartao flex h-full flex-col gap-3 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:p-5")}
           >
             <span className="flex items-center justify-between gap-2">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-fundo-superficie-alt text-texto-secundario max-lg:hidden">
@@ -241,7 +241,7 @@ export function CriarRapidamente({ podeCriarDocumento }: { podeCriarDocumento: b
       <ul className="mt-2 flex flex-col">
         {itens.map((i) => (
           <li key={i.rotulo}>
-            <Link href={i.href} className="flex items-center gap-3 rounded-[14px] px-2 py-3 outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring">
+            <Link href={i.href} className="clicavel-linha flex items-center gap-3 rounded-[14px] px-2 py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destaque-azul-suave text-destaque-azul">
                 <i.icone className="size-5" />
               </span>
@@ -280,7 +280,7 @@ export function ProximasPublicacoes({ itens, agora }: { itens: ConteudoResumido[
             const { dia, mes } = diaEMes(c.agendadoPara!);
             return (
               <li key={c.id}>
-                <Link href={editorDo(c.tipo, c.id)} className="flex items-center gap-3 rounded-[14px] p-1.5 outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring">
+                <Link href={editorDo(c.tipo, c.id)} className="clicavel-linha flex items-center gap-3 rounded-[14px] p-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
                   <span aria-hidden className="flex size-12 shrink-0 flex-col items-center justify-center rounded-[12px] bg-destaque-azul-suave text-destaque-azul">
                     <span className="texto-titulo-card leading-none">{dia}</span>
                     <span className="texto-etiqueta uppercase">{mes}</span>

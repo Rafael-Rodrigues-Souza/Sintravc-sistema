@@ -234,7 +234,8 @@ function Cartao({ item, url, href, selecionado }: { item: ItemMidia; url: string
       aria-current={selecionado ? "true" : undefined}
       className={cn(
         "flex h-full flex-col gap-2.5 rounded-[16px] bg-fundo-superficie px-2 pt-2 pb-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-        selecionado ? "border-2 border-destaque-azul" : "border border-borda-padrao hover:border-borda-forte",
+        // O selecionado mantém a borda azul e o tamanho: com o mouse, só o fundo muda.
+        selecionado ? "clicavel-linha border-2 border-destaque-azul" : "clicavel-cartao border border-borda-padrao",
       )}
     >
       <div className={cn("relative h-28 w-full overflow-hidden rounded-[10px]", item.tipo === "imagem" && enquadramento.fundo)}>

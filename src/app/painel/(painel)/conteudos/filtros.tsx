@@ -69,7 +69,7 @@ export function FolhaDeFiltros({ filtros, hrefLimpar }: { filtros: Filtro[]; hre
         type="button"
         onClick={() => setAberta(true)}
         aria-label={ativos ? `Filtros, ${ativos} ${ativos === 1 ? "ativo" : "ativos"}` : "Filtros"}
-        className="alvo-toque relative inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring lg:hidden"
+        className="ao-apertar alvo-toque relative inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt hover:text-texto-primario focus-visible:ring-[3px] focus-visible:ring-ring lg:hidden"
       >
         <ListFilter aria-hidden className="size-5" />
         {ativos ? (
