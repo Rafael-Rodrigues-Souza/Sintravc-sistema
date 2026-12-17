@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Benefícios" };
 
 /**
  * Benefícios no painel (RF47, RN57, P5; Figma 167:17772 e o painel 167:18087). Só o ADM (RN08).
- * Abas por situação (pelo relógio, E64) e o seletor de categoria; o aviso das parcerias que vencem
+ * O seletor “Mostrar” por situação (pelo relógio, E64 e E86) e o de categoria; o aviso das parcerias que vencem
  * em breve; “Novo parceiro”. Sem frame mobile: segue o E50. `?novo=1` abre o formulário vazio;
  * `?parceiro=<id>` abre o parceiro (link do “Usado em” da Mídia).
  */
