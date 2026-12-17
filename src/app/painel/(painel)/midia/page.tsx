@@ -23,7 +23,7 @@ import { pode } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 import { ehUuid } from "@/lib/uuid";
 
-import { FiltroSelect } from "../conteudos/filtros";
+import { FiltroSelect } from "@/components/painel/filtros";
 import { DetalhesArquivo, MiniaturaDeArquivo, type ArquivoDetalhado } from "./detalhes-arquivo";
 import { AreaDeSoltar, BotaoEnviarArquivos, ListaDeEnvios, ProvedorDeEnvios } from "./envios";
 
@@ -126,8 +126,9 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
             rotulo="Mostrar"
             valor={filtro === "todos" ? "" : filtro}
             opcoes={opcoesDoFiltro}
-            limpar={["pagina", "arquivo"]}
-            className="w-full lg:w-auto [&_select]:max-w-none [&_select]:flex-1"
+            tambemApagar={["arquivo"]}
+            larguraTotal
+            className="lg:w-auto"
           />
           <form role="search" action="/painel/midia" className="lg:ml-auto">
             {filtro !== "todos" ? <input type="hidden" name="filtro" value={filtro} /> : null}

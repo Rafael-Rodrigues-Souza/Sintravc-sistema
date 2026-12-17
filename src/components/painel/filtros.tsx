@@ -17,6 +17,7 @@ export type Filtro = { nome: string; rotulo: string; valor: string; opcoes: Opca
  * compartilhado e o Voltar do navegador mantém o filtro). Na linha do desktop, o seletor tem a
  * largura do que está escolhido (field-sizing, onde o navegador tem) e nunca passa do máximo, com o
  * valor cortado (#48): o Safari do iPad não tem field-sizing, e quem segura a linha é o máximo.
+ * `larguraTotal` ocupa a linha inteira, sem o máximo (folha de filtros; Mídia no celular, E85).
  */
 export function FiltroSelect({
   nome,
@@ -24,8 +25,14 @@ export function FiltroSelect({
   valor,
   opcoes,
   className,
-  limpar = ["pagina"],
-}: Filtro & { className?: string; /** O que sai do endereço ao trocar (a página volta para a 1). */ limpar?: string[] }) {
+  larguraTotal = false,
+  tambemApagar = [],
+}: Filtro & {
+  className?: string;
+  larguraTotal?: boolean;
+  /** Além da página (que sempre volta para a 1), o que mais sai do endereço ao trocar. */
+  tambemApagar?: string[];
+}) {
   const router = useRouter();
   const caminho = usePathname();
   const parametros = useSearchParams();
@@ -36,6 +43,7 @@ export function FiltroSelect({
       className={cn(
         "flex h-11 items-center gap-1.5 rounded-[12px] border border-borda-padrao bg-fundo-superficie pr-2 pl-3.5 focus-within:ring-[3px] focus-within:ring-ring",
         pendente && "opacity-70",
+        larguraTotal && "w-full",
         className,
       )}
     >
@@ -47,10 +55,13 @@ export function FiltroSelect({
           const consulta = new URLSearchParams(parametros);
           if (evento.target.value) consulta.set(nome, evento.target.value);
           else consulta.delete(nome);
-          for (const parametro of limpar) consulta.delete(parametro);
+          for (const parametro of ["pagina", ...tambemApagar]) consulta.delete(parametro);
           iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`));
         }}
-        className="max-w-36 min-w-0 cursor-pointer truncate bg-transparent texto-titulo-card-pequeno text-texto-primario outline-none field-sizing-content"
+        className={cn(
+          "min-w-0 cursor-pointer truncate bg-transparent texto-titulo-card-pequeno text-texto-primario outline-none field-sizing-content",
+          larguraTotal ? "flex-1" : "max-w-36",
+        )}
       >
         {opcoes.map((opcao) => (
           <option key={opcao.valor} value={opcao.valor}>
@@ -89,7 +100,7 @@ export function FolhaDeFiltros({ filtros, hrefLimpar }: { filtros: Filtro[]; hre
         <DrawerHeader titulo="Filtros" descricao="A lista muda assim que você escolhe." />
         <DrawerBody className="gap-3 px-5">
           {filtros.map((f) => (
-            <FiltroSelect key={f.nome} {...f} className="w-full [&_select]:max-w-none [&_select]:flex-1" />
+            <FiltroSelect key={f.nome} {...f} larguraTotal />
           ))}
           <div className="flex flex-col gap-2.5 pt-2">
             <Button type="button" onClick={() => setAberta(false)}>

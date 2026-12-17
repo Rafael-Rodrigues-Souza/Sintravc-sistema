@@ -12,7 +12,7 @@ import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { consultar } from "./banco";
 import { limparBeneficios, parceiroNoBanco, prepararBeneficios } from "./parceiros";
-import { entrarComo, pdfComTexto, semAnimacao, semRolagemLateral } from "./responsivo";
+import { entrarComo, pdfComTexto, semAnimacao, semRolagemLateral, telaEstreita, TOLERANCIA } from "./responsivo";
 
 type Pessoas = Record<"com" | "atd", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
@@ -318,16 +318,26 @@ test.describe("Detalhes do arquivo no toque (#59)", { tag: "@responsivo" }, () =
   });
 });
 
-
 test.describe("Seletor da Mídia no toque (E85)", { tag: "@responsivo" }, () => {
   test("“Mostrar” tem a área de toque mínima, cabe na tela e filtra", async ({ page, hasTouch }) => {
     test.skip(!hasTouch, "Mede o toque.");
     await entrarComo(page, pessoas.com, "/painel/midia", { toque: true });
     await expect(seletor(page)).toBeVisible();
     await semAnimacao(page);
-    const caixa = await seletor(page).locator("xpath=..").boundingBox();
-    expect(caixa!.height).toBeGreaterThanOrEqual(RESPONSIVO.alvoDeToque);
+    const pequenos = await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "label:has(> select[name=filtro])" });
+    expect(pequenos.map((p) => `${p.alvo} · ${p.tamanho}`)).toEqual([]);
     await semRolagemLateral(page);
+
+    // Celular e tablet em pé: à mostra, na largura da busca e acima dela. Com o menu lateral: na mesma linha (E85).
+    const filtro = (await page.locator("label:has(> select[name=filtro])").boundingBox())!;
+    const busca = (await page.locator("label:has(> input[name=busca])").boundingBox())!;
+    if (telaEstreita(page)) {
+      expect(Math.abs(filtro.width - busca.width)).toBeLessThanOrEqual(TOLERANCIA.arredondamento);
+      expect(filtro.y + filtro.height).toBeLessThanOrEqual(busca.y);
+    } else {
+      expect(Math.abs(filtro.y - busca.y)).toBeLessThanOrEqual(TOLERANCIA.mesmaLinha);
+      expect(filtro.x + filtro.width).toBeLessThan(busca.x);
+    }
 
     await seletor(page).selectOption("pdfs");
     await expect(page).toHaveURL(/filtro=pdfs/);
