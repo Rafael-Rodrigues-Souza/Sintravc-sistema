@@ -36,7 +36,7 @@ import { ehUuid } from "@/lib/uuid";
 
 import { Calendario } from "./calendario";
 import { EdicaoRapida } from "./edicao-rapida";
-import { FiltroSelect, FolhaDeFiltros, type Filtro } from "./filtros";
+import { FiltroSelect, FolhaDeFiltros, type Filtro } from "@/components/painel/filtros";
 import { ESTADO } from "./selos";
 import { TabelaConteudos, type LinhaDaTabela } from "./tabela-conteudos";
 
