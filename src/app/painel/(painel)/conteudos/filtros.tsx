@@ -18,7 +18,14 @@ export type Filtro = { nome: string; rotulo: string; valor: string; opcoes: Opca
  * largura do que está escolhido (field-sizing, onde o navegador tem) e nunca passa do máximo, com o
  * valor cortado (#48): o Safari do iPad não tem field-sizing, e quem segura a linha é o máximo.
  */
-export function FiltroSelect({ nome, rotulo, valor, opcoes, className }: Filtro & { className?: string }) {
+export function FiltroSelect({
+  nome,
+  rotulo,
+  valor,
+  opcoes,
+  className,
+  limpar = ["pagina"],
+}: Filtro & { className?: string; /** O que sai do endereço ao trocar (a página volta para a 1). */ limpar?: string[] }) {
   const router = useRouter();
   const caminho = usePathname();
   const parametros = useSearchParams();
@@ -40,7 +47,7 @@ export function FiltroSelect({ nome, rotulo, valor, opcoes, className }: Filtro 
           const consulta = new URLSearchParams(parametros);
           if (evento.target.value) consulta.set(nome, evento.target.value);
           else consulta.delete(nome);
-          consulta.delete("pagina");
+          for (const parametro of limpar) consulta.delete(parametro);
           iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`));
         }}
         className="max-w-36 min-w-0 cursor-pointer truncate bg-transparent texto-titulo-card-pequeno text-texto-primario outline-none field-sizing-content"

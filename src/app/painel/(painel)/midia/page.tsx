@@ -23,6 +23,7 @@ import { pode } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 import { ehUuid } from "@/lib/uuid";
 
+import { FiltroSelect } from "../conteudos/filtros";
 import { DetalhesArquivo, MiniaturaDeArquivo, type ArquivoDetalhado } from "./detalhes-arquivo";
 import { AreaDeSoltar, BotaoEnviarArquivos, ListaDeEnvios, ProvedorDeEnvios } from "./envios";
 
@@ -90,11 +91,13 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
       }
     : undefined;
 
-  const abas: { valor: FiltroMidia; rotulo: string; total: number }[] = [
-    { valor: "todos", rotulo: "Todos", total: contagem.todos },
-    { valor: "imagens", rotulo: "Imagens", total: contagem.imagens },
-    { valor: "pdfs", rotulo: "PDFs", total: contagem.pdfs },
-    { valor: "documentos", rotulo: "Documentos", total: contagem.documentos },
+  // Filtro em seletor, nunca chip (E85). "Todos" é o valor vazio: sai do endereço.
+  const opcoesDoFiltro = [
+    { valor: "", rotulo: `Todos os arquivos (${contagem.todos})` },
+    { valor: "imagens", rotulo: `Imagens (${contagem.imagens})` },
+    { valor: "pdfs", rotulo: `PDFs (${contagem.pdfs})` },
+    { valor: "documentos", rotulo: `Documentos (${contagem.documentos})` },
+    { valor: "sem_alt", rotulo: `Sem texto alternativo (${contagem.semAlt})` },
   ];
 
   // Arrastar e soltar só para quem pode enviar; para os outros, a área é um bloco comum.
@@ -117,38 +120,15 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
         </header>
 
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <nav aria-label="Filtros da Mídia" className="flex flex-wrap items-center gap-2">
-            {abas.map((aba) => (
-              <Link
-                key={aba.valor}
-                href={endereco({ filtro: aba.valor, pagina: "1", arquivo: undefined })}
-                aria-current={filtro === aba.valor ? "page" : undefined}
-                className={cn(
-                  "alvo-toque flex items-center gap-2 rounded-full px-[18px] py-2.5 texto-navegacao outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                  filtro === aba.valor
-                    ? "bg-destaque-amarelo text-destaque-marinho-fixo"
-                    : "border border-borda-padrao bg-fundo-superficie text-texto-secundario hover:bg-fundo-superficie-alt",
-                )}
-              >
-                {aba.rotulo}
-                <span className={cn("texto-etiqueta", filtro === aba.valor ? "opacity-70" : "text-texto-terciario")}>
-                  {aba.total}
-                </span>
-              </Link>
-            ))}
-            <Link
-              href={endereco({ filtro: "sem_alt", pagina: "1", arquivo: undefined })}
-              aria-current={filtro === "sem_alt" ? "page" : undefined}
-              className={cn(
-                "alvo-toque flex items-center gap-1.5 rounded-full py-[9px] pr-4 pl-3.5 texto-titulo-card-pequeno text-status-perigo-texto outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                "bg-status-perigo-fundo",
-                filtro === "sem_alt" && "ring-2 ring-status-perigo-texto",
-              )}
-            >
-              <IconeFigma src="/painel/icone-alerta.svg" tamanho={16} />
-              Sem texto alternativo · {contagem.semAlt}
-            </Link>
-          </nav>
+          {/* Trocar o filtro mantém a busca, volta para a página 1 e fecha o detalhe aberto. No celular, à mostra (E85). */}
+          <FiltroSelect
+            nome="filtro"
+            rotulo="Mostrar"
+            valor={filtro === "todos" ? "" : filtro}
+            opcoes={opcoesDoFiltro}
+            limpar={["pagina", "arquivo"]}
+            className="w-full xl:w-auto [&_select]:max-w-none [&_select]:flex-1"
+          />
           <form role="search" action="/painel/midia" className="xl:ml-auto">
             {filtro !== "todos" ? <input type="hidden" name="filtro" value={filtro} /> : null}
             <label className="flex h-11 w-full items-center gap-2.5 rounded-[12px] border border-borda-padrao bg-fundo-superficie px-3.5 text-texto-terciario focus-within:ring-[3px] focus-within:ring-ring xl:w-[240px]">
