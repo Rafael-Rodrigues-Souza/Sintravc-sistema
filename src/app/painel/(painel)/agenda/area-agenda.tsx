@@ -445,7 +445,7 @@ function CartaoDoAgendamento({
         aria-haspopup="dialog"
         aria-label={`${item.pessoa} · ${servico.nome} · ${horaFalada(item.inicio)} · ${NOME_DO_ESTADO[item.estado]}`}
         onClick={(e) => aoAbrir(item.id, e.currentTarget)}
-        className={cn(classe, "alvo-toque cursor-pointer outline-none hover:border-destaque-azul focus-visible:ring-[3px] focus-visible:ring-ring")}
+        className={cn(classe, item.estado === "faltou" ? "hover:border-borda-forte" : "clicavel-cartao", "alvo-toque cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring")}
       >
         {conteudo}
       </button>

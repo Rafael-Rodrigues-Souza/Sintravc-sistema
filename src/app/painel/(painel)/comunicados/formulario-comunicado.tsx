@@ -429,7 +429,7 @@ function CampoDoLink({
             type="button"
             onClick={() => aoEscolher(null)}
             aria-label="Tirar o link"
-            className="alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+            className="ao-apertar alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] text-texto-secundario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             <X aria-hidden className="size-4" />
           </button>

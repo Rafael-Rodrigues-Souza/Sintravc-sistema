@@ -465,6 +465,35 @@ body:has([data-barra-de-baixo]) [data-sonner-toaster][data-y-position="bottom"] 
 }
 
 /*
+ * Cartão e linha clicáveis do painel (E83, #127): com o mouse, só a cor e a borda mudam, nos 150 ms da
+ * regra de base; nada sobe nem ganha sombra. O cartão com borda escurece a borda e ganha o fundo cinza;
+ * a linha sem borda só ganha o fundo; o item colorido (calendário) leva border-transparent parado e
+ * ganha a borda da cor do texto.
+ */
+@utility clicavel-cartao {
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--fundo-superficie-alt);
+      border-color: var(--borda-forte);
+    }
+  }
+}
+@utility clicavel-linha {
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--fundo-superficie-alt);
+    }
+  }
+}
+@utility clicavel-cor {
+  @media (hover: hover) {
+    &:hover {
+      border-color: currentColor;
+    }
+  }
+}
+
+/*
  * Fundo xadrez das miniaturas de imagem da Mídia (E48): logo branco e logo escuro com fundo
  * transparente aparecem nos dois temas. Os dois cinzas são médios e não mudam com o tema de propósito:
  * um fundo que acompanha o tema esconderia o logo branco no claro e o escuro no escuro.

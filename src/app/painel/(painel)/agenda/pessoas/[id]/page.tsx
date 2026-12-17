@@ -171,7 +171,7 @@ export default async function PaginaPessoaAtendida({ params, searchParams }: { p
               <li key={a.id}>
                 <Link
                   href={`/painel/agenda?dia=${dia}&agendamento=${a.id}`}
-                  className="flex min-h-11 flex-col gap-1 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-4 outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
+                  className="clicavel-cartao flex min-h-11 flex-col gap-1 rounded-[16px] border border-borda-padrao bg-fundo-superficie p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="texto-corpo-destaque text-texto-primario">{a.servico}</span>
