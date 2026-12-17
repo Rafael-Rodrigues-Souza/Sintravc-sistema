@@ -50,7 +50,7 @@ export const POR_PAGINA = 20;
 
 export type NumerosDoServico = { realizados: number; faltas: number; canceladosEquipe: number; canceladosBloqueio: number; cancelados: number; pessoas: number };
 
-/** Quantos atendimentos cada lista tem (as pílulas da tela e o total da página). */
+/** Quantos atendimentos cada lista tem (as opções do seletor “Mostrar”, E86, e o total da página). */
 export const contagemDasListas = (n: Pick<NumerosDoServico, "realizados" | "faltas" | "cancelados">): Record<ListaDoRelatorio, number> => ({
   realizados: n.realizados,
   faltas: n.faltas,

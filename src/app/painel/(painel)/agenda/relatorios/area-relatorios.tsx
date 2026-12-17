@@ -8,6 +8,7 @@ import * as React from "react";
 import { IconeDoServico } from "@/components/icone-do-servico";
 import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
 import { AbasDoPeriodo, campoDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
+import { FiltroSelect } from "@/components/painel/filtros";
 import { Button } from "@/components/ui/button";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
 import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
@@ -325,25 +326,18 @@ function ListaDeAtendimentos({
           </h3>
           <p className="texto-pequeno text-texto-secundario">Cada atendimento com data, hora, pessoa e quem registrou a presença. É a base da prestação de contas.</p>
         </div>
-        <nav aria-label="Qual lista" className="flex flex-wrap gap-2 xl:shrink-0 xl:flex-nowrap">
-          {LISTAS.map((tipo) => (
-            <Link
-              key={tipo}
-              href={endereco({ lista: tipo, pagina: 1 })}
-              scroll={false}
-              aria-current={lista.tipo === tipo ? "page" : undefined}
-              className={cn(
-                "alvo-toque inline-flex h-10 items-center gap-2 rounded-full border px-4 texto-pequeno font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-                lista.tipo === tipo
-                  ? "border-destaque-amarelo bg-destaque-amarelo text-destaque-amarelo-texto"
-                  : "border-borda-padrao bg-fundo-superficie text-texto-primario hover:bg-fundo-superficie-alt",
-              )}
-            >
-              {NOME_DA_LISTA[tipo]}
-              <span className="texto-etiqueta tabular-nums">{numeroEmTexto(contagem[tipo])}</span>
-            </Link>
-          ))}
-        </nav>
+        {/* A lista no seletor do painel (E86): a troca mantém período e serviço e não rola a página. */}
+        <FiltroSelect
+          nome="lista"
+          rotulo="Mostrar"
+          valor={lista.tipo === "realizados" ? "" : lista.tipo}
+          opcoes={LISTAS.map((tipo) => ({
+            valor: tipo === "realizados" ? "" : tipo,
+            rotulo: `${NOME_DA_LISTA[tipo]} (${numeroEmTexto(contagem[tipo])})`,
+          }))}
+          larguraTotal
+          className="xl:w-auto xl:shrink-0"
+        />
       </div>
 
       {lista.linhas.length === 0 ? (
