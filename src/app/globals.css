@@ -860,9 +860,21 @@ html[data-trocando-tema] {
     scale: var(--escala-ao-apertar);
     transition-duration: var(--tempo-toque);
   }
+  /* Tocar duas vezes seguidas num controle não amplia a página; a pinça continua valendo (E88). */
+  :is(a, button, summary, select, label, input) {
+    touch-action: manipulation;
+  }
   body {
     @apply bg-background text-foreground font-sans texto-corpo antialiased;
   }
+}
+
+/*
+ * Com o aviso de cookies aberto, o que recebe o foco no site rola até ficar acima dele (E88). A altura vem do
+ * aviso-cookies.tsx. É scroll-margin, e não scroll-padding na página, para o foco nos botões do próprio aviso não rolar nada.
+ */
+#topo > :is(main, footer) :is(a, button, summary, select, input, textarea, [tabindex]) {
+  scroll-margin-bottom: var(--altura-do-aviso, 0px);
 }
 
 /*

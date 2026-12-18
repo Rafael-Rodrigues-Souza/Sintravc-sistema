@@ -23,6 +23,7 @@
  *            (segredo das duas etapas). Em dev, saem do pnpm dev:pessoas-teste.
  * --saida    pasta dos prints (padrão .scratch/responsivo/<data-hora>, ignorada pelo git)
  * --rapido   varre de 80 em 80 px e só nas alturas 700 e 1080 (para uma olhada rápida)
+ * --reduzir-movimento   abre as telas com o “reduzir movimento” do aparelho ligado (E83)
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,6 +53,7 @@ const { values, positionals } = parseArgs({
     entrar: { type: "boolean", default: false },
     saida: { type: "string" },
     rapido: { type: "boolean", default: false },
+    "reduzir-movimento": { type: "boolean", default: false },
   },
 });
 
@@ -405,6 +407,7 @@ async function novoContexto(browser: Browser, tema: Tema, sessao: string | undef
     isMobile: toque,
     hasTouch: toque,
     colorScheme: tema === "escuro" ? "dark" : "light",
+    reducedMotion: values["reduzir-movimento"] ? "reduce" : "no-preference",
     locale: "pt-BR",
     timezoneId: "America/Bahia",
     storageState: sessao,

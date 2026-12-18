@@ -18,11 +18,25 @@ import { useSite } from "./provedor-site";
 export function AvisoCookies() {
   const { avisoAberto, escolha, escolher, salvando } = useSite();
   const regiao = useRef<HTMLDivElement>(null);
+  const faixa = useRef<HTMLDivElement>(null);
   const reaberto = avisoAberto && escolha !== null;
 
   useEffect(() => {
     if (reaberto) regiao.current?.focus();
   }, [reaberto]);
+
+  // A altura (mais 8 px, para o anel de foco aparecer inteiro) muda com a largura da tela: o globals.css a usa para o foco do teclado não parar atrás do aviso (E88).
+  useEffect(() => {
+    const aviso = faixa.current;
+    if (!avisoAberto || !aviso) return;
+    const pagina = document.documentElement.style;
+    const observador = new ResizeObserver(() => pagina.setProperty("--altura-do-aviso", `${aviso.offsetHeight + 8}px`));
+    observador.observe(aviso);
+    return () => {
+      observador.disconnect();
+      pagina.removeProperty("--altura-do-aviso");
+    };
+  }, [avisoAberto]);
 
   if (!avisoAberto) return null;
 
@@ -30,7 +44,7 @@ export function AvisoCookies() {
     // sticky, e não fixed (#69): último item da moldura, preso embaixo ao rolar, mas com o próprio espaço no
     // fim da página. Assim o rodapé rola até ficar acima do aviso, e o espaço some junto com ele.
     // data-barra-de-baixo: a página rola por baixo de propósito (a skill conferir-responsivo não conta esse texto).
-    <div data-barra-de-baixo className="pointer-events-none sticky inset-x-0 bottom-0 z-40 pb-[max(16px,env(safe-area-inset-bottom))] print:hidden">
+    <div ref={faixa} data-barra-de-baixo className="pointer-events-none sticky inset-x-0 bottom-0 z-40 pb-[max(16px,env(safe-area-inset-bottom))] print:hidden">
       <div className="conteudo-site">
         <div
           ref={regiao}
