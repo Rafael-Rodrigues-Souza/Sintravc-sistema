@@ -425,6 +425,39 @@ test("espera visível: a aba tocada esmaece enquanto a página nova não chega",
   await expect(aba.locator("[data-carregando]")).toHaveCount(0);
 });
 
+test("menu do celular: o item tocado esmaece e o menu só fecha quando a página nova chega (E88) @responsivo", async ({ page, hasTouch, baseURL }) => {
+  await semAvisoDeCookies(page, baseURL);
+  const soltar = await segurarPaginaNova(page);
+  await page.goto("/contato");
+  test.skip(!telaEstreita(page), "o menu do celular é das telas estreitas");
+  const abrir = page.getByRole("button", { name: "Abrir menu" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
+
+  // Do meio da página, por um item do submenu.
+  await page.evaluate(() => scrollTo(0, 400));
+  await apertar(abrir, hasTouch);
+  await apertar(menu.getByRole("button", { name: "Sindicato" }), hasTouch);
+  const item = menu.getByRole("link", { name: "Diretoria" });
+  await expect(item).toHaveCSS("touch-action", "manipulation");
+  await apertar(item, hasTouch);
+  await conferirEspera(item);
+  await expect(menu).toBeVisible();
+  await soltar();
+  await expect(page.getByRole("heading", { level: 1, name: "Diretoria" })).toBeVisible();
+  await expect(menu).toBeHidden();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+
+  // O item da página em que a pessoa já está só fecha o menu.
+  await apertar(abrir, hasTouch);
+  await apertar(menu.getByRole("link", { name: "Diretoria" }), hasTouch);
+  await expect(menu).toBeHidden();
+
+  // O Voltar troca a página e não reabre o menu.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/contato$/);
+  await expect(menu).toBeHidden();
+});
+
 test("submenu do site: depois de um clique com o mouse, o clique sem ponteiro (leitor de tela, voz) volta a abrir e fechar", async ({ page }) => {
   await page.goto("/contato");
   const menu = page.getByRole("navigation", { name: "Principal" });

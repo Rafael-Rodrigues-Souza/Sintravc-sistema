@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
+import { AoCarregarLink } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Button } from "@/components/ui/button";
 import { JANELA_ESMAECE } from "@/components/ui/janela";
@@ -21,19 +22,20 @@ const botaoRedondo =
 
 const linha = "flex min-h-14 w-full items-center gap-3 border-b border-borda-padrao text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset";
 
-function ItemDoMenu({ item, caminho, aoNavegar }: { item: ItemDeMenu; caminho: string; aoNavegar: () => void }) {
+function ItemDoMenu({ item, caminho, aoNavegar }: { item: ItemDeMenu; caminho: string; aoNavegar: (href: string) => void }) {
   const ativo = estaAtivo(item, caminho);
   return (
     <li>
-      <Link href={item.href} aria-current={ativo ? "page" : undefined} onClick={aoNavegar} className={cn(linha, "text-[18px] font-bold text-texto-primario")}>
+      <Link href={item.href} aria-current={ativo ? "page" : undefined} onClick={() => aoNavegar(item.href)} className={cn(linha, "text-[18px] font-bold text-texto-primario")}>
         <span aria-hidden className={cn("h-6 w-1 rounded-full", ativo ? "bg-destaque-amarelo" : "hidden")} />
         {item.rotulo}
+        <AoCarregarLink />
       </Link>
     </li>
   );
 }
 
-function GrupoDoMenu({ grupo, caminho, aoNavegar }: { grupo: GrupoDeMenu; caminho: string; aoNavegar: () => void }) {
+function GrupoDoMenu({ grupo, caminho, aoNavegar }: { grupo: GrupoDeMenu; caminho: string; aoNavegar: (href: string) => void }) {
   const [aberto, setAberto] = useState(() => estaAtivo(grupo, caminho));
   const id = `submenu-${grupo.id}`;
   return (
@@ -50,13 +52,14 @@ function GrupoDoMenu({ grupo, caminho, aoNavegar }: { grupo: GrupoDeMenu; caminh
               <Link
                 href={item.href}
                 aria-current={ativo ? "page" : undefined}
-                onClick={aoNavegar}
+                onClick={() => aoNavegar(item.href)}
                 className={cn(
                   "texto-navegacao flex min-h-11 items-center rounded-md pl-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
                   ativo ? "text-destaque-azul" : "text-texto-secundario",
                 )}
               >
                 {item.rotulo}
+                <AoCarregarLink />
               </Link>
             </li>
           );
@@ -74,7 +77,16 @@ export function MenuMobile() {
   const [aberto, setAberto] = useState(false);
   const caminho = usePathname();
   const { contato } = useSite();
-  const fechar = () => setAberto(false);
+  // Tocar num item não fecha o menu na hora: ele esmaece e o menu fecha quando a página nova chega (E88).
+  const [caminhoAnterior, setCaminhoAnterior] = useState(caminho);
+  if (caminho !== caminhoAnterior) {
+    setCaminhoAnterior(caminho);
+    setAberto(false);
+  }
+  // Na própria página o endereço não muda, e quem fecha é o toque.
+  const aoNavegar = (href: string) => {
+    if (href === caminho) setAberto(false);
+  };
 
   return (
     <div className="flex items-center gap-2 lg:hidden">
@@ -103,9 +115,9 @@ export function MenuMobile() {
               <ul>
                 {MENU_PRINCIPAL.map((entrada) =>
                   ehGrupo(entrada) ? (
-                    <GrupoDoMenu key={entrada.rotulo} grupo={entrada} caminho={caminho} aoNavegar={fechar} />
+                    <GrupoDoMenu key={entrada.rotulo} grupo={entrada} caminho={caminho} aoNavegar={aoNavegar} />
                   ) : (
-                    <ItemDoMenu key={entrada.href} item={entrada} caminho={caminho} aoNavegar={fechar} />
+                    <ItemDoMenu key={entrada.href} item={entrada} caminho={caminho} aoNavegar={aoNavegar} />
                   ),
                 )}
               </ul>

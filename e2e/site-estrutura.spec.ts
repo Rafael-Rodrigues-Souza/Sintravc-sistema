@@ -178,6 +178,39 @@ test.describe("aviso de cookies não cobre o fim da página (#69, E56)", { tag: 
   });
 });
 
+for (const [tela, viewport] of [
+  ["computador", { width: 1280, height: 720 }],
+  ["celular", { width: RESPONSIVO.perfis.celular.largura, height: RESPONSIVO.perfis.celular.altura }],
+] as const) {
+  test(`aviso de cookies aberto: com o Tab, o foco nunca fica escondido atrás dele, na largura de ${tela} (E88)`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/sindicato/diretoria");
+    await expect(avisoCookies(page)).toBeVisible();
+    await semAnimacao(page);
+    const cobertos: string[] = [];
+    let vistos = 0;
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press("Tab");
+      const foco = await page.evaluate(() => {
+        const e = document.activeElement!;
+        const aviso = document.querySelector('[aria-label="Aviso de cookies"]')!;
+        return { noAviso: aviso.contains(e), naPagina: !!e.closest("main, footer"), fim: e.getBoundingClientRect().bottom, aviso: aviso.getBoundingClientRect().top, nome: e.textContent!.trim().slice(0, 40), rolagem: scrollY };
+      });
+      if (foco.noAviso) {
+        // Chegar aos botões do aviso não mexe na página: ele já está na tela.
+        await page.keyboard.press("Tab");
+        expect(await page.evaluate(() => scrollY)).toBe(foco.rolagem);
+        break;
+      }
+      if (!foco.naPagina) continue;
+      vistos++;
+      if (foco.fim > foco.aviso) cobertos.push(foco.nome);
+    }
+    expect(vistos).toBeGreaterThan(10);
+    expect(cobertos).toEqual([]);
+  });
+}
+
 test.describe("aviso de cookies quando o servidor não grava a escolha (E56, E23)", () => {
   test("o aviso continua na tela e um aviso rápido pede para tentar de novo; depois, a escolha é gravada", async ({ page, context }) => {
     // A escolha é gravada por uma server action (POST com o cabeçalho next-action): aqui ela falha.
