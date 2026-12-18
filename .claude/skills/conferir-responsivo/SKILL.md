@@ -28,6 +28,7 @@ RESPONSIVO_EMAIL=... RESPONSIVO_SENHA=... RESPONSIVO_TOTP=... \
 
 - As rotas vão sem a barra inicial, e `inicio` é a página inicial (o Git Bash do Windows estraga argumentos que começam com `/`).
 - `--rapido` dobra o passo da varredura e usa só duas alturas, para uma olhada rápida. A conferência de verdade é sem ele.
+- `--reduzir-movimento` abre as telas com o “reduzir movimento” do aparelho ligado (E83).
 - `--url` muda o endereço (padrão `http://localhost:3000`).
 
 O script faz duas passadas, nos temas claro e escuro:
