@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contarPalavras, limparCorpo, midiasDoCorpo, semTextoAlternativo, tempoDeLeitura } from "./corpo";
+import { contarPalavras, limparCorpo, midiasDoCorpo, semTextoAlternativo, tempoDeLeitura, trocarEnderecosDasImagens } from "./corpo";
 
 const MIDIA = "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
 const p = (...content: unknown[]) => ({ type: "paragraph", content });
@@ -101,5 +101,26 @@ describe("semTextoAlternativo (RN15)", () => {
 
   it("qualquer texto conta como preenchido", () => {
     expect(semTextoAlternativo("Ônibus da frota")).toBe(false);
+  });
+});
+
+describe("trocarEnderecosDasImagens: largura e altura da Mídia no site (#101, E87)", () => {
+  const id = "01a28590-b1fd-7425-877c-97c0144b60ee";
+  const doc = { type: "doc" as const, content: [{ type: "image", attrs: { midiaId: id, src: "x", alt: "Foto", title: "" } }] };
+  const atributos = (imagem: Parameters<typeof trocarEnderecosDasImagens>[1]) =>
+    (trocarEnderecosDasImagens(doc, imagem).content?.[0] as { attrs: Record<string, unknown> }).attrs;
+
+  it("leva a largura e a altura gravadas na Mídia, para o texto não pular quando a foto chega", () => {
+    expect(atributos(() => ({ url: "https://s3/a.jpg", srcSet: "a-480.webp 480w", largura: 2400, altura: 1600 }))).toMatchObject({
+      src: "https://s3/a.jpg",
+      largura: 2400,
+      altura: 1600,
+    });
+  });
+
+  it("sem as duas medidas, não inventa nenhuma", () => {
+    const sem = atributos(() => ({ url: "https://s3/a.jpg", largura: 2400, altura: null }));
+    expect(sem).not.toHaveProperty("largura");
+    expect(sem).not.toHaveProperty("altura");
   });
 });

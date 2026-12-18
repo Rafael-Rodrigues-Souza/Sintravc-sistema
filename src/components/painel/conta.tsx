@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import { AvatarDaPessoa, CartaoDaPessoa, type PessoaDaConta } from "@/components/painel/avatar-da-pessoa";
 import { EditarPerfil } from "@/components/painel/editar-perfil";
 import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
+import { TemaNoMenu } from "@/components/painel/tema-no-menu";
 import { AlternarTemaSite } from "@/components/site/alternar-tema-site";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { armazemDoNavegador, limparAoSair } from "@/lib/conteudos/fila-rascunho";
@@ -115,7 +116,7 @@ export function MenuDaConta() {
           {/* O mesmo sol e lua do site (E78): segue o aparelho até a pessoa escolher. */}
           <div className="flex min-h-11 items-center justify-between gap-3 px-3">
             <span className="texto-pequeno text-texto-primario">Tema</span>
-            <AlternarTemaSite noMenu />
+            <TemaNoMenu />
           </div>
           <DropdownMenu.Separator className="mx-2 my-1 h-px bg-borda-padrao" />
           <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={() => sairDoPainel(pessoa, sair)}>

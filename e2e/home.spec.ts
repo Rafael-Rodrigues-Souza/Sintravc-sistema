@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
@@ -316,6 +316,112 @@ test("ao abrir, o primeiro slide não anima e a foto dele carrega logo; a capa d
   // Na troca, sim: a foto assenta e o texto sobe.
   await traco(page, 2, 2).click();
   await expect.poll(iniciadas).toEqual(expect.arrayContaining(["scale", "translate"]));
+});
+
+/** Os endereços (src e srcset) da foto do primeiro slide, lidos numa aba à parte, para a aba do teste começar sem cache. */
+async function fotoDoPrimeiro(browser: Browser, baseURL: string | undefined) {
+  const contexto = await browser.newContext({ baseURL });
+  try {
+    const page = await contexto.newPage();
+    await page.goto("/");
+    return await page
+      .getByTestId("slide-home")
+      .first()
+      .locator("img")
+      .evaluate((i: HTMLImageElement) => [
+        i.src,
+        ...i.srcset
+          .split(",")
+          .map((c) => c.trim().split(" ")[0])
+          .filter((c): c is string => !!c)
+          .map((c) => new URL(c, location.href).href),
+      ]);
+  } finally {
+    await contexto.close();
+  }
+}
+
+const fotoDoSlide = (page: Page, n: number) => page.getByTestId("slide-home").nth(n - 1).locator("img");
+const chegou = (foto: Locator) => expect.poll(() => foto.evaluate((i: HTMLImageElement) => !!i.currentSrc && i.complete)).toBe(true);
+
+test.describe("carrossel: as fotos dos outros slides esperam a do primeiro (E87)", () => {
+  test.beforeEach(async () => {
+    await carrosselComDois(`Home e2e fotos ${Date.now()}`);
+  });
+
+  test("enquanto a foto do primeiro não chega, a do segundo não baixa; quando chega, baixa", async ({ page, browser, baseURL }) => {
+    const primeira = await fotoDoPrimeiro(browser, baseURL);
+    let soltar!: () => void;
+    const segura = new Promise<void>((r) => (soltar = r));
+    let avisarPedida!: () => void;
+    const pedida = new Promise<void>((r) => (avisarPedida = r));
+    await page.route((u) => primeira.includes(u.href), async (rota) => {
+      avisarPedida();
+      await segura;
+      await rota.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await pedida;
+    // O data-movimento sai do mesmo commit dos efeitos que liberariam as outras fotos: depois dele, sem espera, a
+    // foto do segundo já teria endereço se não esperasse a do primeiro.
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+    await expect(fotoDoSlide(page, 2)).not.toHaveAttribute("src");
+    await expect(fotoDoSlide(page, 2)).not.toHaveAttribute("srcset");
+
+    soltar();
+    await chegou(fotoDoSlide(page, 1));
+    await expect(fotoDoSlide(page, 2)).toHaveAttribute("src", /./);
+    await chegou(fotoDoSlide(page, 2));
+  });
+
+  test("se a foto do primeiro falha, a do segundo baixa mesmo assim", async ({ page, browser, baseURL }) => {
+    const primeira = await fotoDoPrimeiro(browser, baseURL);
+    await page.route((u) => primeira.includes(u.href), (rota) => rota.abort());
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(fotoDoSlide(page, 2)).toHaveAttribute("src", /./);
+    await chegou(fotoDoSlide(page, 2));
+  });
+
+  test("se a foto do primeiro chega antes de a página ficar pronta, a do segundo baixa mesmo assim", async ({ page }) => {
+    // Segura o JavaScript até a foto do primeiro terminar: o onLoad dela acontece antes de o React estar na página.
+    // Sem .catch: se a foto não terminar antes, o JavaScript não chega e o teste falha, em vez de passar pelo onLoad.
+    await page.route(/\/_next\/static\/chunks\/.+\.js$/, async (rota) => {
+      await page.waitForFunction(() => (document.querySelector("[data-testid=slide-home] img") as HTMLImageElement | null)?.complete === true);
+      await rota.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+    await expect(fotoDoSlide(page, 2)).toHaveAttribute("src", /./);
+    await chegou(fotoDoSlide(page, 2));
+  });
+
+  test("o slide escolhido antes de a foto do primeiro chegar baixa a sua na hora e não a perde ao sair", async ({ page, browser, baseURL }) => {
+    const primeira = await fotoDoPrimeiro(browser, baseURL);
+    await page.route((u) => primeira.includes(u.href), () => {
+      // Nunca responde: a foto do primeiro fica pendente o teste todo.
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+    await traco(page, 2, 2).click();
+    await expect(ativo(page)).toHaveAttribute("aria-label", "2 de 2");
+    await chegou(fotoDoSlide(page, 2));
+    expect(await fotoDoSlide(page, 1).evaluate((i: HTMLImageElement) => i.complete)).toBe(false);
+    // De volta ao primeiro, a foto do segundo fica: ele ainda esmaece e não precisa baixar de novo.
+    await traco(page, 1, 2).click();
+    await expect(ativo(page)).toHaveAttribute("aria-label", "1 de 2");
+    await expect(fotoDoSlide(page, 2)).toHaveAttribute("src", /./);
+  });
+
+  test("na troca sozinha, a foto do próximo slide já chegou: não pisca", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(carrossel(page)).toHaveAttribute("data-movimento", "normal");
+    await page.mouse.move(0, 0);
+    // Antes de o relógio andar até a troca, a do próximo já baixou.
+    await chegou(fotoDoSlide(page, 2));
+    await page.clock.runFor(8_500);
+    await expect(ativo(page)).toHaveAttribute("aria-label", "2 de 2");
+  });
 });
 
 test("carrossel: o degradê cobre a foto também no meio da troca (a logo da capa do Rádio não aparece)", async ({ page }) => {

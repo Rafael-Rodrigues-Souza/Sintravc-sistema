@@ -36,6 +36,9 @@ const botaoRedondo =
  *   preferência: o servidor e o navegador desenham o mesmo HTML (lição do E58).
  * - Setas e traços (um por slide, o atual mais longo e amarelo; tocar num traço vai ao slide), ← e →
  *   com o foco dentro, e deslize do dedo de lado.
+ * - Fotos (E87): as dos outros slides só começam a baixar quando a do primeiro chega (ou falha), para não
+ *   disputarem a rede com ela, que é o LCP da Home. O slide que fica ativo antes disso baixa a sua na hora e
+ *   não a perde depois.
  */
 export function CarrosselHome({
   slides,
@@ -55,10 +58,22 @@ export function CarrosselHome({
   const [focoDentro, setFocoDentro] = React.useState(false);
   const [anunciar, setAnunciar] = React.useState(false);
   const [reduzMovimento, setReduzMovimento] = React.useState<boolean | null>(null);
+  /** A foto do primeiro slide chegou ou falhou: as outras podem baixar (E87). */
+  const [outrasLiberadas, setOutrasLiberadas] = React.useState(false);
+  /** Slides que já foram o ativo: a foto deles não some ao sair (ainda esmaecendo), nem baixa de novo. */
+  const [jaAtivos, setJaAtivos] = React.useState<ReadonlySet<number>>(() => new Set([0]));
+  const primeiraFoto = React.useRef<HTMLImageElement>(null);
+  const liberarOutras = React.useCallback(() => setOutrasLiberadas(true), []);
+  // A foto pode ter chegado antes de o React assumir a página: aí o onLoad não vem.
+  React.useEffect(() => {
+    if (primeiraFoto.current?.complete) liberarOutras();
+  }, [liberarOutras]);
 
   const total = slides.length;
   const indice = Math.min(atual, total - 1);
   const varios = total > 1;
+  // Guardado durante o render (padrão do React para lembrar algo do render anterior), sem um efeito a mais.
+  if (!jaAtivos.has(indice)) setJaAtivos(new Set(jaAtivos).add(indice));
 
   React.useEffect(() => {
     const consulta = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -183,7 +198,13 @@ export function CarrosselHome({
                   ativo ? "opacity-100 delay-200" : "invisible opacity-0",
                 )}
               >
-                <Slide slide={s} primeiro={i === 0} />
+                <Slide
+                  slide={s}
+                  primeiro={i === 0}
+                  carregar={ativo || outrasLiberadas || jaAtivos.has(i)}
+                  fotoRef={i === 0 ? primeiraFoto : undefined}
+                  aoTerminar={i === 0 ? liberarOutras : undefined}
+                />
               </div>
             );
           })}
@@ -199,14 +220,30 @@ export function CarrosselHome({
   );
 }
 
-function Slide({ slide: s, primeiro }: { slide: SlideNaTela; primeiro: boolean }) {
+function Slide({
+  slide: s,
+  primeiro,
+  carregar,
+  fotoRef,
+  aoTerminar,
+}: {
+  slide: SlideNaTela;
+  primeiro: boolean;
+  /** Sem endereço, a foto não baixa (E87). O slide fora da vez fica invisível: não aparece o vazio. */
+  carregar: boolean;
+  fotoRef?: React.Ref<HTMLImageElement>;
+  aoTerminar?: () => void;
+}) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- capa da Mídia, do Rádio Chofer ou foto da Chamada; só a primeira carrega logo (LCP) */}
       <img
-        src={s.imagem.url}
-        srcSet={s.imagem.srcSet}
+        ref={fotoRef}
+        src={carregar ? s.imagem.url : undefined}
+        srcSet={carregar ? s.imagem.srcSet : undefined}
         sizes={TAMANHO_DA_IMAGEM.carrossel}
+        onLoad={aoTerminar}
+        onError={aoTerminar}
         alt={s.imagem.alt}
         loading={primeiro ? "eager" : "lazy"}
         fetchPriority={primeiro ? "high" : "auto"}

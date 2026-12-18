@@ -65,6 +65,12 @@ function bloco(no: No, chave: number): React.ReactNode {
             srcSet={typeof no.attrs?.srcSet === "string" ? no.attrs.srcSet : undefined}
             sizes={TAMANHO_DA_IMAGEM.materia}
             alt={String(no.attrs?.alt ?? "")}
+            // Com as medidas, o navegador guarda o espaço da foto na proporção certa (o height: auto do Tailwind
+            // mantém a proporção, sem cortar nem esticar); a foto só baixa perto de aparecer na tela (E87).
+            width={typeof no.attrs?.largura === "number" ? no.attrs.largura : undefined}
+            height={typeof no.attrs?.altura === "number" ? no.attrs.altura : undefined}
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-[16px] object-cover"
           />
           {legenda ? <figcaption className="texto-pequeno text-texto-secundario">{legenda}</figcaption> : null}

@@ -38,10 +38,13 @@ export async function apagarNoticiaComCapa(titulo: string) {
       select c.id, n.capa_midia_id as capa from conteudo c join noticia n on n.conteudo_id = c.id where c.titulo = ${titulo}`,
   );
   for (const { id, capa } of linhas) {
+    // A capa e as fotos do corpo: o que a notícia usa da Mídia sai junto.
+    const usadas = await consultar((sql) => sql<{ midia: string }[]>`select midia_id as midia from midia_uso where dono_id = ${id}`);
+    const fotos = [...new Set([capa, ...usadas.map((u) => u.midia)].filter((m): m is string => !!m))];
     await consultar((sql) => sql`delete from conteudo where id = ${id} returning id`);
-    if (capa) {
-      await consultar((sql) => sql`delete from midia_uso where midia_id = ${capa} returning midia_id`);
-      await consultar((sql) => sql`delete from midia where id = ${capa} returning id`);
+    for (const foto of fotos) {
+      await consultar((sql) => sql`delete from midia_uso where midia_id = ${foto} returning midia_id`);
+      await consultar((sql) => sql`delete from midia where id = ${foto} returning id`);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { ehMarcador } from "@/lib/config-site/esquema";
+import { ehMarcador } from "@/lib/config-site/marcador";
 import { cn } from "@/lib/utils";
 
 /**

@@ -89,8 +89,3 @@ export const esquemaConfigSite = z.object({
 });
 
 export type ConfigSite = z.infer<typeof esquemaConfigSite>;
-
-/** Texto pendente (D5): começa com “[” e termina com “]”. */
-export function ehMarcador(valor: string): boolean {
-  return /^\[.*\]$/s.test(valor.trim());
-}

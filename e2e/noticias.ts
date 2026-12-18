@@ -1,12 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 
+import { usarFerramentaDoCorpo } from "./responsivo";
+
 /**
  * Escreve e publica uma notícia pelo editor, como a pessoa faria (comunicados, notícias no site).
  * Com `fixar`, marca “Fixar no topo de Notícias” (a data sugerida fica) antes de publicar (E59).
  * Com `capa`, envia uma imagem de capa pelo seletor e usa o texto como texto alternativo (o carrossel
  * da Home só aceita notícia com capa, E62). `capaLargura` muda o tamanho da foto (16:9) enviada. Com
  * `fonte`, acrescenta um link em “Fontes, links e anexos” (só na tela larga, onde a seção fica aberta).
+ * Com `fotoNoCorpo`, põe uma foto pela barra do corpo depois de um texto longo (#101).
  */
 export async function publicarNoticiaPelaTela(
   page: Page,
@@ -18,7 +21,17 @@ export async function publicarNoticiaPelaTela(
     capa,
     capaLargura = 1200,
     fonte,
-  }: { categoria?: string; linhaFina?: string; fixar?: boolean; capa?: string; capaLargura?: number; fonte?: { titulo: string; url: string } } = {},
+    fotoNoCorpo,
+  }: {
+    categoria?: string;
+    linhaFina?: string;
+    fixar?: boolean;
+    capa?: string;
+    capaLargura?: number;
+    fonte?: { titulo: string; url: string };
+    /** Texto alternativo de uma foto de 2400 × 1600 no fim de um corpo longo, pela barra do corpo. */
+    fotoNoCorpo?: string;
+  } = {},
 ) {
   await page.goto("/painel/conteudos/noticia/nova");
   const salvo = () => expect(page.getByTestId("status-do-salvamento")).toContainText("Salvo automaticamente às");
@@ -28,6 +41,22 @@ export async function publicarNoticiaPelaTela(
   await page.getByLabel("Lide").fill("O plantão funciona das 8h às 17h, na sede do sindicato.");
   await page.getByRole("textbox", { name: "Corpo da notícia" }).click();
   await page.keyboard.type("Leve contracheques e documento com foto.");
+  if (fotoNoCorpo) {
+    // Texto longo antes da foto: ela fica bem abaixo da primeira tela, longe do carregamento antecipado do navegador.
+    await page.keyboard.type("\nO atendimento segue a ordem de chegada e cada pessoa sai com o protocolo do pedido em mãos.".repeat(60));
+    await page.keyboard.press("Enter");
+    await usarFerramentaDoCorpo(page, "Imagem da Mídia", false);
+    const seletor = page.getByRole("dialog", { name: "Imagem no corpo da notícia" });
+    const foto = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: "#02488d" } }).png().toBuffer();
+    const nome = `corpo-${Date.now()}.png`;
+    await seletor.getByTestId("entrada-arquivos").setInputFiles({ name: nome, mimeType: "image/png", buffer: foto });
+    await expect(seletor.getByRole("button", { name: nome, pressed: true })).toBeVisible();
+    await seletor.getByRole("button", { name: "Usar este arquivo" }).click();
+    const detalhes = page.getByRole("dialog", { name: "Imagem no corpo" });
+    await detalhes.getByLabel("Texto alternativo").fill(fotoNoCorpo);
+    await detalhes.getByRole("button", { name: "Inserir imagem" }).click();
+    await expect(page.getByRole("textbox", { name: "Corpo da notícia" }).getByRole("img", { name: fotoNoCorpo })).toBeVisible();
+  }
   await page.getByLabel("Assinatura").fill("Redação SINTRAVC");
   await page.getByLabel("Categoria").selectOption({ label: categoria });
   await salvo();
