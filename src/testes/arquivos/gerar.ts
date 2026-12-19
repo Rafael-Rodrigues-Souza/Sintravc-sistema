@@ -79,6 +79,16 @@ export function heicGirado(): Uint8Array {
   return new Uint8Array(novo);
 }
 
+/** O HEIC de exemplo com outra largura e altura declaradas (caixas `ispe`). A imagem por dentro não muda. */
+export function heicQueDeclara(largura: number, altura: number): Uint8Array {
+  const b = Buffer.from(heicDeExemplo());
+  for (let i = b.indexOf("ispe"); i >= 0; i = b.indexOf("ispe", i + 4)) {
+    b.writeUInt32BE(largura, i + 8);
+    b.writeUInt32BE(altura, i + 12);
+  }
+  return new Uint8Array(b);
+}
+
 /** Foto "de celular": deitada (EXIF Orientation 6) e com GPS de Vitória da Conquista. */
 export async function jpgComGps(largura = 4000, altura = 3000): Promise<Uint8Array> {
   const buffer = await sharp({ create: { width: largura, height: altura, channels: 3, background: "#c33" } })
@@ -139,6 +149,24 @@ export function office(tipo: keyof typeof TIPOS_OOXML, { comMacro = false } = {}
     [parte]: strToU8("<x/>"),
     ...(comMacro ? { "word/vbaProject.bin": new Uint8Array([1, 2, 3]) } : {}),
   });
+}
+
+/** Troca a quantidade de itens que o ZIP declara: no registro final comum ou num registro ZIP64 a mais. */
+export function zipQueDeclara(zip: Uint8Array, itens: number, { zip64 = false } = {}): Uint8Array {
+  const fim = zip.length - 22; // registro final do ZIP sem comentário, como o fflate grava
+  if (!zip64) {
+    const b = Buffer.from(zip);
+    b.writeUInt16LE(itens, fim + 8);
+    b.writeUInt16LE(itens, fim + 10);
+    return new Uint8Array(b);
+  }
+  const registro = Buffer.alloc(76);
+  registro.writeUInt32LE(0x06064b50, 0); // registro final do ZIP64 (56 bytes)
+  registro.writeUInt32LE(itens, 32);
+  registro.writeUInt32LE(Buffer.from(zip).readUInt32LE(fim + 16), 48);
+  registro.writeUInt32LE(0x07064b50, 56); // localizador (20 bytes)
+  registro.writeUInt32LE(fim, 64);
+  return new Uint8Array(Buffer.concat([zip.subarray(0, fim), registro, zip.subarray(fim)]));
 }
 
 /** Documento do LibreOffice mínimo: o arquivo `mimetype` vem primeiro e sem compressão. */

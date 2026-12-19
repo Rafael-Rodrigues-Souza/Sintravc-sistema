@@ -1,5 +1,6 @@
 import { conferirSessaoDaEquipe, sessaoRecusada } from "@/lib/acesso/sessao-da-equipe";
 import type { Armazenamento } from "@/lib/armazenamento";
+import { lerCorpoAte } from "@/lib/corpo-limitado";
 import { pode, SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { enviarMidia, limitesDaMidia } from "./enviar";
@@ -14,7 +15,7 @@ const json = (status: number, corpo: unknown) => Response.json(corpo, { status }
  * O que toda rota de envio de arquivo confere antes de ler o arquivo (E39): o Origin precisa ser o
  * do próprio site (um Route Handler não tem a proteção de origem das Server Actions), depois a
  * sessão (com as regras do E05), a permissão e o tamanho. Devolve a resposta de recusa ou quem
- * envia e o arquivo.
+ * envia e o arquivo. O corpo é lido em pedaços e a leitura para no limite, mesmo com tamanho falso (E89).
  */
 export async function receberEnvio(
   request: Request,
@@ -34,10 +35,16 @@ export async function receberEnvio(
   if (!permissao.pode(pessoa.quem)) return json(403, { erro: permissao.recusa });
 
   const { bytes, mensagem } = limite ?? (await limiteDaMidia());
-  const tamanho = Number(request.headers.get("content-length") ?? 0);
-  if (tamanho > bytes + FOLGA_DO_FORMULARIO) return json(413, { erro: mensagem });
+  // O navegador sempre manda o tamanho; sem ele, o envio não veio das telas do painel.
+  if (!request.headers.has("content-length")) {
+    return json(411, { erro: "Não foi possível conferir o tamanho do arquivo. Envie de novo pelo painel." });
+  }
+  const corpo = await lerCorpoAte(request, bytes + FOLGA_DO_FORMULARIO).catch(() => Buffer.alloc(0)); // conexão caiu: 400
+  if (!corpo) return json(413, { erro: mensagem });
 
-  const formulario = await request.formData().catch(() => null);
+  const formulario = await new Response(corpo, { headers: { "content-type": request.headers.get("content-type") ?? "" } })
+    .formData()
+    .catch(() => null);
   const arquivo = formulario?.get("arquivo");
   if (!formulario || !(arquivo instanceof File)) return json(400, { erro: "Escolha um arquivo para enviar." });
   return { quem: pessoa.quem, arquivo, formulario };

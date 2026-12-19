@@ -1,9 +1,13 @@
 import { z } from "zod";
 
+import { lerCorpoAte } from "@/lib/corpo-limitado";
 import { registrarVisualizacao } from "@/lib/noticias-do-site/consultas";
 import { exigir } from "@/lib/permissoes";
 
 export const dynamic = "force-dynamic";
+
+/** O aviso tem só o id da notícia (uns 45 bytes). Proteção técnica, fora do Parametro (E71, E89). */
+const CORPO_MAXIMO_BYTES = 1024;
 
 const esquema = z.object({ id: z.uuid() });
 
@@ -14,9 +18,18 @@ const esquema = z.object({ id: z.uuid() });
  */
 export async function POST(request: Request) {
   exigir({ tipo: "visitante" }, "ver", { tipo: "site_publico" });
-  const corpo = await request.json().catch(() => null);
-  const validado = esquema.safeParse(corpo);
+  const corpo = await lerCorpoAte(request, CORPO_MAXIMO_BYTES).catch(() => Buffer.alloc(0)); // conexão caiu: 400
+  if (!corpo) return new Response(null, { status: 413 });
+  const validado = esquema.safeParse(lerJson(corpo.toString("utf8")));
   if (!validado.success) return new Response(null, { status: 400 });
   await registrarVisualizacao(validado.data.id);
   return new Response(null, { status: 204 });
+}
+
+function lerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
 }

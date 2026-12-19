@@ -20,9 +20,9 @@ function pedido(opcoes: { cookie?: string; arquivo?: File; contentLength?: strin
   const cabecalhos = new Headers({ origin: URL_SITE });
   if (opcoes.cookie) cabecalhos.set("cookie", opcoes.cookie);
   const request = new Request(`${URL_SITE}/api/documentos/pdf`, { method: "POST", headers: cabecalhos, body: corpo });
-  if (!opcoes.contentLength) return request;
+  // O navegador manda o Content-Length, mas o Request do Node não mostra: aqui ele vai à mão.
   const comTamanho = new Headers(request.headers);
-  comTamanho.set("content-length", opcoes.contentLength);
+  comTamanho.set("content-length", opcoes.contentLength ?? String((opcoes.arquivo?.size ?? 0) + 512));
   return new Request(request, { headers: comTamanho });
 }
 

@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { heicDeExemplo, heicGirado, imagem, jpgComGps, pdf, svg } from "@/testes/arquivos/gerar";
+import { heicDeExemplo, heicGirado, heicQueDeclara, imagem, jpgComGps, pdf, svg } from "@/testes/arquivos/gerar";
 
 import { FOTO_LADO_PX, prepararFoto } from "./foto";
 import { FOTO_TAMANHO_MAXIMO_BYTES } from "./limites";
@@ -67,5 +67,12 @@ describe("prepararFoto (E78)", () => {
       await expect(prepararFoto(bytes)).rejects.toMatchObject({ campo: "foto", message: mensagem });
     }
     await expect(prepararFoto(new Uint8Array(FOTO_TAMANHO_MAXIMO_BYTES + 1))).rejects.toMatchObject({ campo: "foto", message: mensagem });
+  });
+
+  it("HEIC pequeno que declara dimensões enormes: recusado com a mensagem, como na Mídia (E89)", async () => {
+    await expect(prepararFoto(heicQueDeclara(12_000, 12_000))).rejects.toMatchObject({
+      campo: "foto",
+      message: "Esta foto é grande demais (mais de 65 megapixels). Diminua o tamanho dela e envie de novo.",
+    });
   });
 });
