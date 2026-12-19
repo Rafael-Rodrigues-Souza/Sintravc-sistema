@@ -8,10 +8,12 @@ import sharp from "sharp";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
+import { heicQueDeclara, office, zipQueDeclara } from "../src/testes/arquivos/gerar";
 import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { consultar } from "./banco";
 import { limparBeneficios, parceiroNoBanco, prepararBeneficios } from "./parceiros";
+import { pedidoEmPedacos } from "./pedido-em-pedacos";
 import { entrarComo, pdfComTexto, semAnimacao, semRolagemLateral, telaEstreita, TOLERANCIA } from "./responsivo";
 
 type Pessoas = Record<"com" | "atd", PessoaDeTeste>;
@@ -141,6 +143,24 @@ test("US27 · Comunicação envia, descreve e exclui um arquivo da Mídia", asyn
   await expect(cartao(page, "assembleia-outubro.png")).toHaveCount(0);
 
   expect(await atividadesDaMidia("assembleia-outubro.png")).toEqual(["midia.enviar", "midia.excluir"]);
+});
+
+test("E89 · foto e documento adulterados são recusados com a mensagem na tela, e o envio sem tamanho também", async ({ page, baseURL }) => {
+  await entrar(page, pessoas.com);
+  await expect(page.getByRole("heading", { name: "Mídia", level: 1 })).toBeVisible();
+
+  await enviar(page, "foto-enorme.heic", Buffer.from(heicQueDeclara(12_000, 12_000)), "image/heic");
+  await expect(page.getByRole("alert").filter({ hasText: "foto-enorme.heic" })).toContainText(
+    "Esta foto é grande demais (mais de 65 megapixels). Diminua o tamanho dela e envie de novo.",
+  );
+  await enviar(page, "ata-adulterada.docx", Buffer.from(zipQueDeclara(office("docx"), 4_000_000_000, { zip64: true })), "application/octet-stream");
+  await expect(page.getByRole("alert").filter({ hasText: "ata-adulterada.docx" })).toContainText("Formato não aceito.");
+
+  // Pedido montado fora do navegador, com a sessão da pessoa e sem dizer o tamanho.
+  const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
+  expect(
+    await pedidoEmPedacos(`${baseURL}/api/midia`, 30, { cookie, origin: baseURL!, "content-type": "multipart/form-data; boundary=x" }),
+  ).toBe(411);
 });
 
 test("CA-US27.2 · arquivo em uso não pode ser excluído e mostra onde é usado", async ({ page }) => {

@@ -9,6 +9,7 @@ import { semAvisoDeCookies } from "./dados-do-site";
 import { apertar } from "./entrar";
 import { segurarPaginaNova } from "./espera";
 import { publicarNoticiaPelaTela } from "./noticias";
+import { pedidoEmPedacos } from "./pedido-em-pedacos";
 import { acaoDaLinha, entrarComo, pessoas, semRolagemLateral } from "./responsivo";
 
 // Notícias no site (US02, RF02, RN58, E30, E59; CA-US02.1, CA-US02.2, CA-US21.6 a CA-US21.8) pela
@@ -176,6 +177,11 @@ test.describe("Notícias no site", () => {
     expect(cookiesDoContador.length).toBeGreaterThan(0);
     expect(cookiesDoContador.every((c) => c === "")).toBe(true);
     await visitante.close();
+  });
+
+  test("E89 · “Mais lidas” recusa corpo grande em pedaços, sem esperar o fim, e o site segue no ar", async ({ request, baseURL }) => {
+    expect(await pedidoEmPedacos(`${baseURL}/api/noticias/visualizacao`, 30, { "content-type": "application/json" })).toBe(413);
+    expect((await request.get("/api/saude")).status()).toBe(200);
   });
 
   test("prévia do link: sem capa, a imagem padrão do SINTRAVC; com descrição da linha fina (P4, comentário da #15)", async ({ page, baseURL }) => {
