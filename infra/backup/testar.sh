@@ -95,6 +95,16 @@ id=$(curl -s "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" |
 texto=$(curl -s "http://mailpit:8025/api/v1/message/$id" | grep -o '"Text":".*","HTML"')
 conferir "segredo no erro vira [oculto]" "$(printf '%s' "$texto" | grep -c 'segredo_que_vazou')/$(printf '%s' "$texto" | grep -c 'oculto')" "0/1"
 curl -s -X DELETE "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" > /dev/null
+# Com usuário e senha, o alerta só sai por conexão segura (E90). O Mailpit aceita senha, mas não tem TLS.
+for seguro in false true; do
+  log=$(SMTP_USUARIO=backup SMTP_SENHA=senha_do_smtp SMTP_SECURE=$seguro DATABASE_URL="$SERVIDOR/banco_que_nao_existe" backup agora 2>&1) || true
+  sleep 1
+  alertas=$(curl -s "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p')
+  conferir "SMTP_SECURE=$seguro: com senha e sem conexão segura, o alerta não sai" "$alertas" "0"
+  conferir "SMTP_SECURE=$seguro: e o log mostra o erro do envio" "$(printf '%s' "$log" | grep -c -e '^curl: ([0-9]*)' -e 'alerta por e-mail também falhou')" "2"
+  conferir "SMTP_SECURE=$seguro: sem a senha" "$(printf '%s' "$log" | grep -c 'senha_do_smtp')" "0"
+  curl -s -X DELETE "http://mailpit:8025/api/v1/search?query=to:$BACKUP_ALERTA_EMAIL" > /dev/null
+done
 
 if [ "$falhas" -gt 0 ]; then
   echo "$falhas conferência(s) falharam." >&2

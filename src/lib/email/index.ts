@@ -9,6 +9,8 @@ export function opcoesSmtp(env: EnvEmail): SMTPTransport.Options {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
+    // Com senha, só por conexão segura: sem isto, o nodemailer segue aberto se o servidor não oferecer TLS (E90).
+    requireTLS: env.SMTP_USUARIO ? true : undefined,
     auth: env.SMTP_USUARIO ? { user: env.SMTP_USUARIO, pass: env.SMTP_SENHA ?? "" } : undefined,
   };
 }
