@@ -5,12 +5,14 @@ import { banco } from "@/lib/db";
 import { midia } from "@/lib/db/schema";
 import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
 import { heicDeExemplo, imagem } from "@/testes/arquivos/gerar";
+import { corpoEmPedacos } from "@/testes/corpo-em-pedacos";
 import { sessaoDe } from "@/testes/sessao";
 
 import { tratarEnvioMidia } from "./rota-envio";
 
 const URL_SITE = "http://localhost:3000";
 const HORA = 60 * 60 * 1000;
+const MB = 1024 * 1024;
 
 async function pedido(opcoes: { cookie?: string; origin?: string | null; arquivo?: File; contentLength?: string }) {
   const corpo = new FormData();
@@ -19,13 +21,22 @@ async function pedido(opcoes: { cookie?: string; origin?: string | null; arquivo
   if (opcoes.cookie) cabecalhos.set("cookie", opcoes.cookie);
   if (opcoes.origin !== null) cabecalhos.set("origin", opcoes.origin ?? URL_SITE);
   const request = new Request(`${URL_SITE}/api/midia`, { method: "POST", headers: cabecalhos, body: corpo });
-  if (opcoes.contentLength) {
-    // O Request calcula o Content-Length do FormData; para simular um corpo grande, troca o cabeçalho.
-    const comTamanho = new Headers(request.headers);
-    comTamanho.set("content-length", opcoes.contentLength);
-    return new Request(request, { headers: comTamanho });
-  }
-  return request;
+  // O navegador manda o Content-Length, mas o Request do Node não mostra: aqui ele vai à mão.
+  const comTamanho = new Headers(request.headers);
+  comTamanho.set("content-length", opcoes.contentLength ?? String((opcoes.arquivo?.size ?? 0) + 512));
+  return new Request(request, { headers: comTamanho });
+}
+
+/** Envio de 30 MB em pedaços, com os cabeçalhos dados. */
+function envioEmPedacos(cookie: string, cabecalhos: Record<string, string>) {
+  const { fluxo, lidos } = corpoEmPedacos(30 * MB);
+  const request = new Request(`${URL_SITE}/api/midia`, {
+    method: "POST",
+    headers: { cookie, origin: URL_SITE, "content-type": "multipart/form-data; boundary=x", ...cabecalhos },
+    body: fluxo,
+    duplex: "half",
+  } as RequestInit);
+  return { request, lidos };
 }
 
 const png = async () => new File([await imagem("png")], "logo.png", { type: "image/png" });
@@ -88,6 +99,31 @@ describe("POST /api/midia (tratarEnvioMidia)", () => {
     );
     expect(resposta.status).toBe(413);
     expect(await resposta.json()).toEqual({ erro: expect.stringContaining("10 MB") });
+  });
+
+  it("sem tamanho declarado: 411, sem ler o corpo (E89)", async () => {
+    const { request, lidos } = envioEmPedacos(await sessaoDe("COM"), {});
+    const resposta = await tratarEnvioMidia(request, { urlSite: URL_SITE });
+    expect(resposta.status).toBe(411);
+    expect(await resposta.json()).toEqual({ erro: expect.stringContaining("tamanho do arquivo") });
+    expect(lidos()).toBeLessThan(MB);
+  });
+
+  it("tamanho falso: 413, e a leitura para ao passar do limite (E89)", async () => {
+    const { request, lidos } = envioEmPedacos(await sessaoDe("COM"), { "content-length": "1000" });
+    const resposta = await tratarEnvioMidia(request, { urlSite: URL_SITE });
+    expect(resposta.status).toBe(413);
+    expect(lidos()).toBeLessThan(11 * MB);
+  });
+
+  it("arquivo com exatamente o limite da Mídia ainda passa (E89)", async () => {
+    const cookie = await sessaoDe("COM");
+    const logo = await imagem("png");
+    const bytes = new Uint8Array(10 * MB); // o PNG termina antes; o resto é enchimento
+    bytes.set(logo);
+    const arquivo = new File([bytes], "logo.png", { type: "image/png" });
+    const { armazenamento } = armazenamentoEmMemoria();
+    expect((await tratarEnvioMidia(await pedido({ cookie, arquivo }), { urlSite: URL_SITE, armazenamento })).status).toBe(201);
   });
 
   it("formato recusado: 422 com a mensagem de formato", async () => {

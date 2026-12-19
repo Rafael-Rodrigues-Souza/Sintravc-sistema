@@ -19,9 +19,9 @@ async function envio(opcoes: { cookie?: string; origin?: string | null; bytes?: 
   if (opcoes.cookie) cabecalhos.set("cookie", opcoes.cookie);
   if (opcoes.origin !== null) cabecalhos.set("origin", opcoes.origin ?? URL_SITE);
   const request = new Request(`${URL_SITE}/api/equipe/foto`, { method: "POST", headers: cabecalhos, body: corpo });
-  if (!opcoes.contentLength) return request;
+  // O navegador manda o Content-Length, mas o Request do Node não mostra: aqui ele vai à mão.
   const comTamanho = new Headers(request.headers);
-  comTamanho.set("content-length", opcoes.contentLength);
+  comTamanho.set("content-length", opcoes.contentLength ?? String((opcoes.bytes?.byteLength ?? 512 * 1024) + 512));
   return new Request(request, { headers: comTamanho });
 }
 
