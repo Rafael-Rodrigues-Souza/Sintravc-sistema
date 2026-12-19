@@ -52,7 +52,7 @@ No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (
 | `BACKUP_DESTINO_PASTA` | Onde as cópias ficam dentro do destino (padrão: `sintravc`). No B2, começa pelo **nome do bucket**: `sintravc-backup-xxxx` ou `sintravc-backup-xxxx/producao`. Nos exemplos deste documento, troque `destino:sintravc/…` por `destino:<BACKUP_DESTINO_PASTA>/…`. |
 | `RCLONE_CONFIG_DESTINO_*` | O destino, como um remoto do rclone chamado `destino`. No **B2** (o principal): `TYPE=b2`, `ACCOUNT` (o keyID da chave de aplicação), `KEY` (a applicationKey), **sem** `HARD_DELETE`: o que o backup tira do lugar fica escondido por 30 dias (veja “Proteção se o servidor for invadido”); veja o exemplo abaixo. Com SFTP (segunda cópia ou o simulado): `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
 | `S3_*` | As mesmas do app, para copiar os arquivos. No R2, acrescente `S3_PROVEDOR_RCLONE=Cloudflare`. |
-| `SMTP_*`, `EMAIL_REMETENTE` | As mesmas do app, para o e-mail de alerta. |
+| `SMTP_*`, `EMAIL_REMETENTE` | As mesmas do app, para o e-mail de alerta. Com `SMTP_USUARIO`, o alerta só sai por conexão segura (E90): se ela falhar, o erro aparece em `docker compose logs backup`, sem a senha. |
 
 ### Exemplo para o Backblaze B2
 
