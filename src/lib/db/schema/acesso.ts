@@ -63,7 +63,7 @@ export const duasEtapas = pgTable("duas_etapas", {
 
 /**
  * Registro de acesso da equipe (E76; Marco Civil, art. 15): quem entrou, de qual IP e navegador, e quando.
- * Gravado no login que deu certo; a limpeza diária (T10) apaga o que passou de `guarda.logs_acesso_meses`.
+ * Gravado em toda entrada no painel (registrarEntrada, E90); a limpeza diária (T10) apaga o que passou de `guarda.logs_acesso_meses`.
  * Não aparece em tela. Não é tabela do Better Auth.
  */
 export const registroAcesso = pgTable(

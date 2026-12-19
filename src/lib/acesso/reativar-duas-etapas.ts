@@ -9,6 +9,7 @@ import { auth } from "./auth";
 import { gerarCodigosRecuperacao } from "./codigos-recuperacao";
 import { conferirCodigoDoApp, dadosDoQr, marcarSegredoConferido } from "./duas-etapas";
 import { liberarSeOBloqueioVenceu, registrarErro } from "./entrar";
+import { registrarEntrada } from "./registrar-entrada";
 
 /**
  * Ativar as duas etapas de novo, depois de o ADM redefini-las (E41, CA-US43.1). A pessoa entra
@@ -48,8 +49,8 @@ export type ResultadoReativacao =
  * login (RN05).
  *
  * O segredo e os códigos são gravados pelo adaptador do Better Auth, fora da transação, como no
- * aceite do convite. A transação junta o que abre o painel (duas_etapas_ativas) e a Atividade:
- * sem o registro, a pessoa não entra (E41).
+ * aceite do convite. A transação junta o que abre o painel (duas_etapas_ativas) e a Atividade
+ * e o registro de acesso (E90): sem o registro, a pessoa não entra (E41).
  */
 export async function confirmarReativacao(
   dados: { codigo: string },
@@ -81,6 +82,7 @@ export async function confirmarReativacao(
       alvo: { tipo: "pessoa_equipe", id: atual.id, rotulo: atual.nome },
       detalhe: { navegador: cabecalhos.get("user-agent") ?? undefined },
     });
+    await registrarEntrada(tx, atual, { cabecalhos, agora, detalhe: { metodo: "aplicativo" } });
   });
   return { tipo: "ok", codigos };
 }
