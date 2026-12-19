@@ -1,10 +1,10 @@
 import { unzipSync } from "fflate";
 import { fileTypeFromBuffer } from "file-type";
-import decodificarHeic from "heic-decode";
 import { PDFDocument } from "pdf-lib";
 import sharp, { type Sharp } from "sharp";
 
-import { erroDeFormato, erroDeProcessamento, erroDeTamanho } from "./erros";
+import { abrirHeic } from "./abrir-heic";
+import { ErroMidia, erroDeFormato, erroDeProcessamento, erroDeTamanho } from "./erros";
 
 /** Valores do Parametro (midia.*), passados por quem chama. */
 export type Limites = { tamanhoMaximoBytes: number; ladoMaximoPx: number; jpgQualidade: number };
@@ -60,12 +60,9 @@ export async function prepararArquivo(entrada: Entrada, limites: Limites): Promi
     return prepararImagem(sharp(entrada.bytes, { failOn: "error" }).rotate(), ext, entrada.nome, limites);
   }
   if (ext === "heic") {
-    const heic = await decodificarHeic({ buffer: entrada.bytes }).catch(() => {
-      throw erroDeFormato(limites.tamanhoMaximoBytes);
+    const pixels = await abrirHeic(entrada.bytes).catch((erro) => {
+      throw erro instanceof ErroMidia ? erro : erroDeFormato(limites.tamanhoMaximoBytes);
     });
-    const pixels = sharp(Buffer.from(heic.data.buffer, heic.data.byteOffset, heic.data.byteLength), {
-      raw: { width: heic.width, height: heic.height, channels: 4 },
-    }).removeAlpha();
     const pronto = await prepararImagem(pixels, "jpg", trocarExtensao(entrada.nome, "jpg"), limites);
     return { ...pronto, convertidoDe: "heic" };
   }
@@ -94,12 +91,25 @@ const DOCUMENTOS = {
   ods: "application/vnd.oasis.opendocument.spreadsheet",
 } as const;
 
-/** Macro escondida num arquivo com tipo de documento comum: qualquer vbaProject.bin dentro do ZIP. */
+/** Itens aceitos dentro de um documento (ZIP). Proteção técnica, fora do Parametro (E71, E89). */
+const ZIP_ITENS_MAXIMOS = 10_000;
+/** Cada item ocupa pelo menos isto na lista do ZIP: declarar mais itens do que cabem é arquivo adulterado. */
+const ZIP_BYTES_POR_ITEM = 46;
+
+/**
+ * Macro escondida num arquivo com tipo de documento comum: qualquer vbaProject.bin dentro do ZIP.
+ * O unzipSync percorre a quantidade de itens que o arquivo declara (até bilhões, no ZIP64), sem conferir. Por
+ * isso a contagem é feita aqui, item a item, e para no limite. Quem conta é a própria biblioteca: um leitor à
+ * parte poderia discordar dela (E89).
+ */
 function temMacro(bytes: Uint8Array): boolean {
+  const maximo = Math.min(ZIP_ITENS_MAXIMOS, Math.floor(bytes.byteLength / ZIP_BYTES_POR_ITEM));
+  let itens = 0;
   let achou = false;
   try {
     unzipSync(bytes, {
       filter: (arquivo) => {
+        if (++itens > maximo) throw new Error("itens demais no ZIP");
         if (/(^|\/)vbaProject\.bin$/i.test(arquivo.name)) achou = true;
         return false; // só olha os nomes, não descompacta nada
       },
@@ -107,7 +117,7 @@ function temMacro(bytes: Uint8Array): boolean {
   } catch {
     return true;
   }
-  return achou;
+  return achou || itens === 0; // zero itens declarados esconderia a macro
 }
 
 async function contarPaginas(bytes: Uint8Array) {

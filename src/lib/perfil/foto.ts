@@ -1,6 +1,8 @@
 import { fileTypeFromBuffer } from "file-type";
-import decodificarHeic from "heic-decode";
 import sharp, { type Sharp } from "sharp";
+
+import { abrirHeic } from "@/lib/midia/abrir-heic";
+import { ErroMidia } from "@/lib/midia/erros";
 
 import { FOTO_TAMANHO_MAXIMO_BYTES, MENSAGEM_FOTO } from "./limites";
 
@@ -37,12 +39,9 @@ export async function prepararFoto(bytes: Uint8Array): Promise<Uint8Array> {
   } else if (ext === "heic") {
     // A mesma decodificação da Mídia: o sharp do npm não abre o HEIC do iPhone. O libheif já aplica
     // o giro da foto em pé (caixa irot), então aqui não há rotate() (foto.test.ts confere).
-    const heic = await decodificarHeic({ buffer: bytes }).catch(() => {
-      throw new ErroPerfil(MENSAGEM_FOTO, "foto");
+    imagem = await abrirHeic(bytes).catch((erro) => {
+      throw new ErroPerfil(erro instanceof ErroMidia ? erro.message : MENSAGEM_FOTO, "foto");
     });
-    imagem = sharp(Buffer.from(heic.data.buffer, heic.data.byteOffset, heic.data.byteLength), {
-      raw: { width: heic.width, height: heic.height, channels: 4 },
-    }).removeAlpha();
   } else {
     throw new ErroPerfil(MENSAGEM_FOTO, "foto");
   }

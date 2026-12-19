@@ -1,8 +1,9 @@
 import exifr from "exifr";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
-import { heicDeExemplo, imagem, jpgComGps, office, ole, openDocument, pdf, svg } from "@/testes/arquivos/gerar";
+import { heicDeExemplo, heicQueDeclara, imagem, jpgComGps, office, ole, openDocument, pdf, svg, zipQueDeclara } from "@/testes/arquivos/gerar";
 
 import { ErroMidia } from "./erros";
 
@@ -151,5 +152,47 @@ describe("prepararArquivo · recusas", () => {
     const bytes = await pdf(1);
     const pronto = await prepararArquivo({ bytes, nome: "certo.pdf" }, { ...limites, tamanhoMaximoBytes: bytes.length });
     expect(pronto.tipo).toBe("pdf");
+  });
+});
+
+describe("prepararArquivo · arquivos adulterados (E89)", () => {
+  it("HEIC pequeno que declara dimensões enormes: recusado com a mensagem, sem reservar a imagem", async () => {
+    const antes = process.memoryUsage().arrayBuffers;
+    const erro = await prepararArquivo({ bytes: heicQueDeclara(12_000, 12_000), nome: "foto.heic" }, limites).catch((e) => e);
+    expect(erro).toMatchObject({
+      codigo: "tamanho",
+      message: "Esta foto é grande demais (mais de 65 megapixels). Diminua o tamanho dela e envie de novo.",
+    });
+    // Aberta, seriam 576 MB (12.000 × 12.000 × 4).
+    expect(process.memoryUsage().arrayBuffers - antes).toBeLessThan(50 * 1024 * 1024);
+  });
+
+  it("HEIC de 48 MP passa pela conferência de pixels (o erro aqui é só porque a imagem por dentro é outra)", async () => {
+    const erro = await prepararArquivo({ bytes: heicQueDeclara(8064, 6048), nome: "foto.heic" }, limites).catch((e) => e);
+    expect(erro).toMatchObject({ codigo: "formato" });
+  });
+
+  const comItens = (quantidade: number) =>
+    zipSync({
+      ...unzipSync(office("docx")),
+      ...Object.fromEntries(Array.from({ length: quantidade - 2 }, (_, i) => [`word/media/${i}.txt`, strToU8("")])),
+    });
+
+  it.each([
+    ["quantidade que não cabe no arquivo (registro comum)", () => zipQueDeclara(office("docx"), 65_000)],
+    ["quantidade que não cabe no arquivo (ZIP64)", () => zipQueDeclara(office("docx"), 20_000_000, { zip64: true })],
+    ["zero itens, para esconder a macro", () => zipQueDeclara(office("docx", { comMacro: true }), 0)],
+    ["itens de verdade, mas acima de 10.000", () => comItens(10_001)],
+  ])("documento com %s: recusado na hora", async (_caso, gerar) => {
+    const bytes = gerar();
+    const inicio = performance.now();
+    await expect(prepararArquivo({ bytes, nome: "ata.docx" }, limites)).rejects.toMatchObject({ codigo: "formato" });
+    expect(performance.now() - inicio).toBeLessThan(1000);
+  });
+
+  it("documento com 10.000 itens, e com registro ZIP64 correto, continuam aceitos", async () => {
+    for (const bytes of [comItens(10_000), zipQueDeclara(office("docx"), 2, { zip64: true })]) {
+      expect((await prepararArquivo({ bytes, nome: "ata.docx" }, limites)).extensao).toBe("docx");
+    }
   });
 });
