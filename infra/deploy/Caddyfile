@@ -19,6 +19,17 @@
 
 	encode zstd gzip
 
+	# Tamanho máximo do que o navegador manda (E89). É uma proteção a mais: o app também confere.
+	# O geral fica um pouco acima do maior envio (10 MB, midia.tamanho_maximo_bytes no Parametro): se o
+	# limite da Mídia subir lá, suba aqui também. Nas “Mais lidas” o aviso tem uns 45 bytes.
+	request_body {
+		max_size 11MiB
+	}
+	@mais-lidas path /api/noticias/visualizacao /api/noticias/visualizacao/
+	request_body @mais-lidas {
+		max_size 2KiB
+	}
+
 	# Arquivos (MinIO só na homologação; na produção ficam no R2, D3). Mesma origem: a senha vale.
 	handle_path /arquivos/* {
 		reverse_proxy minio:9000 {

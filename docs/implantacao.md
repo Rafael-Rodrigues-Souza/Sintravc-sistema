@@ -13,7 +13,7 @@ Como a homologação e a produção vão ao ar (E28, E81). Decisões em `decisoe
   3. aplica as migrações com a imagem nova;
   4. troca o app e espera o `/api/saude` responder.
 - Se o backup ou a migração falham, o app que está no ar **nem é tocado**. Se o app novo não responde em 2 minutos, **volta sozinho** a versão anterior. Nos dois casos, o job fica vermelho na aba Actions.
-- Na frente de tudo fica o **Caddy** (`infra/deploy/Caddyfile`), com HTTPS automático e a senha da homologação. Enquanto não há domínio (D14), o endereço é do **sslip.io**, que transforma o IP em nome: `homolog.203-0-113-10.sslip.io` aponta para `203.0.113.10`.
+- Na frente de tudo fica o **Caddy** (`infra/deploy/Caddyfile`), com HTTPS automático e a senha da homologação. Enquanto não há domínio (D14), o endereço é do **sslip.io**, que transforma o IP em nome: `homolog.203-0-113-10.sslip.io` aponta para `203.0.113.10`. Ele também limita o tamanho do que o navegador manda: 11 MB no geral e 2 KB nas “Mais lidas” (E89). Se o limite da Mídia (`midia.tamanho_maximo_bytes`) passar de 10 MB, aumente o `max_size` no `Caddyfile` junto.
 - Na homologação, os arquivos ficam num **MinIO** e os e-mails num **Mailpit**, no próprio servidor, até haver R2 (D3) e SMTP (D2).
 
 | Endereço | O que é |
