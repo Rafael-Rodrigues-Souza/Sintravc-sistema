@@ -86,9 +86,14 @@ alertar() {
   assunto=$(printf 'Backup do SINTRAVC falhou (%s)' "$quando" | base64 | tr -d '\n')
   esquema=smtp
   [ "${SMTP_SECURE:-false}" = true ] && esquema=smtps
-  set -- --silent --show-error --ssl --url "$esquema://$SMTP_HOST:$SMTP_PORT" \
+  set -- --silent --show-error --url "$esquema://$SMTP_HOST:$SMTP_PORT" \
     --mail-from "$remetente" --mail-rcpt "$BACKUP_ALERTA_EMAIL" --upload-file -
-  [ -n "${SMTP_USUARIO:-}" ] && set -- "$@" --user "$SMTP_USUARIO:${SMTP_SENHA:-}"
+  # Com senha, só por conexão segura (E90): o --ssl sozinho seguiria aberto se o servidor não oferecesse TLS.
+  if [ -n "${SMTP_USUARIO:-}" ]; then
+    set -- "$@" --ssl-reqd --user "$SMTP_USUARIO:${SMTP_SENHA:-}"
+  else
+    set -- "$@" --ssl
+  fi
   {
     printf 'From: %s\r\nTo: %s\r\nSubject: =?UTF-8?B?%s?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' \
       "$EMAIL_REMETENTE" "$BACKUP_ALERTA_EMAIL" "$assunto"

@@ -5,6 +5,7 @@ import { auth } from "@/lib/acesso/auth";
 import { cookiesDe } from "@/lib/acesso/cookies";
 import { gerarCodigosRecuperacao } from "@/lib/acesso/codigos-recuperacao";
 import { ativarDuasEtapas, conferirCodigoDoApp, dadosDoQr } from "@/lib/acesso/duas-etapas";
+import { registrarEntrada } from "@/lib/acesso/registrar-entrada";
 import { validarSenhaDaEquipe, type RequisitoDaSenha } from "@/lib/acesso/senha";
 import { apagarSenhasAnteriores, gravarSenha } from "@/lib/acesso/senha-anterior";
 import { hashDoToken } from "@/lib/acesso/token";
@@ -174,7 +175,7 @@ export type ResultadoConcluir =
 
 /**
  * Passo 3. "Guardei meus códigos": numa transação, gasta o convite, deixa a pessoa ativa com o
- * e-mail confirmado e registra o aceite na Atividade. A sessão provisória passa a valer no painel.
+ * e-mail confirmado e registra o aceite e a entrada no painel (E90). A sessão provisória passa a valer no painel.
  */
 export async function concluirConvite(
   dados: { token: string },
@@ -221,6 +222,7 @@ export async function concluirConvite(
         alvo: { tipo: "pessoa_equipe", id: pessoa.id, rotulo: pessoa.nome },
         detalhe: { perfil: pessoa.perfil, navegador: cabecalhos.get("user-agent") ?? undefined },
       });
+      await registrarEntrada(tx, pessoa, { cabecalhos, agora, detalhe: { metodo: "aplicativo" } });
       return { tipo: "ok", pessoaId: pessoa.id } as const;
     });
   } catch (erro) {

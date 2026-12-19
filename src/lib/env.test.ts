@@ -53,8 +53,14 @@ describe("configuração por variáveis de ambiente (E32)", () => {
       host: "smtp.exemplo.com.br",
       port: 465,
       secure: true,
+      requireTLS: true,
       auth: { user: "nao-responda@sintravc.org.br", pass: "segredo" },
     });
+  });
+
+  it("com usuário e senha, exige conexão segura também quando ela começa aberta (STARTTLS, E90)", () => {
+    const starttls = { ...producao, SMTP_PORT: "587", SMTP_SECURE: "false" };
+    expect(opcoesSmtp(lerEnvEmail(starttls))).toMatchObject({ secure: false, requireTLS: true });
   });
 
   it("monta o S3 do MinIO com caminho forçado", () => {

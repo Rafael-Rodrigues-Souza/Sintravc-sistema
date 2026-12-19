@@ -1,17 +1,23 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { banco } from "@/lib/db";
-import { atividade, convite, pessoaEquipe } from "@/lib/db/schema";
+import { atividade, convite, pessoaEquipe, registroAcesso } from "@/lib/db/schema";
 
 import { auth } from "@/lib/acesso/auth";
 import { cookiesDe } from "@/lib/acesso/cookies";
 import { confirmarCodigo, entrar } from "@/lib/acesso/entrar";
+import { ipDaRequisicao } from "@/lib/acesso/ip";
 import { hashDoToken } from "@/lib/acesso/token";
 import { codigoTotp } from "@/lib/acesso/totp";
 
 import { abrirConvite, concluirConvite, confirmarDuasEtapas, criarSenhaDoConvite, etapaDoConvite } from "./aceite";
 import { convidarPessoa, criarConviteAdmin, reenviarConvite } from "./convite";
+
+vi.mock("@/lib/acesso/ip", async (original) => {
+  const real = await original<typeof import("@/lib/acesso/ip")>();
+  return { ...real, ipDaRequisicao: vi.fn(real.ipDaRequisicao) };
+});
 
 const URL_SITE = "http://localhost:3000";
 let contador = 0;
@@ -246,6 +252,44 @@ describe("concluirConvite (CA-US40.3, CA-US29.1)", () => {
       .from(atividade)
       .where(and(eq(atividade.alvoId, c.pessoaId), eq(atividade.acao, "convite.aceitar")));
     expect(log).toMatchObject({ atorTipo: "pessoa", atorId: c.pessoaId, area: "equipe", alvoRotulo: "Paulo Lima" });
+  });
+
+  const registros = (pessoaId: string) => banco().select().from(registroAcesso).where(eq(registroAcesso.pessoaId, pessoaId));
+
+  it("o aceite abre o painel: grava “entrou no painel” na Atividade e o registro de acesso com IP e navegador (E90)", async () => {
+    const c = await ateOsCodigos();
+    expect(await registros(c.pessoaId)).toHaveLength(0);
+
+    const cabecalhos = new Headers(c.cabecalhos);
+    cabecalhos.set("x-forwarded-for", "203.0.113.7");
+    cabecalhos.set("user-agent", "Navegador de teste");
+    expect((await concluirConvite({ token: c.token }, { cabecalhos })).tipo).toBe("ok");
+    // O mesmo link de novo não entra, e não grava outro acesso.
+    expect((await concluirConvite({ token: c.token }, { cabecalhos })).tipo).toBe("invalido");
+
+    const linhas = await registros(c.pessoaId);
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toMatchObject({ ip: "203.0.113.7", navegador: "Navegador de teste" });
+    const acoes = await banco().select({ acao: atividade.acao }).from(atividade).where(eq(atividade.alvoId, c.pessoaId)).orderBy(atividade.id);
+    expect(acoes.map((a) => a.acao).slice(-2)).toEqual(["convite.aceitar", "acesso.entrar"]);
+  });
+
+  it("sem IP, o registro de acesso entra mesmo assim (E76)", async () => {
+    const c = await ateOsCodigos();
+    // Fora de produção, o Better Auth troca a falta de IP por 127.0.0.1.
+    vi.mocked(ipDaRequisicao).mockReturnValueOnce(null);
+    expect((await concluirConvite({ token: c.token }, { cabecalhos: c.cabecalhos })).tipo).toBe("ok");
+    expect(await registros(c.pessoaId)).toMatchObject([{ ip: null }]);
+  });
+
+  it("se o registro de acesso falhar, o convite continua aberto e a pessoa, pendente (mesma transação)", async () => {
+    const c = await ateOsCodigos();
+    vi.mocked(ipDaRequisicao).mockImplementationOnce(() => {
+      throw new Error("registro falhou");
+    });
+    await expect(concluirConvite({ token: c.token }, { cabecalhos: c.cabecalhos })).rejects.toThrow("registro falhou");
+    expect((await lerPessoa(c.pessoaId)).situacao).toBe("pendente");
+    expect((await abrirConvite(c.token)).tipo).toBe("valido");
   });
 
   it("o mesmo link não serve duas vezes", async () => {
