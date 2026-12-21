@@ -47,6 +47,13 @@ const esquemaSite = z.object({
   INDEXAR_SITE: booleano.default(false),
 });
 
+/** Variável opcional: vazia conta como ausente. */
+const opcional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined);
+
 const esquemaAcesso = z.object({
   /**
    * Chave do Better Auth: assina os cookies e criptografa os segredos das duas etapas.
@@ -54,17 +61,19 @@ const esquemaAcesso = z.object({
    */
   BETTER_AUTH_SECRET: z.string().min(32, { error: "use pelo menos 32 caracteres" }),
   URL_SITE: esquemaSite.shape.URL_SITE,
+  /** Entrar com Google (E91; docs/google.md). Opcionais: sem as duas, o botão não aparece. */
+  GOOGLE_CLIENT_ID: opcional,
+  GOOGLE_CLIENT_SECRET: opcional,
+}).refine((v) => Boolean(v.GOOGLE_CLIENT_ID) === Boolean(v.GOOGLE_CLIENT_SECRET), {
+  path: ["GOOGLE_CLIENT_ID"],
+  error: "preencha GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET, ou deixe as duas vazias",
 });
 
 const esquemaYoutube = z.object({
   /** "1" no e2e: o YouTube simulado, sem rede (E61). */
   YOUTUBE_SIMULADO: z.literal("1").optional().catch(undefined),
   /** Chave da YouTube Data API (D4). Opcional: sem ela, a duração dos episódios é digitada. */
-  YOUTUBE_API_KEY: z
-    .string()
-    .trim()
-    .optional()
-    .transform((v) => v || undefined),
+  YOUTUBE_API_KEY: opcional,
 });
 
 export type EnvBanco = z.infer<typeof esquemaBanco>;

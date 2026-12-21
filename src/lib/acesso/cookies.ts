@@ -15,3 +15,6 @@ export const PREFIXO_COOKIE = "sintravc";
  * acrescenta "__Secure-" ao nome, por isso são dois.
  */
 export const COOKIES_DO_DESAFIO = [`${PREFIXO_COOKIE}.two_factor`, `__Secure-${PREFIXO_COOKIE}.two_factor`] as const;
+
+/** Começo do identificador do desafio aberto pelo Google (E91), para a Atividade dizer por onde a pessoa entrou. */
+export const PREFIXO_DESAFIO_GOOGLE = "2fa-google-";

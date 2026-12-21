@@ -12,7 +12,7 @@ import { enviarEmail, type Enviar } from "@/lib/email";
 import { mensagemDuasEtapasRedefinidas } from "@/lib/email/modelos";
 import { lerParametro } from "@/lib/parametros";
 import { apagarFotoSemFalhar } from "@/lib/perfil/gravar";
-import { FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
+import { entraSoComGoogle, FASE_ATUAL, NOME_DO_PERFIL, PERFIS, perfisConvidaveis, type Perfil } from "@/lib/permissoes";
 
 import { acoesDaSituacao, esquemaDoNome, MOTIVO_EQUIPE_MAXIMO, type AcaoDaPessoa, type SituacaoDaPessoa } from "./regras";
 
@@ -121,7 +121,8 @@ const esquemaEdicao = z.object({
 
 /**
  * Editar acesso (RF51, E41): nome e perfil. O e-mail não muda (é o login). Quem deixa o perfil
- * Atendimento sai dos serviços. Quem deixa de ser administrador geral conta na RN50.
+ * Atendimento sai dos serviços. Quem deixa de ser administrador geral conta na RN50. Quem passa a um
+ * perfil de administração sai do painel e entra de novo, com o código (E91).
  */
 export async function editarAcesso(
   pessoaId: string,
@@ -157,6 +158,8 @@ export async function editarAcesso(
     const servicosRemovidos = pessoa.perfil === "ATD" && perfil !== "ATD" ? await sairDosServicos(tx, pessoa.id) : [];
 
     await tx.update(pessoaEquipe).set({ nome, perfil }).where(eq(pessoaEquipe.id, pessoa.id));
+    // Quem entrou só com o Google não vira administrador sem digitar o código: entra de novo (E91).
+    if (entraSoComGoogle(pessoa.perfil) && !entraSoComGoogle(perfil)) await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
     await registrarAtividade(tx, {
       ator: ator(quem),
       acao: "equipe.editar",

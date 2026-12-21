@@ -6,7 +6,7 @@ import { Lock } from "lucide-react";
  */
 export function AbaRegras({ tentativas, bloqueioMinutos }: { tentativas: number; bloqueioMinutos: number }) {
   const regras = [
-    { titulo: "Verificação em duas etapas", texto: "Obrigatória para toda a equipe, com aplicativo autenticador, e registrada na Atividade." },
+    { titulo: "Verificação em duas etapas", texto: "Obrigatória para toda a equipe no login com senha, com aplicativo autenticador. Pelo Google, só os perfis de administração digitam o código." },
     { titulo: "Justificativa ao ocultar conteúdo", texto: "Quem tira um conteúdo do site explica o motivo, que fica registrado." },
     { titulo: "Confirmar documentos oficiais", texto: "Editais, acordos e convenções só vão ao ar em PDF, com a confirmação de que é a versão oficial e assinada." },
     {

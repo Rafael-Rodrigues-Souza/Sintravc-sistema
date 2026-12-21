@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { opcoesSmtp } from "@/lib/email";
 import { configuracaoS3 } from "@/lib/armazenamento";
-import { lerEnvArmazenamento, lerEnvBanco, lerEnvEmail, lerEnvSite } from "@/lib/env";
+import { lerEnvAcesso, lerEnvArmazenamento, lerEnvBanco, lerEnvEmail, lerEnvSite } from "@/lib/env";
 
 // Valores do .env.example (desenvolvimento: Mailpit e MinIO).
 const desenvolvimento = {
@@ -110,5 +110,18 @@ describe("lerEnvSite", () => {
     expect(lerEnvSite({ URL_SITE: "http://localhost:3000" }).INDEXAR_SITE).toBe(false);
     expect(lerEnvSite({ URL_SITE: "https://sintravc.org.br", INDEXAR_SITE: "true" }).INDEXAR_SITE).toBe(true);
     expect(lerEnvSite({ URL_SITE: "https://sintravc.org.br", INDEXAR_SITE: "false" }).INDEXAR_SITE).toBe(false);
+  });
+});
+
+describe("lerEnvAcesso: entrar com Google (E91)", () => {
+  const base = { BETTER_AUTH_SECRET: "x".repeat(32), URL_SITE: "http://localhost:3000" };
+
+  it("sem as chaves, ou com elas vazias, o Google fica desligado", () => {
+    expect(lerEnvAcesso(base).GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(lerEnvAcesso({ ...base, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: " " }).GOOGLE_CLIENT_ID).toBeUndefined();
+  });
+
+  it("com uma chave só, para com erro que diz o que falta", () => {
+    expect(() => lerEnvAcesso({ ...base, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
   });
 });

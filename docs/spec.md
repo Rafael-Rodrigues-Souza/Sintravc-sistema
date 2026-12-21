@@ -35,7 +35,7 @@ Notação: `PK` chave primária · `FK` chave estrangeira · `UQ` única · `?` 
 | Entidade | Campos | Regras |
 |---|---|---|
 | **PessoaEquipe** | `id` PK; `nome`; `email` UQ; `perfil` (ADM, ADM_COM, ADM_ATD, COM, ATD; E65); `situacao` (pendente, ativa, desativada); `email_verificado`; `duas_etapas_ativas`; `tentativas_erradas`; `bloqueada_ate?`; `ultimo_acesso?`; `filtro_agenda?` (JSON, RN21); `imagem?` (chave da foto de perfil no armazenamento, E78) | Um perfil só (E09). Sempre ≥ 2 Administradores gerais ativos (RN50); os ADMs por área não contam (E65). Desativar encerra as sessões e mantém o histórico; reativar volta com a senha e as duas etapas de antes (E41). Desativar também apaga a foto de perfil (E78). Depois de o ADM redefinir as duas etapas, a pessoa as ativa de novo no próximo login, e até lá a sessão não abre o painel (E41). É a tabela de usuários do Better Auth (E35). A senha fica em **ContaLogin** e o segredo TOTP em **DuasEtapas** (E36). |
-| **ContaLogin** | gerida pelo Better Auth; `pessoa_id` FK; `provedor` (`credential`); `senha_hash` | Senha com hash forte (RNF02). |
+| **ContaLogin** | gerida pelo Better Auth; `pessoa_id` FK; `provedor` (`credential` ou `google`); `senha_hash` | Senha com hash forte (RNF02). A conta `google` guarda só o identificador da pessoa no Google, sem tokens (E91). |
 | **DuasEtapas** | gerida pelo Better Auth; `pessoa_id` FK; `segredo` enc; `codigos_recuperacao` enc | Segredo TOTP e códigos de recuperação, criptografados com `BETTER_AUTH_SECRET` (E36). |
 | **SenhaAnterior** | `pessoa_id` FK; `senha_hash`; `criada_em` | Guarda o hash de cada senha nova, inclusive a atual, e só as N últimas (`equipe.senhas_anteriores_bloqueadas`, 3). A senha nova não pode ser igual a nenhuma delas (RN47, E37). Gravada na mesma transação da senha do login (`gravarSenha()`). |
 | **Códigos de recuperação** | ficam em **DuasEtapas** (E36), não numa tabela própria | 8 por ativação (`equipe.codigos_recuperacao`), gerados pelo sistema no formato `XXXXX-XXXXX`, só maiúsculas e algarismos sem 0/O, 1/I/L; uso único, conferidos pelo plugin; redefinir as duas etapas invalida todos (RN49, E37). |
@@ -114,7 +114,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 ### 3.1 Acesso
 - **Equipe.**
   - Entra por convite de 48 h: cria a senha (RN47), ativa as duas etapas pelo QR e recebe 8 códigos de recuperação (RN46, RN49).
-  - Login com e-mail, senha e TOTP ou código de recuperação. 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21).
+  - Login com e-mail, senha e TOTP ou código de recuperação. Também pelo Google, para quem já tem acesso e usa o mesmo e-mail: os perfis de administração digitam o código do sistema; COM e ATD, não (E91). 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21).
   - Recupera a senha sozinha: link de 1 h, resposta genérica, encerra as outras sessões e envia e-mail de senha alterada (RN48). A troca pelo link libera a conta bloqueada (E38).
   - Sessão: 2 h sem uso ou 12 h (E05).
   - Sempre ≥ 2 Administradores gerais ativos (RN50); ADM Comunicação e ADM Atendimento não contam (E65).

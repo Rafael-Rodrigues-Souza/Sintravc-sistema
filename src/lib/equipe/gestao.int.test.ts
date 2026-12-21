@@ -234,6 +234,26 @@ describe("desativarAcesso e reativarAcesso (RF76, N5, E41)", () => {
 });
 
 describe("editarAcesso (RF51, E41)", () => {
+  it("quem passa de COM ou ATD para um perfil de administração sai e entra de novo, com o código (E91)", async () => {
+    const quem = await adm();
+    for (const [antes, depois] of [["COM", "ADM"], ["ATD", "ADM_ATD"], ["COM", "ADM_COM"]] as const) {
+      const p = await pessoaAtiva(antes);
+      expect(await entrarCom(p)).toBe("entrou");
+      await editarAcesso(p.id, { nome: p.nome, perfil: depois }, { quem });
+      expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, p.id))).toHaveLength(0);
+    }
+  });
+
+  it("as outras mudanças de nome e perfil não encerram a sessão", async () => {
+    const quem = await adm();
+    for (const [antes, depois] of [["COM", "ATD"], ["ADM_COM", "COM"], ["ADM_COM", "ADM_ATD"], ["COM", "COM"]] as const) {
+      const p = await pessoaAtiva(antes);
+      expect(await entrarCom(p)).toBe("entrou");
+      await editarAcesso(p.id, { nome: `${p.nome} Silva`, perfil: depois }, { quem });
+      expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, p.id))).toHaveLength(1);
+    }
+  });
+
   it("muda nome e perfil; quem sai do Atendimento sai dos serviços; a Atividade guarda o antes e o depois", async () => {
     const quem = await adm();
     const ana = await pessoaAtiva("ATD", "Ana Lima");

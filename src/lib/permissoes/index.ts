@@ -43,6 +43,14 @@ export function exigir<R extends Recurso>(quem: Quem, acao: AcaoDe<R["tipo"]>, r
 /** A fase do sistema em produção (spec §1). Serviços (E66), Agenda (E67) e Relatórios (aba da Agenda, E69) entraram na Fase 1. */
 export const FASE_ATUAL = 1;
 
+/**
+ * Pelo Google, só Comunicação e Atendimento entram sem o código do sistema (E91). É uma lista de quem
+ * dispensa: um perfil novo pede o código até alguém decidir o contrário.
+ */
+export function entraSoComGoogle(perfil: Perfil): boolean {
+  return perfil === "COM" || perfil === "ATD";
+}
+
 /** Nome de cada perfil, como aparece nas telas e nos e-mails. */
 export const NOME_DO_PERFIL: Record<Perfil, string> = {
   ADM: "Administrador geral",

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  */
 const GARANTIAS = [
   "Cada pessoa entra com o próprio e-mail",
-  "Verificação em duas etapas obrigatória",
+  "Verificação em duas etapas no login com senha",
   "Tudo o que é feito fica registrado",
 ];
 

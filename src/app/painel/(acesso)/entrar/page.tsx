@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Eyebrow, MolduraAcesso } from "@/components/painel/moldura-acesso";
 import { Alerta } from "@/components/ui/alerta";
+import { googleLigado } from "@/lib/acesso/google";
 import { voltarSeguro } from "@/lib/acesso/sessao";
 import { lerParametro } from "@/lib/parametros";
 import { areaDoCaminho } from "@/lib/permissoes/menu";
@@ -51,8 +52,15 @@ export default async function PaginaEntrar({ searchParams }: Props) {
         </Alerta>
       ) : null}
 
+      {motivo === "google" ? (
+        <Alerta tipo="erro" titulo="Não foi possível entrar com o Google">
+          Entre com o e-mail e a senha ou fale com o administrador.
+        </Alerta>
+      ) : null}
+
       <FormularioEntrar
         voltar={voltar}
+        comGoogle={googleLigado()}
         rotuloBotao={expirou ? "Entrar e voltar" : "Continuar"}
         avisoTentativas={expirou ? null : { tentativas, minutos }}
       />
