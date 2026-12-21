@@ -26,6 +26,11 @@ export type EstadoDoFormulario = {
 const ERRO_LOGIN = "E-mail ou senha incorretos. Confira e tente de novo.";
 const ERRO_CODIGO = "Código incorreto. Confira o código no aplicativo autenticador e tente de novo.";
 
+/** Muitos erros desta conexão, em qualquer conta (E92). */
+function erroDoLimiteDoIp(minutos: number) {
+  return `Muitas tentativas erradas a partir desta conexão. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
+}
+
 function horaDaBahia(data: Date) {
   return data.toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 }
@@ -45,6 +50,8 @@ export async function acaoEntrar(_anterior: EstadoDoFormulario, formulario: Form
       redirect(CAMINHO_ATIVAR_DUAS_ETAPAS);
     case "bloqueada":
       return { bloqueadaAte: horaDaBahia(resultado.ate), email };
+    case "limite_ip":
+      return { erro: erroDoLimiteDoIp(resultado.minutos), email };
     default:
       return { erro: ERRO_LOGIN, email };
   }
@@ -91,6 +98,8 @@ function depoisDoCodigo(resultado: Resultado, voltar: string, erro: string): Est
       redirect(voltarSeguro(voltar));
     case "bloqueada":
       return { bloqueadaAte: horaDaBahia(resultado.ate) };
+    case "limite_ip":
+      return { erro: erroDoLimiteDoIp(resultado.minutos) };
     case "desafio_vencido": {
       const destino = voltarSeguro(voltar);
       const parametros = new URLSearchParams({ motivo: "codigo" });

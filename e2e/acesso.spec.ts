@@ -5,9 +5,12 @@ import postgres from "postgres";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
-import { ambienteE2E } from "../playwright.config";
+import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 
-import { sairDoPainel } from "./entrar";
+import { alvosDeToquePequenos } from "./alvo-de-toque";
+
+import { ipProprio, sairDoPainel } from "./entrar";
+import { semRolagemLateral } from "./responsivo";
 
 type Pessoas = Record<"adm" | "com" | "bloqueio" | "expira", PessoaDeTeste>;
 const pessoas = JSON.parse(readFileSync("e2e/.dados/pessoas.json", "utf8")) as Pessoas;
@@ -78,6 +81,7 @@ test("CA-US19.3 · Comunicação que digita o endereço de Equipe e perfis receb
 });
 
 test("código errado não entra", async ({ page }) => {
+  await ipProprio(page);
   await page.goto("/painel/entrar");
   await informarSenha(page, pessoas.adm);
   await page.getByLabel("Número 1 de 6").fill("000000");
@@ -88,6 +92,7 @@ test("código errado não entra", async ({ page }) => {
 });
 
 test("CA-US19.2 · 5 senhas erradas bloqueiam; nem a senha certa entra", async ({ page }) => {
+  await ipProprio(page);
   await page.goto("/painel/entrar");
   for (let i = 1; i <= 4; i++) {
     await informarSenha(page, pessoas.bloqueio, "senha-errada-1");
@@ -140,4 +145,27 @@ test("Sair encerra a sessão", async ({ page }) => {
   await page.goto("/painel");
   await expect(page).toHaveURL(/\/painel\/entrar/);
   await expect(page.getByRole("heading", { name: "Entrar no painel" })).toBeVisible();
+});
+
+test("E92 · depois de 20 erros da mesma conexão, o login pede para esperar, sem conferir a senha @responsivo", async ({ page }, testInfo) => {
+  const toque = testInfo.project.use.hasTouch === true;
+  await ipProprio(page);
+  await page.goto("/painel/entrar");
+  // E-mail que não existe também conta: quem testa e-mails ao acaso esbarra no limite.
+  for (let i = 1; i <= 20; i++) await informarSenha(page, { ...pessoas.com, email: `ninguem-${i}@sintravc.local` }, "senha-errada-1");
+
+  // A senha certa de quem tem acesso agora espera, sem gastar tentativa da conta.
+  await informarSenha(page, pessoas.com);
+  const aviso = page.getByRole("alert").filter({ hasText: "Muitas tentativas erradas a partir desta conexão" });
+  await expect(aviso).toContainText(/Tente de novo em 1[45] minutos\./);
+  await expect(page).toHaveURL(/\/painel\/entrar$/);
+  await semRolagemLateral(page);
+  if (toque) expect(await page.evaluate(alvosDeToquePequenos, { minimo: RESPONSIVO.alvoDeToque, dentro: "main" })).toEqual([]);
+
+  // De outra conexão, a mesma pessoa entra (no celular, o menu lateral vira a barra de baixo).
+  await ipProprio(page);
+  await page.goto("/painel/entrar");
+  await informarSenha(page, pessoas.com);
+  await informarCodigo(page, pessoas.com);
+  await expect(page).toHaveURL(/\/painel$/);
 });

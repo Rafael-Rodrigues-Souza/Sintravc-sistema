@@ -12,3 +12,11 @@ export const OPCOES_DO_IP = { ipAddressHeaders: ["x-forwarded-for"], ipv6Subnet:
 export function ipDaRequisicao(cabecalhos: Headers): string | null {
   return getIP(cabecalhos, { advanced: { ipAddress: OPCOES_DO_IP } });
 }
+
+/**
+ * O IP para o limite de erros (E92): só quando o pedido traz o cabeçalho. Fora de produção, o Better
+ * Auth troca a falta de IP por 127.0.0.1, e todos os pedidos sem cabeçalho dividiriam um limite.
+ */
+export function ipParaOLimite(cabecalhos: Headers): string | null {
+  return OPCOES_DO_IP.ipAddressHeaders.some((nome) => cabecalhos.has(nome)) ? ipDaRequisicao(cabecalhos) : null;
+}

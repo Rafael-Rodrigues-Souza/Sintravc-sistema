@@ -11,6 +11,7 @@ import { lerParametro } from "@/lib/parametros";
 
 import { auth } from "./auth";
 import { enviarSemFalhar } from "./avisos";
+import { encerrarDesafios } from "./desafios";
 import { navegadorDe } from "./navegador";
 import { validarSenhaDaEquipe, type RequisitoDaSenha } from "./senha";
 import { gravarSenha, senhaJaUsada } from "./senha-anterior";
@@ -194,6 +195,7 @@ export async function trocarSenhaPeloLink(
 
     await gravarSenha(tx, pessoa.id, senhaHash);
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
+    await encerrarDesafios(tx, pessoa.id);
 
     const [antes] = await tx
       .select({ bloqueadaAte: pessoaEquipe.bloqueadaAte })
