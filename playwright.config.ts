@@ -35,6 +35,9 @@ export const ambienteE2E = {
   S3_URL_PUBLICA: `${process.env.S3_ENDPOINT_E2E ?? "http://localhost:9000"}/sintravc-e2e`,
   // Rádio Chofer (E61): o YouTube simulado, sem rede; os ids especiais simulam os erros.
   YOUTUBE_SIMULADO: "1",
+  // Entrar com Google (E91): chaves de mentira; as respostas vêm do google-falso.mjs (webServer, abaixo).
+  GOOGLE_CLIENT_ID: "google-de-teste",
+  GOOGLE_CLIENT_SECRET: "segredo-de-teste",
 };
 
 /** API do Mailpit, para ler os e-mails nos testes. */
@@ -108,6 +111,12 @@ export default defineConfig({
     reuseExistingServer: false,
     // DATABASE_URL_E2E: aqui o DATABASE_URL já é o do e2e; sem ela, o apagar-banco.ts calcularia
     // "sintravc_e2e_e2e" e deixaria o banco da rodada anterior de pé (a fila ligaria nele).
-    env: { ...ambienteE2E, DATABASE_URL_E2E: BANCO_E2E, NEXT_TELEMETRY_DISABLED: "1" },
+    env: {
+      ...ambienteE2E,
+      DATABASE_URL_E2E: BANCO_E2E,
+      NEXT_TELEMETRY_DISABLED: "1",
+      // Simula o servidor do Google por fora do app, que não tem "modo simulado" de login (E91).
+      NODE_OPTIONS: "--import ./src/testes/google-falso.mjs",
+    },
   },
 });
