@@ -10,12 +10,12 @@ import { lerParametro } from "@/lib/parametros";
 import { auth } from "./auth";
 import { avisarContaBloqueada } from "./avisos";
 import { quantosCodigosRestam } from "./codigos-recuperacao";
-import { COOKIES_DO_DESAFIO, cookiesDe } from "./cookies";
+import { COOKIES_DO_DESAFIO, cookiesDe, PREFIXO_DESAFIO_GOOGLE } from "./cookies";
 import { registrarEntrada } from "./registrar-entrada";
 
 /**
- * Login da equipe (RN04, RN05; CA-US19.1 e 19.2). É o único caminho de entrada: as rotas HTTP
- * de login do Better Auth estão desligadas (auth.ts).
+ * Login da equipe (RN04, RN05; CA-US19.1 e 19.2). As rotas HTTP de login do Better Auth estão
+ * desligadas (auth.ts). O outro caminho é o Google (./google.ts, E91), que também usa confirmarCodigo().
  *
  * 1. entrar(): e-mail e senha. Se estiverem certos, o Better Auth abre o desafio das duas etapas.
  * 2. confirmarCodigo(): o código do aplicativo autenticador ou um código de recuperação (RN49).
@@ -100,10 +100,10 @@ export async function confirmarCodigo(
   },
   { cabecalhos = new Headers(), agora = new Date(), enviar = enviarEmail }: Opcoes = {},
 ): Promise<Resultado> {
-  const pessoaId = await pessoaDoDesafio(cabecalhos);
-  if (!pessoaId) return { tipo: "desafio_vencido" };
+  const desafio = await desafioEmAndamento(cabecalhos);
+  if (!desafio) return { tipo: "desafio_vencido" };
 
-  const [encontrada] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
+  const [encontrada] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.id, desafio.pessoaId));
   if (!encontrada) return { tipo: "desafio_vencido" };
   const pessoa = await liberarSeOBloqueioVenceu(encontrada, agora);
   if (pessoa.bloqueadaAte && pessoa.bloqueadaAte > agora) return { tipo: "bloqueada", ate: pessoa.bloqueadaAte };
@@ -143,7 +143,9 @@ export async function confirmarCodigo(
       .update(pessoaEquipe)
       .set({ tentativasErradas: 0, ultimoAcesso: agora })
       .where(eq(pessoaEquipe.id, pessoa.id));
-    await registrarEntrada(tx, pessoa, { cabecalhos, agora, detalhe: metodo });
+    // A primeira etapa só é anotada quando não foi a senha (E91).
+    const detalhe = desafio.peloGoogle ? { ...metodo, primeiraEtapa: "google" } : metodo;
+    await registrarEntrada(tx, pessoa, { cabecalhos, agora, detalhe });
   });
 
   return { tipo: "entrou", pessoaId: pessoa.id, cabecalhos: resposta.headers };
@@ -244,7 +246,7 @@ async function contarCodigosSemFalhar(pessoaId: string): Promise<number | null> 
  * A assinatura não é conferida aqui: o Better Auth confere em verifyTOTP, e só contamos o erro
  * quando ele responde "código inválido", o que exige um cookie válido.
  */
-async function pessoaDoDesafio(cabecalhos: Headers): Promise<string | undefined> {
+async function desafioEmAndamento(cabecalhos: Headers): Promise<{ pessoaId: string; peloGoogle: boolean } | undefined> {
   const cookie = COOKIES_DO_DESAFIO.map((nome) => lerCookie(cabecalhos, nome)).find(Boolean);
   if (!cookie) return undefined;
   const ponto = cookie.lastIndexOf(".");
@@ -255,7 +257,7 @@ async function pessoaDoDesafio(cabecalhos: Headers): Promise<string | undefined>
     .from(verificacao)
     .where(eq(verificacao.identificador, identificador));
   if (!linha || linha.expiraEm <= new Date()) return undefined;
-  return linha.valor;
+  return { pessoaId: linha.valor, peloGoogle: identificador.startsWith(PREFIXO_DESAFIO_GOOGLE) };
 }
 
 function lerCookie(cabecalhos: Headers, nome: string): string | undefined {

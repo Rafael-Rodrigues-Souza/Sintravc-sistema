@@ -8,9 +8,10 @@ import { z } from "zod";
 import { auth } from "@/lib/acesso/auth";
 import { normalizarCodigoRecuperacao } from "@/lib/acesso/codigo-digitado";
 import { confirmarCodigo, entrar, type Resultado } from "@/lib/acesso/entrar";
+import { enderecoDoGoogle, googleLigado } from "@/lib/acesso/google";
 import { pedirNovaSenha } from "@/lib/acesso/nova-senha";
 import { DIGITOS_TOTP } from "@/lib/acesso/opcoes-totp";
-import { voltarSeguro } from "@/lib/acesso/sessao";
+import { comVoltar, voltarSeguro } from "@/lib/acesso/sessao";
 import { CAMINHO_ATIVAR_DUAS_ETAPAS } from "@/lib/acesso/sessao-da-equipe";
 import { FUSO } from "@/lib/datas";
 import { lerEnvAcesso } from "@/lib/env";
@@ -27,11 +28,6 @@ const ERRO_CODIGO = "Código incorreto. Confira o código no aplicativo autentic
 
 function horaDaBahia(data: Date) {
   return data.toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
-}
-
-function comVoltar(caminho: string, voltar: string) {
-  const destino = voltarSeguro(voltar);
-  return destino === "/painel" ? caminho : `${caminho}?voltar=${encodeURIComponent(destino)}`;
 }
 
 export async function acaoEntrar(_anterior: EstadoDoFormulario, formulario: FormData): Promise<EstadoDoFormulario> {
@@ -52,6 +48,13 @@ export async function acaoEntrar(_anterior: EstadoDoFormulario, formulario: Form
     default:
       return { erro: ERRO_LOGIN, email };
   }
+}
+
+/** Leva ao Google (E91). A volta é a rota /api/acesso/callback/google. */
+export async function acaoEntrarComGoogle(_anterior: EstadoDoFormulario, formulario: FormData): Promise<EstadoDoFormulario> {
+  if (!googleLigado()) return { erro: "Entre com o e-mail e a senha." };
+  const { url } = await enderecoDoGoogle({ voltar: String(formulario.get("voltar") ?? "") }, { cabecalhos: await headers() });
+  redirect(url);
 }
 
 export async function acaoConfirmarCodigo(

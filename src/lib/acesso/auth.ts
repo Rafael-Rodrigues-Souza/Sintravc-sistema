@@ -8,6 +8,8 @@ import { contaLogin, duasEtapas, perfil, pessoaEquipe, sessao, verificacao } fro
 import { lerEnvAcesso } from "@/lib/env";
 
 import { PREFIXO_COOKIE } from "./cookies";
+import { pedirCodigoDepoisDoGoogle } from "./desafio-google";
+import { podeEntrarPeloGoogle } from "./google-regras";
 import { OPCOES_DO_IP } from "./ip";
 import { OPCOES_TOTP } from "./opcoes-totp";
 
@@ -19,7 +21,7 @@ import { OPCOES_TOTP } from "./opcoes-totp";
  * o bloqueio por tentativas (RN05). Por isso as rotas HTTP de login e cadastro ficam desligadas.
  */
 function criarAuth() {
-  const { BETTER_AUTH_SECRET, URL_SITE } = lerEnvAcesso();
+  const { BETTER_AUTH_SECRET, URL_SITE, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = lerEnvAcesso();
 
   return betterAuth({
     appName: "SINTRAVC",
@@ -37,6 +39,24 @@ function criarAuth() {
     },
     // Só a equipe entra, por convite (RN46). Nada de cadastro aberto.
     emailAndPassword: { enabled: true, disableSignUp: true },
+    // Entrar com Google (E91), só pelas funções de ./google.ts. Sem as chaves, fica desligado.
+    socialProviders:
+      GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+        ? {
+            google: {
+              clientId: GOOGLE_CLIENT_ID,
+              clientSecret: GOOGLE_CLIENT_SECRET,
+              // Sem cadastro automático: só entra quem já foi convidado.
+              disableSignUp: true,
+              // Só o necessário (LGPD): nada de nome, foto ou permissões dadas antes.
+              disableDefaultScope: true,
+              scope: ["openid", "email"],
+              includeGrantedScopes: false,
+              // O computador pode ser compartilhado: a pessoa sempre escolhe a conta.
+              prompt: "select_account",
+            },
+          }
+        : undefined,
     disabledPaths: [
       "/sign-up/email",
       "/sign-in/email",
@@ -53,8 +73,14 @@ function criarAuth() {
       "/change-email",
       "/delete-user",
     ],
+    // Os perfis de administração digitam o código do sistema também depois do Google (E91).
+    hooks: { after: pedirCodigoDepoisDoGoogle },
     user: {
       modelName: "pessoaEquipe",
+      // Quem entra pelo Google (E91). O motivo não sai daqui: a tela mostra sempre a mesma recusa.
+      validateUserInfo: async ({ user, source }) => {
+        if (source.method === "oauth" && !(await podeEntrarPeloGoogle(user))) return { error: "recusado" };
+      },
       fields: {
         name: "nome",
         emailVerified: "emailVerificado",
@@ -84,6 +110,9 @@ function criarAuth() {
     },
     account: {
       modelName: "contaLogin",
+      // Sem accountLinking.trustedProviders de propósito: conta com e-mail não confirmado nunca é ligada.
+      // Os tokens do Google não são usados nem guardados (databaseHooks, abaixo).
+      updateAccountOnSignIn: false,
       fields: {
         userId: "pessoaId",
         accountId: "idNoProvedor",
@@ -107,6 +136,21 @@ function criarAuth() {
         expiresAt: "expiraEm",
         createdAt: "criadoEm",
         updatedAt: "atualizadoEm",
+      },
+    },
+    databaseHooks: {
+      account: {
+        create: {
+          before: async () => ({
+            data: {
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          }),
+        },
       },
     },
     plugins: [

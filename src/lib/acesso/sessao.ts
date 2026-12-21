@@ -32,6 +32,12 @@ export function voltarSeguro(voltar: string | null | undefined): string {
   return voltar;
 }
 
+/** Um passo do login que leva junto a página para onde voltar. */
+export function comVoltar(caminho: string, voltar: string) {
+  const destino = voltarSeguro(voltar);
+  return destino === "/painel" ? caminho : `${caminho}?voltar=${encodeURIComponent(destino)}`;
+}
+
 export function urlDoLogin({ voltar, expirou }: { voltar?: string; expirou?: boolean } = {}) {
   const parametros = new URLSearchParams();
   if (expirou) parametros.set("motivo", "expirada");
