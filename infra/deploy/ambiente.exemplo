@@ -35,6 +35,10 @@ DATABASE_URL=postgres://sintravc:A_MESMA_SENHA@postgres:5432/sintravc
 # equipe refaz as duas etapas e um backup restaurado não serve para entrar no painel.
 BETTER_AUTH_SECRET=
 
+# --- Entrar com Google (E91, opcional; docs/google.md) ----------------------------
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
 # --- E-mail -----------------------------------------------------------------------
 # Homologação: o Mailpit do servidor, em https://<SITE_HOST>/mailpit
 SMTP_HOST=mailpit

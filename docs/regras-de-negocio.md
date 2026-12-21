@@ -43,7 +43,7 @@ Regras de negócio descrevem decisões do sindicato que valem em qualquer tela o
 
 | **ID** | **Regra** | **Descrição** |
 |---|---|---|
-| RN04 | **Acesso da equipe separado** | A equipe usa login próprio, separado do associado, com e-mail individual e verificação em duas etapas por aplicativo autenticador. |
+| RN04 | **Acesso da equipe separado** | A equipe usa login próprio, separado do associado, com e-mail individual e verificação em duas etapas por aplicativo autenticador. Quem já tem acesso também pode entrar com o Google, com o mesmo e-mail: os perfis de administração digitam o código do aplicativo; Comunicação e Atendimento, não (E91). |
 | RN05 | **Bloqueio por tentativas** | Após 5 tentativas erradas de login da equipe, a conta fica bloqueada por 15 minutos e o administrador é avisado. |
 | RN06 | **Cinco perfis e menu filtrado** | Perfis: Administrador geral, ADM Comunicação, ADM Atendimento, Comunicação e Atendimento, um por pessoa (E09, E65). Áreas sem permissão não aparecem no menu da pessoa. |
 | RN07 | **O que a Comunicação faz** | Cria, edita e publica notícias (inclusive sobre acordos e editais, com link do documento oficial), comunicados, episódios do Rádio Chofer, destaques da página inicial e mídia. Apenas vê e baixa editais e acordos. O **ADM Comunicação** faz tudo isso e também publica, substitui e arquiva editais e acordos, cuida dos Benefícios (parceiros), das Categorias e das Configurações do site, e vê a Atividade sem exportar (E65). |

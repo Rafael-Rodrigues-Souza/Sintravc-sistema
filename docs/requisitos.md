@@ -95,7 +95,7 @@ Login da equipe com duas etapas, menu por perfil, Visão geral, notificações e
 
 | **ID** | **Requisito** | **Perfil** | **Fase** | **Regras** |
 |---|---|---|---|---|
-| RF30 | Login da equipe com e-mail e senha individuais e verificação em duas etapas por aplicativo autenticador. | ADM, COM, ATD | 1 | RN04, RN05 |
+| RF30 | Login da equipe com e-mail e senha individuais e verificação em duas etapas por aplicativo autenticador, ou com o Google, para quem já tem acesso (E91). | ADM, COM, ATD | 1 | RN04, RN05 |
 | RF31 | Exibir no menu lateral apenas as áreas permitidas ao perfil da pessoa. | ADM, COM, ATD | 1 | RN06 |
 | RF32 | Visão geral com saudação, comunicado no ar, contadores por estado (No ar, Agendados, Rascunhos, Ocultos), “Precisa de atenção”, editados recentemente, criar rapidamente e próximas publicações. | ADM, COM | 1 | RN44 |
 | RF33 | Painel lateral de notificações da equipe e busca global (Ctrl K) por conteúdos, arquivos e categorias. | ADM, COM, ATD | 1 | — |
@@ -197,7 +197,7 @@ Dados do site, categorias e regras de segurança.
 |---|---|---|---|---|
 | RF53 | Editar dados do site: endereço, CEP, telefone, WhatsApp da recepção, e-mail, horários, redes sociais, missão e história. | ADM, ADM Comunicação (RN08, E72) | 1 | RN43 |
 | RF54 | Criar e editar categorias, indicando onde aparecem (um ou mais lugares): Notícias, Documentos, Rádio Chofer (temas dos episódios) e Benefícios (parceiros) (E15, P1, E72). | ADM, ADM Comunicação (RN08, E72) | 1 | — |
-| RF55 | Aba “Regras de segurança” só de leitura, com o título “Regras fixas do sistema”: duas etapas obrigatórias, justificativa ao ocultar, confirmação de documento oficial e bloqueio após 5 tentativas. Nada é configurável (C9). | ADM, ADM Comunicação (RN08, E72) | 1 | RN04, RN05, RN11, RN12 |
+| RF55 | Aba “Regras de segurança” só de leitura, com o título “Regras fixas do sistema”: duas etapas obrigatórias no login com senha (pelo Google, só os perfis de administração digitam o código, E91), justificativa ao ocultar, confirmação de documento oficial e bloqueio após 5 tentativas. Nada é configurável (C9). | ADM, ADM Comunicação (RN08, E72) | 1 | RN04, RN05, RN11, RN12 |
 
 ### 2.16 M16 · Painel: agendamentos
 
@@ -234,7 +234,7 @@ Consulta de filiação, dados cadastrais e dependentes (login, primeiro acesso, 
 | **ID** | **Categoria** | **Requisito** |
 |---|---|---|
 | RNF01 | Segurança | Permissões conferidas no servidor em toda ação (perfil e responsabilidade por serviço); esconder o botão na tela não basta. |
-| RNF02 | Segurança | Senhas com hash forte; duas etapas (TOTP) obrigatórias para a equipe; sessão da equipe expira após 2 h sem uso ou 12 h após o login (E05); sessão do associado conforme RN51. |
+| RNF02 | Segurança | Senhas com hash forte; duas etapas (TOTP) obrigatórias no login com senha e, pelo Google, para os perfis de administração (E91); sessão da equipe expira após 2 h sem uso ou 12 h após o login (E05); sessão do associado conforme RN51. |
 | RNF03 | Privacidade (LGPD) | CPF criptografado no banco e mascarado na tela; aceite dos termos registrado; exportações registradas; prazos de guarda padrão em parâmetros (E25), a validar com o advogado do sindicato. |
 | RNF04 | Auditoria | Registro de Atividade apenas de inserção, sem alteração ou exclusão, inclusive no banco de dados. |
 | RNF05 | Integridade | Agendamento sem conflito: um horário não pode ser confirmado duas vezes; limite conferido na mesma transação. |

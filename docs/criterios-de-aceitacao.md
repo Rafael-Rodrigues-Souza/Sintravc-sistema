@@ -231,6 +231,30 @@ Como Pessoa da equipe, quero entrar no painel com segurança, para proteger o si
 
 **Então** eu e os administradores gerais recebemos um e-mail
 
+**CA-US19.5 · Entrar com o Google (E91)**
+
+**Dado que** sou da Comunicação ou do Atendimento, estou com o acesso ativo e uso no Google o mesmo e-mail do painel
+
+**Quando** escolho “Entrar com Google” e a minha conta
+
+**Então** entro no painel sem digitar o código do sistema
+
+**CA-US19.6 · Google com perfil de administração (E91)**
+
+**Dado que** sou Administrador geral, ADM Comunicação ou ADM Atendimento
+
+**Quando** entro com o Google
+
+**Então** ainda preciso digitar o código do aplicativo autenticador para ver o painel
+
+**CA-US19.7 · Google recusado (E91)**
+
+**Dado que** o e-mail não tem convite, o acesso não está ativo ou as minhas duas etapas foram redefinidas
+
+**Quando** tento entrar com o Google
+
+**Então** vejo sempre a mesma mensagem, sem o motivo, e nenhuma conta é criada
+
 ### US20 · Ver na Visão geral o que está no ar e o que precisa de atenção
 
 Como Administrador geral / Comunicação, quero ver na Visão geral o que está no ar e o que precisa de atenção, para agir antes que algo dê errado. · Requisitos: RF32
