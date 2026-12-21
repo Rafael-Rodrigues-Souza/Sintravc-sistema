@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq, like } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { and, eq, like, sql } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
 
 import { banco } from "@/lib/db";
-import { atividade, pessoaEquipe, verificacao } from "@/lib/db/schema";
+import { atividade, pessoaEquipe, sessao, tokenSenha, verificacao } from "@/lib/db/schema";
 import type { Enviar, Mensagem } from "@/lib/email";
 import { desativarAcesso, redefinirDuasEtapas } from "@/lib/equipe/gestao";
 
+import { auth } from "./auth";
 import { confirmarCodigo, entrar } from "./entrar";
 import { pedirNovaSenha, trocarSenhaPeloLink } from "./nova-senha";
+import { confirmarReativacao, etapaDaReativacao } from "./reativar-duas-etapas";
 import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
 
 import { codigoTotp, cookiesDe, criarPessoaDeTeste, type PessoaDeTeste } from "./pessoas-de-teste";
@@ -131,5 +133,96 @@ describe("6. desafios pendentes acabam junto com a senha, a conta ou as duas eta
     await abrirDesafio(redefinida);
     await redefinirDuasEtapas(redefinida.id, { motivo: "teste do desafio" }, { quem: gestor, urlSite: URL_SITE, enviar: caixaDeSaida().enviar });
     expect(await desafiosDe(redefinida.id)).toHaveLength(0);
+  });
+});
+
+describe("4. o tempo de resposta não conta quem tem acesso", () => {
+  it("e-mail que não existe, pendente e desativada também conferem uma senha", async () => {
+    const { password } = await auth().$context;
+    const conferir = vi.spyOn(password, "verify");
+    try {
+      const desativada = await novaPessoa();
+      await banco().update(pessoaEquipe).set({ situacao: "desativada" }).where(eq(pessoaEquipe.id, desativada.id));
+      const pendente = await novaPessoa();
+      await banco().update(pessoaEquipe).set({ situacao: "pendente" }).where(eq(pessoaEquipe.id, pendente.id));
+
+      for (const email of [`ninguem-${randomUUID()}@sintravc.local`, desativada.email, pendente.email]) {
+        conferir.mockClear();
+        expect((await entrar({ email, senha: "senha-errada-1" })).tipo).toBe("invalido");
+        expect(conferir, email).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      conferir.mockRestore();
+    }
+  });
+});
+
+describe("5. ativar as duas etapas de novo encerra as outras sessões (E41)", () => {
+  it("a sessão aberta com a senha em outro aparelho não vira sessão do painel", async () => {
+    const p = await novaPessoa();
+    const quem = { id: randomUUID(), nome: "ADM", perfil: "ADM" as const };
+    await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem, urlSite: URL_SITE, enviar: caixaDeSaida().enviar });
+    const sessoes = [];
+    for (let i = 0; i < 2; i++) {
+      const login = await entrar({ email: p.email, senha: p.senha });
+      if (login.tipo !== "ativar_duas_etapas") throw new Error(login.tipo);
+      sessoes.push(new Headers({ cookie: cookiesDe(login.cabecalhos) }));
+    }
+    const etapa = await etapaDaReativacao(sessoes[0]!);
+    if (etapa.tipo !== "qr") throw new Error(etapa.tipo);
+    expect((await confirmarReativacao({ codigo: await codigoTotp(etapa.chave) }, { cabecalhos: sessoes[0]! })).tipo).toBe("ok");
+
+    expect(await banco().select().from(sessao).where(eq(sessao.pessoaId, p.id))).toHaveLength(1);
+    expect(await auth().api.getSession({ headers: sessoes[1]! })).toBeNull();
+  });
+
+  it("20 códigos errados juntos na ativação: no máximo 5 contam e 1 bloqueio", async () => {
+    const p = await novaPessoa();
+    const quem = { id: randomUUID(), nome: "ADM", perfil: "ADM" as const };
+    await redefinirDuasEtapas(p.id, { motivo: "perdeu o celular" }, { quem, urlSite: URL_SITE, enviar: caixaDeSaida().enviar });
+    const login = await entrar({ email: p.email, senha: p.senha });
+    if (login.tipo !== "ativar_duas_etapas") throw new Error(login.tipo);
+    const cabecalhos = new Headers({ cookie: cookiesDe(login.cabecalhos) });
+    const { enviar } = caixaDeSaida();
+    await Promise.all(Array.from({ length: 20 }, () => confirmarReativacao({ codigo: "000000" }, { cabecalhos, enviar })));
+    expect((await lerPessoa(p.id)).tentativasErradas).toBe(5);
+    expect(await bloqueios(p.id)).toHaveLength(1);
+  });
+});
+
+describe("7. a senha nova pelo link só vale para quem continua ativa", () => {
+  it("desativada no meio da troca, a senha não muda", async () => {
+    const p = await novaPessoa();
+    const { enviados, enviar } = caixaDeSaida();
+    await pedirNovaSenha({ email: p.email }, { urlSite: URL_SITE, enviar });
+    const token = enviados[0]!.texto.match(/\/painel\/nova-senha\/([\w-]+)/)![1]!;
+
+    // O ADM desativa enquanto a troca está a caminho: segura a linha da pessoa e espera a troca chegar nela.
+    let troca: Promise<{ tipo: string }> | undefined;
+    await banco().transaction(async (tx) => {
+      await tx.select().from(pessoaEquipe).where(eq(pessoaEquipe.id, p.id)).for("update");
+      troca = trocarSenhaPeloLink({ token, senha: "outra-senha-456", confirmacao: "outra-senha-456" }, { enviar });
+      await vi.waitFor(
+        async () => {
+          const [espera] = await banco().execute<{ n: number }>(sql`select count(*)::int as n from pg_locks where not granted`);
+          if (!espera || espera.n < 1) throw new Error("a troca ainda não esperou");
+        },
+        { timeout: 10_000, interval: 50 },
+      );
+      await tx.update(pessoaEquipe).set({ situacao: "desativada" }).where(eq(pessoaEquipe.id, p.id));
+    });
+    expect((await troca!).tipo).toBe("invalido");
+    const [link] = await banco().select().from(tokenSenha).where(eq(tokenSenha.sujeitoId, p.id));
+    expect(link?.usadoEm).toBeNull();
+  });
+});
+
+describe("8. pedidos de nova senha ao mesmo tempo mandam um link só", () => {
+  it("5 pedidos juntos: 1 enviado, 4 esperam", async () => {
+    const p = await novaPessoa();
+    const { enviados, enviar } = caixaDeSaida();
+    const resultados = await Promise.all(Array.from({ length: 5 }, () => pedirNovaSenha({ email: p.email }, { urlSite: URL_SITE, enviar })));
+    expect(resultados.sort()).toEqual(["aguarde", "aguarde", "aguarde", "aguarde", "enviado"]);
+    expect(enviados).toHaveLength(1);
   });
 });

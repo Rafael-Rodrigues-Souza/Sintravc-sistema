@@ -70,6 +70,7 @@ export async function entrar(
   const [encontrada] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.email, email));
   if (!encontrada) {
     anotarErroDoIp(ip, agora);
+    await gastarOTempoDeUmaSenha(dados.senha);
     return { tipo: "invalido" };
   }
 
@@ -79,6 +80,7 @@ export async function entrar(
   // Pendente e desativada não entram.
   if (pessoa.situacao !== "ativa") {
     anotarErroDoIp(ip, agora);
+    await gastarOTempoDeUmaSenha(dados.senha);
     return { tipo: "invalido" };
   }
 
@@ -187,12 +189,24 @@ export async function confirmarCodigo(
   return { tipo: "entrou", pessoaId: pessoa.id, cabecalhos: resposta.headers };
 }
 
+let hashQueNuncaVale: Promise<string> | undefined;
+
+/**
+ * Confere a senha digitada contra um hash que nunca vale: quem não tem acesso espera o mesmo
+ * tempo de quem errou a senha, e o tempo não conta quais e-mails têm acesso (#151, E92).
+ */
+async function gastarOTempoDeUmaSenha(senha: string) {
+  const { password } = await auth().$context;
+  hashQueNuncaVale ??= password.hash(crypto.randomUUID());
+  await password.verify({ hash: await hashQueNuncaVale, password: senha });
+}
+
 /**
  * Reserva uma tentativa antes de conferir a senha ou o código (RN05, E92): soma 1 só se a conta
  * não está bloqueada e ainda cabe no limite. Devolve a contagem com esta tentativa, ou undefined se
  * não coube (bloqueada, ou outras tentativas ao mesmo tempo já ocupam o limite).
  */
-async function reservarTentativa(pessoaId: string, agora: Date): Promise<number | undefined> {
+export async function reservarTentativa(pessoaId: string, agora: Date): Promise<number | undefined> {
   const limite = await lerParametro("equipe.tentativas_login");
   const [linha] = await banco()
     .update(pessoaEquipe)
@@ -209,7 +223,7 @@ async function reservarTentativa(pessoaId: string, agora: Date): Promise<number 
 }
 
 /** A tentativa reservada não era erro (senha certa ou falha do sistema): volta. */
-async function devolverTentativa(pessoaId: string) {
+export async function devolverTentativa(pessoaId: string) {
   await banco()
     .update(pessoaEquipe)
     .set({ tentativasErradas: sql`greatest(${pessoaEquipe.tentativasErradas} - 1, 0)` })
@@ -217,7 +231,7 @@ async function devolverTentativa(pessoaId: string) {
 }
 
 /** Sem vaga para conferir: bloqueada, ou o limite está ocupado por tentativas ao mesmo tempo. */
-async function recusaSemConferir(pessoaId: string, agora: Date): Promise<Resultado> {
+export async function recusaSemConferir(pessoaId: string, agora: Date): Promise<Resultado> {
   const [pessoa] = await banco().select({ ate: pessoaEquipe.bloqueadaAte }).from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
   return pessoa?.ate && pessoa.ate > agora ? { tipo: "bloqueada", ate: pessoa.ate } : { tipo: "invalido" };
 }
@@ -226,32 +240,13 @@ async function recusaSemConferir(pessoaId: string, agora: Date): Promise<Resulta
  * A tentativa reservada era um erro. Só a que chega ao limite bloqueia: ao mesmo tempo, um
  * bloqueio e um e-mail só.
  */
-async function bloquearSeChegouAoLimite(
+export async function bloquearSeChegouAoLimite(
   pessoaId: string,
   tentativas: number,
   { agora, cabecalhos, enviar }: Required<Opcoes>,
 ): Promise<Resultado> {
   const limite = await lerParametro("equipe.tentativas_login");
   if (tentativas < limite) return { tipo: "invalido" };
-  return bloquear(pessoaId, { agora, cabecalhos, enviar });
-}
-
-/**
- * Uma tentativa errada a mais. Na última permitida, bloqueia (RN05) e, depois de gravar, avisa por
- * e-mail a pessoa e os administradores gerais (M04, CA-US19.4). A reativação das duas etapas
- * (E41) usa a mesma contagem para o código errado.
- */
-export async function registrarErro(
-  pessoaId: string,
-  { agora, cabecalhos, enviar }: Required<Opcoes>,
-): Promise<Resultado> {
-  const limite = await lerParametro("equipe.tentativas_login");
-  const [pessoa] = await banco()
-    .update(pessoaEquipe)
-    .set({ tentativasErradas: sql`${pessoaEquipe.tentativasErradas} + 1` })
-    .where(eq(pessoaEquipe.id, pessoaId))
-    .returning({ tentativas: pessoaEquipe.tentativasErradas });
-  if (!pessoa || pessoa.tentativas !== limite) return { tipo: "invalido" };
   return bloquear(pessoaId, { agora, cabecalhos, enviar });
 }
 
