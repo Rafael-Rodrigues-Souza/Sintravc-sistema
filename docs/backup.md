@@ -20,7 +20,7 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
     diaria-1.dump.age … diaria-7.dump.age    7 diárias (1 = segunda … 7 = domingo)
     semanal-0.dump.age … semanal-3.dump.age  4 semanais (domingo, semana ISO % 4)
     mensal-01.dump.age … mensal-12.dump.age  12 mensais (dia 1 de cada mês)
-  arquivos-listas/<data e hora>.sha256       o hash de cada arquivo do bucket, a cada cópia
+  arquivos-listas/<data e hora>-<letras>.sha256   o hash de cada arquivo do bucket, a cada cópia
   arquivos/                                  cópia dos arquivos do R2 (domingo)
   arquivos-apagados/<AAAA-MM-DD>/            o que sumiu ou foi trocado no bucket desde a cópia anterior
 ```

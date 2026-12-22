@@ -120,10 +120,14 @@ fi
 
 echo "Arquivos"
 echo "arquivo de teste" | backup rclone rcat "arquivos:$S3_BUCKET/$TESTE"
-backup arquivos > /dev/null
+# Relógio parado: duas cópias no mesmo segundo não podem apagar a lista uma da outra.
+mkdir "$CHAVES/bin"
+printf '#!/bin/sh\nexec /bin/date -d @%s "$@"\n' "$(date +%s)" > "$CHAVES/bin/date"
+chmod +x "$CHAVES/bin/date"
+PATH="$CHAVES/bin:$PATH" backup arquivos > /dev/null
 conferir "o arquivo do bucket chegou ao destino" "$(rclone cat "$P/arquivos/$TESTE")" "arquivo de teste"
 backup rclone deletefile "arquivos:$S3_BUCKET/$TESTE"
-backup arquivos > /dev/null
+PATH="$CHAVES/bin:$PATH" backup arquivos > /dev/null
 conferir "apagado do bucket, sai do espelho" "$(rclone lsf "$P/arquivos/$TESTE" 2> /dev/null)" ""
 conferir "e fica em arquivos-apagados/<data>" "$(rclone cat "$P/arquivos-apagados/$(date +%Y-%m-%d)/$TESTE")" "arquivo de teste"
 

@@ -214,7 +214,8 @@ arquivos() {
   # O hash de cada original, lido do bucket e não do destino: é com ele que o "recuperar" confere (E93).
   etapa="lista assinada dos arquivos"
   rclone hashsum sha256 --download "arquivos:$S3_BUCKET" > "$TMP/lista.sha256"
-  enviar "$TMP/lista.sha256" "arquivos-listas/$(date +%Y-%m-%dT%H%M%S).sha256"
+  # O fim sorteado do nome da pasta temporária evita que duas cópias no mesmo segundo troquem a lista uma da outra.
+  enviar "$TMP/lista.sha256" "arquivos-listas/$(date +%Y-%m-%dT%H%M%S)-${TMP##*.}.sha256"
   etapa="cópia semanal dos arquivos"
   # O que sumiu ou foi trocado no bucket desde a última cópia não se perde: vai para arquivos-apagados/<data>.
   rclone sync "arquivos:$S3_BUCKET" "destino:$PASTA/arquivos" --backup-dir "destino:$PASTA/arquivos-apagados/$HOJE"
