@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { enviarSemFalhar } from "@/lib/acesso/avisos";
+import { encerrarDesafios } from "@/lib/acesso/desafios";
 import { armazenamentoS3, type Armazenamento } from "@/lib/armazenamento";
 import { pedirNovaSenha } from "@/lib/acesso/nova-senha";
 import { registrarAtividade } from "@/lib/atividade";
@@ -192,6 +193,7 @@ export async function desativarAcesso(
     // A foto de perfil é dado pessoal e sai junto (LGPD, E78); quem voltar envia de novo.
     await tx.update(pessoaEquipe).set({ situacao: "desativada", imagem: null }).where(eq(pessoaEquipe.id, pessoa.id));
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
+    await encerrarDesafios(tx, pessoa.id);
     // Um link de nova senha ainda aberto não volta a valer se a pessoa for reativada.
     const agora = new Date();
     await tx
@@ -255,6 +257,7 @@ export async function redefinirDuasEtapas(
     await tx.delete(duasEtapas).where(eq(duasEtapas.pessoaId, pessoa.id));
     await tx.update(pessoaEquipe).set({ duasEtapasAtivas: false }).where(eq(pessoaEquipe.id, pessoa.id));
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
+    await encerrarDesafios(tx, pessoa.id);
     await registrarAtividade(tx, {
       ator: ator(quem),
       acao: "equipe.redefinir_duas_etapas",

@@ -114,7 +114,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
 ### 3.1 Acesso
 - **Equipe.**
   - Entra por convite de 48 h: cria a senha (RN47), ativa as duas etapas pelo QR e recebe 8 códigos de recuperação (RN46, RN49).
-  - Login com e-mail, senha e TOTP ou código de recuperação. Também pelo Google, para quem já tem acesso e usa o mesmo e-mail: os perfis de administração digitam o código do sistema; COM e ATD, não (E91). 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21).
+  - Login com e-mail, senha e TOTP ou código de recuperação. Também pelo Google, para quem já tem acesso e usa o mesmo e-mail: os perfis de administração digitam o código do sistema; COM e ATD, não (E91). 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21). Tentativas ao mesmo tempo não passam do limite, e 20 erros da mesma conexão em 15 minutos, em qualquer conta, fazem aquela conexão esperar sem contar na conta de ninguém (E92).
   - Recupera a senha sozinha: link de 1 h, resposta genérica, encerra as outras sessões e envia e-mail de senha alterada (RN48). A troca pelo link libera a conta bloqueada (E38).
   - Sessão: 2 h sem uso ou 12 h (E05).
   - Sempre ≥ 2 Administradores gerais ativos (RN50); ADM Comunicação e ADM Atendimento não contam (E65).

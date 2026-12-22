@@ -6,7 +6,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
 import { URL_MAILPIT } from "../playwright.config";
 
-import { sairDoPainel } from "./entrar";
+import { ipProprio, sairDoPainel } from "./entrar";
 
 // Recuperar acesso da equipe (issue #6; US41, US42, CA-US19.4). Os e-mails chegam no Mailpit (E32).
 type Pessoas = Record<"adm" | "expira" | "esqueceu" | "semCelular" | "bloqueioAviso", PessoaDeTeste>;
@@ -143,6 +143,7 @@ test("CA-US19.4 · na 5ª tentativa errada, a pessoa e os administradores gerais
   const p = pessoas.bloqueioAviso;
   for (const email of [p.email, pessoas.adm.email, pessoas.expira.email]) await limparEmails(email);
 
+  await ipProprio(page);
   await page.goto("/painel/entrar");
   for (let i = 0; i < 5; i++) await informarSenha(page, p.email, "senha-errada-1");
   await expect(page.getByText("Acesso bloqueado por segurança")).toBeVisible();

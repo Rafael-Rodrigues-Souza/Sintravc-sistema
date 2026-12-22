@@ -1,5 +1,8 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 import { APIError } from "better-auth/api";
-import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
+import { parseCookies } from "better-auth/cookies";
+import { and, eq, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import { registrarAtividade } from "@/lib/atividade";
 import { banco } from "@/lib/db";
@@ -10,7 +13,9 @@ import { lerParametro } from "@/lib/parametros";
 import { auth } from "./auth";
 import { avisarContaBloqueada } from "./avisos";
 import { quantosCodigosRestam } from "./codigos-recuperacao";
-import { COOKIES_DO_DESAFIO, cookiesDe, PREFIXO_DESAFIO_GOOGLE } from "./cookies";
+import { cookiesDe, PREFIXO_DESAFIO_GOOGLE } from "./cookies";
+import { ipParaOLimite } from "./ip";
+import { anotarErroDoIp, esperaDoIp } from "./limite-por-ip";
 import { registrarEntrada } from "./registrar-entrada";
 
 /**
@@ -23,6 +28,8 @@ import { registrarEntrada } from "./registrar-entrada";
  *
  * Senha errada e código errado contam juntos. Na 5ª tentativa errada, a conta fica bloqueada
  * por 15 minutos (valores do Parametro). Entrar, bloquear e desbloquear ficam na Atividade.
+ * Cada tentativa é reservada antes da conferência: ao mesmo tempo, só passam as que cabem no
+ * limite (#151, E92). Os erros também contam no limite do IP (limite-por-ip.ts).
  */
 export type Resultado =
   | { tipo: "precisa_codigo"; cabecalhos: Headers }
@@ -30,6 +37,8 @@ export type Resultado =
   /** Resposta única para e-mail inexistente, senha errada, pessoa inativa ou código errado. */
   | { tipo: "invalido" }
   | { tipo: "bloqueada"; ate: Date }
+  /** Muitos erros desta conexão, em qualquer conta (E92): espere, sem conferir nada. */
+  | { tipo: "limite_ip"; minutos: number }
   /** O desafio das duas etapas venceu (10 min) ou não existe: volte para o e-mail e a senha. */
   | { tipo: "desafio_vencido" }
   /**
@@ -53,16 +62,30 @@ export async function entrar(
   dados: { email: string; senha: string },
   { cabecalhos = new Headers(), agora = new Date(), enviar = enviarEmail }: Opcoes = {},
 ): Promise<Resultado> {
+  const ip = ipParaOLimite(cabecalhos);
+  const espera = esperaDoIp(ip, agora);
+  if (espera) return { tipo: "limite_ip", minutos: espera };
+
   const email = dados.email.trim();
   const [encontrada] = await banco().select().from(pessoaEquipe).where(eq(pessoaEquipe.email, email));
-  if (!encontrada) return { tipo: "invalido" };
+  if (!encontrada) {
+    anotarErroDoIp(ip, agora);
+    await gastarOTempoDeUmaSenha(dados.senha);
+    return { tipo: "invalido" };
+  }
 
   const pessoa = await liberarSeOBloqueioVenceu(encontrada, agora);
   if (pessoa.bloqueadaAte && pessoa.bloqueadaAte > agora) return { tipo: "bloqueada", ate: pessoa.bloqueadaAte };
 
   // Pendente e desativada não entram.
-  if (pessoa.situacao !== "ativa") return { tipo: "invalido" };
+  if (pessoa.situacao !== "ativa") {
+    anotarErroDoIp(ip, agora);
+    await gastarOTempoDeUmaSenha(dados.senha);
+    return { tipo: "invalido" };
+  }
 
+  const reserva = await reservarTentativa(pessoa.id, agora);
+  if (reserva === undefined) return recusaSemConferir(pessoa.id, agora);
   try {
     const resposta = await auth().api.signInEmail({
       body: { email: pessoa.email, password: dados.senha },
@@ -76,14 +99,21 @@ export async function entrar(
         body: { password: dados.senha, method: "totp" },
         headers: new Headers({ cookie: cookiesDe(resposta.headers) }),
       });
+      await devolverTentativa(pessoa.id);
       return { tipo: "ativar_duas_etapas", cabecalhos: resposta.headers };
     }
     if (!("twoFactorRedirect" in resposta.response)) {
       throw new Error("O Better Auth criou a sessão sem pedir as duas etapas. Confira o plugin twoFactor.");
     }
+    // Senha certa: a tentativa volta; o código ainda vai ser conferido.
+    await devolverTentativa(pessoa.id);
     return { tipo: "precisa_codigo", cabecalhos: resposta.headers };
   } catch (erro) {
-    if (codigoDoErro(erro) === "INVALID_EMAIL_OR_PASSWORD") return registrarErro(pessoa.id, { agora, cabecalhos, enviar });
+    if (codigoDoErro(erro) === "INVALID_EMAIL_OR_PASSWORD") {
+      anotarErroDoIp(ip, agora);
+      return bloquearSeChegouAoLimite(pessoa.id, reserva, { agora, cabecalhos, enviar });
+    }
+    await devolverTentativa(pessoa.id);
     throw erro;
   }
 }
@@ -100,6 +130,10 @@ export async function confirmarCodigo(
   },
   { cabecalhos = new Headers(), agora = new Date(), enviar = enviarEmail }: Opcoes = {},
 ): Promise<Resultado> {
+  const ip = ipParaOLimite(cabecalhos);
+  const espera = esperaDoIp(ip, agora);
+  if (espera) return { tipo: "limite_ip", minutos: espera };
+
   const desafio = await desafioEmAndamento(cabecalhos);
   if (!desafio) return { tipo: "desafio_vencido" };
 
@@ -109,6 +143,8 @@ export async function confirmarCodigo(
   if (pessoa.bloqueadaAte && pessoa.bloqueadaAte > agora) return { tipo: "bloqueada", ate: pessoa.bloqueadaAte };
   if (pessoa.situacao !== "ativa") return { tipo: "invalido" };
 
+  const reserva = await reservarTentativa(pessoa.id, agora);
+  if (reserva === undefined) return recusaSemConferir(pessoa.id, agora);
   const recuperacao = dados.tipo === "recuperacao";
   let resposta;
   try {
@@ -126,8 +162,10 @@ export async function confirmarCodigo(
   } catch (erro) {
     const codigo = codigoDoErro(erro);
     if (codigo === "INVALID_CODE" || codigo === "INVALID_BACKUP_CODE") {
-      return registrarErro(pessoa.id, { agora, cabecalhos, enviar });
+      anotarErroDoIp(ip, agora);
+      return bloquearSeChegouAoLimite(pessoa.id, reserva, { agora, cabecalhos, enviar });
     }
+    await devolverTentativa(pessoa.id);
     if (codigo === "INVALID_TWO_FACTOR_COOKIE" || codigo === "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE") {
       return { tipo: "desafio_vencido" };
     }
@@ -151,25 +189,74 @@ export async function confirmarCodigo(
   return { tipo: "entrou", pessoaId: pessoa.id, cabecalhos: resposta.headers };
 }
 
+let hashQueNuncaVale: Promise<string> | undefined;
+
 /**
- * Uma tentativa errada a mais. Na última permitida, bloqueia (RN05) e, depois de gravar, avisa por
- * e-mail a pessoa e os administradores gerais (M04, CA-US19.4). A reativação das duas etapas
- * (E41) usa a mesma contagem para o código errado.
+ * Confere a senha digitada contra um hash que nunca vale: quem não tem acesso espera o mesmo
+ * tempo de quem errou a senha, e o tempo não conta quais e-mails têm acesso (#151, E92).
  */
-export async function registrarErro(
+async function gastarOTempoDeUmaSenha(senha: string) {
+  const { password } = await auth().$context;
+  hashQueNuncaVale ??= password.hash(crypto.randomUUID());
+  await password.verify({ hash: await hashQueNuncaVale, password: senha });
+}
+
+/**
+ * Reserva uma tentativa antes de conferir a senha ou o código (RN05, E92): soma 1 só se a conta
+ * não está bloqueada e ainda cabe no limite. Devolve a contagem com esta tentativa, ou undefined se
+ * não coube (bloqueada, ou outras tentativas ao mesmo tempo já ocupam o limite).
+ */
+export async function reservarTentativa(pessoaId: string, agora: Date): Promise<number | undefined> {
+  const limite = await lerParametro("equipe.tentativas_login");
+  const [linha] = await banco()
+    .update(pessoaEquipe)
+    .set({ tentativasErradas: sql`${pessoaEquipe.tentativasErradas} + 1` })
+    .where(
+      and(
+        eq(pessoaEquipe.id, pessoaId),
+        lt(pessoaEquipe.tentativasErradas, limite),
+        or(isNull(pessoaEquipe.bloqueadaAte), lte(pessoaEquipe.bloqueadaAte, agora)),
+      ),
+    )
+    .returning({ tentativas: pessoaEquipe.tentativasErradas });
+  return linha?.tentativas;
+}
+
+/** A tentativa reservada não era erro (senha certa ou falha do sistema): volta. */
+export async function devolverTentativa(pessoaId: string) {
+  await banco()
+    .update(pessoaEquipe)
+    .set({ tentativasErradas: sql`greatest(${pessoaEquipe.tentativasErradas} - 1, 0)` })
+    .where(eq(pessoaEquipe.id, pessoaId));
+}
+
+/** Sem vaga para conferir: bloqueada, ou o limite está ocupado por tentativas ao mesmo tempo. */
+export async function recusaSemConferir(pessoaId: string, agora: Date): Promise<Resultado> {
+  const [pessoa] = await banco().select({ ate: pessoaEquipe.bloqueadaAte }).from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
+  return pessoa?.ate && pessoa.ate > agora ? { tipo: "bloqueada", ate: pessoa.ate } : { tipo: "invalido" };
+}
+
+/**
+ * A tentativa reservada era um erro. Só a que chega ao limite bloqueia: ao mesmo tempo, um
+ * bloqueio e um e-mail só.
+ */
+export async function bloquearSeChegouAoLimite(
   pessoaId: string,
+  tentativas: number,
   { agora, cabecalhos, enviar }: Required<Opcoes>,
 ): Promise<Resultado> {
   const limite = await lerParametro("equipe.tentativas_login");
+  if (tentativas < limite) return { tipo: "invalido" };
+  return bloquear(pessoaId, { agora, cabecalhos, enviar });
+}
+
+/** Bloqueia (RN05) e, depois de gravar, avisa por e-mail a pessoa e os administradores gerais (M04). */
+async function bloquear(pessoaId: string, { agora, cabecalhos, enviar }: Required<Opcoes>): Promise<Resultado> {
   const minutos = await lerParametro("equipe.bloqueio_minutos");
 
   const resultado = await banco().transaction(async (tx) => {
-    const [pessoa] = await tx
-      .update(pessoaEquipe)
-      .set({ tentativasErradas: sql`${pessoaEquipe.tentativasErradas} + 1` })
-      .where(eq(pessoaEquipe.id, pessoaId))
-      .returning();
-    if (!pessoa || pessoa.tentativasErradas < limite) return { tipo: "invalido" } as const;
+    const [pessoa] = await tx.select().from(pessoaEquipe).where(eq(pessoaEquipe.id, pessoaId));
+    if (!pessoa) return { tipo: "invalido" } as const;
 
     const ate = new Date(agora.getTime() + minutos * 60_000);
     await tx.update(pessoaEquipe).set({ bloqueadaAte: ate }).where(eq(pessoaEquipe.id, pessoaId));
@@ -243,14 +330,14 @@ async function contarCodigosSemFalhar(pessoaId: string): Promise<number | null> 
  * De quem é o desafio das duas etapas em andamento. O cookie assinado do Better Auth guarda o
  * identificador de uma linha da tabela verificacao, cujo valor é o id da pessoa.
  *
- * A assinatura não é conferida aqui: o Better Auth confere em verifyTOTP, e só contamos o erro
- * quando ele responde "código inválido", o que exige um cookie válido.
+ * Lê o mesmo cookie que o Better Auth confere em verifyTOTP (o nome muda em https) e confere a
+ * assinatura: a pessoa contada, bloqueada e registrada é a do código conferido (#151, E92).
  */
 async function desafioEmAndamento(cabecalhos: Headers): Promise<{ pessoaId: string; peloGoogle: boolean } | undefined> {
-  const cookie = COOKIES_DO_DESAFIO.map((nome) => lerCookie(cabecalhos, nome)).find(Boolean);
-  if (!cookie) return undefined;
-  const ponto = cookie.lastIndexOf(".");
-  const identificador = ponto > 0 ? cookie.slice(0, ponto) : cookie;
+  const contexto = await auth().$context;
+  const assinado = parseCookies(cabecalhos.get("cookie") ?? "").get(contexto.createAuthCookie("two_factor").name);
+  const identificador = assinado && valorAssinado(decodeURIComponent(assinado), contexto.secret);
+  if (!identificador) return undefined;
 
   const [linha] = await banco()
     .select({ valor: verificacao.valor, expiraEm: verificacao.expiraEm })
@@ -260,12 +347,14 @@ async function desafioEmAndamento(cabecalhos: Headers): Promise<{ pessoaId: stri
   return { pessoaId: linha.valor, peloGoogle: identificador.startsWith(PREFIXO_DESAFIO_GOOGLE) };
 }
 
-function lerCookie(cabecalhos: Headers, nome: string): string | undefined {
-  for (const par of (cabecalhos.get("cookie") ?? "").split(";")) {
-    const [chave, ...resto] = par.trim().split("=");
-    if (chave === nome) return decodeURIComponent(resto.join("="));
-  }
-  return undefined;
+/** O valor de um cookie assinado como o Better Auth assina (HMAC-SHA256), ou undefined se a assinatura não confere. */
+function valorAssinado(cookie: string, segredo: string): string | undefined {
+  const ponto = cookie.lastIndexOf(".");
+  if (ponto < 1) return undefined;
+  const valor = cookie.slice(0, ponto);
+  const recebida = Buffer.from(cookie.slice(ponto + 1), "base64");
+  const esperada = createHmac("sha256", segredo).update(valor).digest();
+  return recebida.length === esperada.length && timingSafeEqual(recebida, esperada) ? valor : undefined;
 }
 
 function codigoDoErro(erro: unknown): string | undefined {

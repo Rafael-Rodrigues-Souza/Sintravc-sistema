@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 
 import { registrarAtividade } from "@/lib/atividade";
 import { quandoNaBahia } from "@/lib/datas";
@@ -11,6 +11,7 @@ import { lerParametro } from "@/lib/parametros";
 
 import { auth } from "./auth";
 import { enviarSemFalhar } from "./avisos";
+import { encerrarDesafios } from "./desafios";
 import { navegadorDe } from "./navegador";
 import { validarSenhaDaEquipe, type RequisitoDaSenha } from "./senha";
 import { gravarSenha, senhaJaUsada } from "./senha-anterior";
@@ -60,30 +61,32 @@ export async function pedirNovaSenha(
   // Pendente (ainda no convite) e desativada não recebem: a mesma resposta na tela (CA-US41.2).
   if (!pessoa || pessoa.situacao !== "ativa") return "inativa";
 
-  // Um link por minuto (Figma 262:40761): evita encher a caixa de alguém com pedidos repetidos.
   const intervalo = await lerParametro("equipe.link_senha_intervalo_segundos");
-  const [recente] = await banco()
-    .select({ id: tokenSenha.id })
-    .from(tokenSenha)
-    .where(
-      and(
-        eq(tokenSenha.sujeito, "equipe"),
-        eq(tokenSenha.sujeitoId, pessoa.id),
-        isNull(tokenSenha.usadoEm),
-        gt(tokenSenha.expiraEm, agora),
-        gt(tokenSenha.criadoEm, new Date(agora.getTime() - intervalo * 1000)),
-      ),
-    )
-    .limit(1);
-  if (recente) return "aguarde";
-
   const horas = await lerParametro("equipe.link_senha_horas");
   const token = novoToken();
   const expiraEm = new Date(agora.getTime() + horas * 60 * 60_000);
 
   try {
     // Se o e-mail falhar, o link não fica gravado. A tela continua com a mesma resposta.
-    await banco().transaction(async (tx) => {
+    return await banco().transaction(async (tx) => {
+      // Um pedido por vez para cada pessoa: os outros, ao mesmo tempo, esperam e veem o link novo (E92).
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`nova-senha:${pessoa.id}`}))`);
+      // Um link por minuto (Figma 262:40761): evita encher a caixa de alguém com pedidos repetidos.
+      const [recente] = await tx
+        .select({ id: tokenSenha.id })
+        .from(tokenSenha)
+        .where(
+          and(
+            eq(tokenSenha.sujeito, "equipe"),
+            eq(tokenSenha.sujeitoId, pessoa.id),
+            isNull(tokenSenha.usadoEm),
+            gt(tokenSenha.expiraEm, agora),
+            gt(tokenSenha.criadoEm, new Date(agora.getTime() - intervalo * 1000)),
+          ),
+        )
+        .limit(1);
+      if (recente) return "aguarde" as const;
+
       // Só o link mais novo vale: os abertos vencem agora.
       await tx
         .update(tokenSenha)
@@ -109,8 +112,8 @@ export async function pedirNovaSenha(
       await enviar(
         await mensagemRedefinirSenha(pessoa.email, { email: pessoa.email, link: linkDeNovaSenha(urlSite, token), horas, urlSite }),
       );
+      return "enviado" as const;
     });
-    return "enviado";
   } catch (erro) {
     console.error("Não consegui enviar o link de nova senha:", erro);
     return "falhou";
@@ -184,6 +187,14 @@ export async function trocarSenhaPeloLink(
 
   const senhaHash = await (await auth().$context).password.hash(dados.senha);
   const trocou = await banco().transaction(async (tx) => {
+    // Trava a pessoa antes de tudo: desativada no meio do caminho, a senha não muda (E92).
+    const [antes] = await tx
+      .select({ bloqueadaAte: pessoaEquipe.bloqueadaAte, situacao: pessoaEquipe.situacao })
+      .from(pessoaEquipe)
+      .where(eq(pessoaEquipe.id, pessoa.id))
+      .for("update");
+    if (antes?.situacao !== "ativa") return false;
+
     // Gasta o link só se ninguém o usou no meio do caminho (duas abas ao mesmo tempo).
     const [gasto] = await tx
       .update(tokenSenha)
@@ -194,12 +205,8 @@ export async function trocarSenhaPeloLink(
 
     await gravarSenha(tx, pessoa.id, senhaHash);
     await tx.delete(sessao).where(eq(sessao.pessoaId, pessoa.id));
+    await encerrarDesafios(tx, pessoa.id);
 
-    const [antes] = await tx
-      .select({ bloqueadaAte: pessoaEquipe.bloqueadaAte })
-      .from(pessoaEquipe)
-      .where(eq(pessoaEquipe.id, pessoa.id))
-      .for("update");
     await tx.update(pessoaEquipe).set({ tentativasErradas: 0, bloqueadaAte: null }).where(eq(pessoaEquipe.id, pessoa.id));
     const alvo = { tipo: "pessoa_equipe", id: pessoa.id, rotulo: pessoa.nome };
     if (antes?.bloqueadaAte && antes.bloqueadaAte > agora) {

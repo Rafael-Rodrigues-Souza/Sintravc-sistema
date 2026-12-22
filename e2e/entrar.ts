@@ -43,3 +43,13 @@ export async function sairDoPainel(page: Page, { toque = false } = {}) {
   await apertar(page.getByRole("button", { name: "Sua conta", exact: true }), toque);
   await apertar(page.getByRole("dialog", { name: "Sua conta" }).getByRole("button", { name: "Sair" }), toque);
 }
+
+/**
+ * Um IP só deste teste (E92). Sem ele, todos os testes chegam do mesmo endereço (::1) e os erros de
+ * propósito de um teste somam no limite por IP dos outros. O Next mantém o x-forwarded-for recebido.
+ */
+export async function ipProprio(page: Page) {
+  const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250) + 1).join(".")}`;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
+  return ip;
+}
