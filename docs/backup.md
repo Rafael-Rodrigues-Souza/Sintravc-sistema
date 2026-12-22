@@ -1,14 +1,15 @@
 # Backup e restauração
 
-Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste de restauração. Decisões: E27 e E76. A tarefa de limpeza (T10), que apaga o que passou do prazo de guarda, está no E76 e roda dentro do app; este documento trata só do backup (T09).
+Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste de restauração. Decisões: E27, E76 e E93. A tarefa de limpeza (T10), que apaga o que passou do prazo de guarda, está no E76 e roda dentro do app; este documento trata só do backup (T09).
 
 ## Como funciona
 
 - Um container próprio, `backup` (`infra/backup/`), roda todo dia às **03h00 da Bahia**.
 - Ele faz uma cópia completa do banco (`pg_dump`) e confere se a cópia abre (`pg_restore --list`).
-- Depois, criptografa a cópia com a **chave pública** do [age](https://age-encryption.org). O servidor da aplicação só tem a chave pública: nem quem invadir o servidor consegue abrir o backup.
+- Depois, criptografa a cópia com a **chave pública** do [age](https://age-encryption.org). A chave que abre as cópias não fica no servidor da aplicação: nem quem invadir o servidor consegue abrir o backup.
+- **Assina** a cópia com o [minisign](https://jedisct1.github.io/minisign/) (E93). A assinatura prova que foi o nosso servidor que fez aquela cópia, naquela posição e naquela data. Sem assinatura válida, a restauração recusa a cópia antes de abrir.
 - Por fim, envia a cópia ao **destino do backup**: um bucket privado no **Backblaze B2**, numa conta no nome do sindicato, separada da hospedagem e da Cloudflare (E27, E76). O servidor do sindicato (SFTP) pode virar uma segunda cópia, se a D8 liberar (#103).
-- Aos domingos, copia também os arquivos do armazenamento (imagens e PDFs do R2) para o mesmo destino.
+- Aos domingos, copia também os arquivos do armazenamento (imagens e PDFs do R2) para o mesmo destino, com uma lista assinada do código de conferência (hash SHA-256) de cada um.
 - Se qualquer passo falhar, o container manda um e-mail para o responsável técnico (`BACKUP_ALERTA_EMAIL`), com o assunto “Backup do SINTRAVC falhou (08/12/2026 às 03h00)”. O texto diz em que etapa parou e traz as últimas linhas da mensagem de erro, sem a `DATABASE_URL` e sem senhas ou chaves (cada uma vira `[oculto]`). A última cópia boa de cada posição continua no destino.
 
 ### O que fica no destino
@@ -19,11 +20,14 @@ Como funciona o backup do SINTRAVC, como restaurar e onde registrar cada teste d
     diaria-1.dump.age … diaria-7.dump.age    7 diárias (1 = segunda … 7 = domingo)
     semanal-0.dump.age … semanal-3.dump.age  4 semanais (domingo, semana ISO % 4)
     mensal-01.dump.age … mensal-12.dump.age  12 mensais (dia 1 de cada mês)
+  arquivos-listas/<data e hora>-<letras>.sha256   o hash de cada arquivo do bucket, a cada cópia
   arquivos/                                  cópia dos arquivos do R2 (domingo)
   arquivos-apagados/<AAAA-MM-DD>/            o que sumiu ou foi trocado no bucket desde a cópia anterior
 ```
 
-Os nomes se repetem e cada cópia nova substitui a antiga da mesma posição: é assim que a rotação 7/4/12 acontece sozinha. A data de cada cópia é a data do arquivo no destino. Cada envio vai primeiro com um nome temporário (`.tmp-…`) e só troca o antigo quando termina, para uma falha no meio não estragar a cópia boa.
+Ao lado de cada cópia do banco e de cada lista fica a assinatura, com o mesmo nome e `.minisig` no fim.
+
+Os nomes se repetem e cada cópia nova substitui a antiga da mesma posição: é assim que a rotação 7/4/12 acontece sozinha. A data de cada cópia é a data do arquivo no destino. Cada envio vai primeiro com um nome temporário (`.tmp-…`) e só troca o antigo quando termina, para uma falha no meio não estragar a cópia boa. A cópia e a assinatura são trocadas uma logo depois da outra: se a conexão cair bem entre as duas, aquela posição fica recusada até o próximo backup (rode `backup agora`), e as outras posições continuam valendo.
 
 Na cópia dos arquivos, o que foi apagado ou trocado no bucket desde o domingo anterior não some do destino: vai para `arquivos-apagados/<data da cópia>/`, no mesmo caminho que tinha no bucket. Essa pasta não tem limpeza automática: o prazo de guarda dela fica para a #103, com a D9.
 
@@ -35,12 +39,13 @@ Perda máxima: 1 dia de dados no banco (E27). Nos arquivos, até 1 semana, cober
 docker compose --profile backup run --rm backup agora      # backup do banco agora (nas posições de hoje)
 docker compose --profile backup run --rm backup arquivos   # só a cópia dos arquivos
 docker compose --profile backup run --rm backup restaurar  # lista as posições do banco, com a data de cada uma
+docker compose --profile backup run --rm backup recuperar <caminho>  # devolve ao site uma imagem ou um PDF, se for o original
 docker compose --profile backup up -d backup               # deixa ligado, com o cron das 03h00
 docker compose logs backup                                 # o que aconteceu
 pnpm teste:backup                                          # teste completo, com o servidor simulado
 ```
 
-No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (SFTP). O script é o mesmo para o B2: só as variáveis `RCLONE_CONFIG_DESTINO_*` mudam. Antes do primeiro `backup agora`, gere um par de chaves (veja abaixo) e ponha a chave pública em `BACKUP_CHAVE_PUBLICA`, no `.env.local`.
+No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (SFTP). O script é o mesmo para o B2: só as variáveis `RCLONE_CONFIG_DESTINO_*` mudam. Antes do primeiro `backup agora`, gere as chaves (veja “As chaves do backup”) e ponha `BACKUP_CHAVE_PUBLICA` e `BACKUP_CHAVE_ASSINATURA` no `.env.local`.
 
 ## Variáveis
 
@@ -48,6 +53,7 @@ No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (
 | --- | --- |
 | `DATABASE_URL` | Banco de onde sai a cópia. |
 | `BACKUP_CHAVE_PUBLICA` | Chave **pública** do age (`age1…`). |
+| `BACKUP_CHAVE_ASSINATURA` | Chave que **assina** as cópias (E93). É secreta: fica só nas variáveis do servidor. Sem ela, o backup não roda. |
 | `BACKUP_ALERTA_EMAIL` | Quem recebe o aviso de falha (o responsável técnico). |
 | `BACKUP_DESTINO_PASTA` | Onde as cópias ficam dentro do destino (padrão: `sintravc`). No B2, começa pelo **nome do bucket**: `sintravc-backup-xxxx` ou `sintravc-backup-xxxx/producao`. Nos exemplos deste documento, troque `destino:sintravc/…` por `destino:<BACKUP_DESTINO_PASTA>/…`. |
 | `RCLONE_CONFIG_DESTINO_*` | O destino, como um remoto do rclone chamado `destino`. No **B2** (o principal): `TYPE=b2`, `ACCOUNT` (o keyID da chave de aplicação), `KEY` (a applicationKey), **sem** `HARD_DELETE`: o que o backup tira do lugar fica escondido por 30 dias (veja “Proteção se o servidor for invadido”); veja o exemplo abaixo. Com SFTP (segunda cópia ou o simulado): `TYPE=sftp`, `HOST`, `USER`, `KEY_FILE` (chave SSH só do backup) e `KNOWN_HOSTS_FILE` (obrigatório em produção). Outros tipos: [documentação do rclone](https://rclone.org/docs/#config-file). |
@@ -75,6 +81,8 @@ A chave do B2 fica no servidor da aplicação. Se alguém invadir o servidor, po
 
 Na prática: quem invadir pode sobrescrever ou esconder as cópias, mas as boas continuam no B2 por 30 dias, e só quem entra na conta do sindicato (com senha e verificação em duas etapas) consegue apagar de vez. Para isso funcionar, a invasão precisa ser percebida em menos de 30 dias.
 
+A chave que assina também fica no servidor, porque o backup roda sozinho. Por isso, a assinatura protege contra quem mexe **no destino** (a conta do B2 ou o servidor do sindicato), mas não contra quem invadiu o próprio servidor: as cópias feitas depois da invasão podem ser falsas e ter assinatura válida. Nesse caso, use uma cópia de antes da invasão e gere chaves novas.
+
 Como o backup do dia a dia funciona com essa chave:
 
 - trocar uma posição (`diaria-2` nova no lugar da antiga) e mover o temporário (`.tmp-…`) viram “copiar e esconder a origem”: funcionam sem `deleteFiles`, e a cópia antiga fica 30 dias escondida;
@@ -94,7 +102,7 @@ Baixe a versão de uma data para a pasta `recuperado`, dentro da pasta do projet
 docker compose --profile backup run --rm -v "%CD:\=/%/recuperado:/recuperado" backup rclone copyto --b2-version-at "2026-12-07 04:00:00" destino:sintravc-backup-xxxx/banco/diaria-1.dump.age /recuperado/diaria-1.dump.age
 ```
 
-Depois, siga o “Caminho manual” da restauração com esse arquivo.
+Baixe do mesmo jeito a assinatura da mesma data (`diaria-1.dump.age.minisig`). Depois, siga o “Caminho manual” da restauração com os dois arquivos.
 
 ## Como criar o bucket e a chave no Backblaze
 
@@ -122,25 +130,43 @@ Feito uma vez, por quem cuida da conta do sindicato, num computador de confianç
 5. **Guarde na hora.** A applicationKey aparece uma vez só. Guarde o keyID e a applicationKey no gerenciador de senhas do responsável técnico e ponha nas variáveis do servidor (`RCLONE_CONFIG_DESTINO_ACCOUNT` e `RCLONE_CONFIG_DESTINO_KEY`). Se perder a applicationKey, apague a chave no painel e crie outra.
 6. **Teste.** No servidor, rode `backup agora` e depois `backup restaurar` (lista as posições). A cópia de hoje deve aparecer. O arquivo também aparece no painel do Backblaze, em *Browse Files*, com o nome `banco/diaria-<dia>.dump.age`, e não abre sem a chave do age.
 
-## A chave do backup
+## As chaves do backup
 
-A chave privada **nunca** fica no servidor da aplicação.
+São dois pares, gerados juntos por um comando só:
 
-1. Num computador de confiança, fora do servidor, gere o par:
-   ```sh
+| Chave | Para quê | Onde fica |
+| --- | --- | --- |
+| Privada do age (`AGE-SECRET-KEY-…`) | Abrir as cópias | **Arquivo de chaves**, fora do servidor |
+| De conferência (linha `# assinatura: RW…`) | Conferir quem fez a cópia | **Arquivo de chaves**, fora do servidor |
+| Pública do age (`BACKUP_CHAVE_PUBLICA`) | Fechar as cópias | Variáveis do servidor |
+| De assinatura (`BACKUP_CHAVE_ASSINATURA`) | Assinar as cópias | Variáveis do servidor |
+
+O **arquivo de chaves nunca fica no servidor da aplicação**.
+
+1. Num computador de confiança, fora do servidor, gere as chaves (no Prompt de Comando, na pasta do projeto):
+   ```bat
    docker compose --profile backup build backup
-   docker run --rm --entrypoint age-keygen sintravc-backup > chave-backup-sintravc.txt
+   docker run --rm sintravc-backup chaves > chave-backup-sintravc.txt
    ```
-   O arquivo tem a chave privada (`AGE-SECRET-KEY-…`) e, num comentário, a pública (`age1…`).
-2. Ponha só a chave pública em `BACKUP_CHAVE_PUBLICA`, no servidor.
-3. Guarde o arquivo em dois lugares: com o responsável técnico (num gerenciador de senhas) e uma cópia com o sindicato (por exemplo, num pendrive no cofre). Sem ela, **nenhum backup pode ser aberto**.
-4. Se a chave vazar: gere outra, troque a pública no servidor e rode `backup agora`. As cópias antigas continuam abrindo só com a chave antiga e somem sozinhas com a rotação, em até 12 meses.
+2. O arquivo `chave-backup-sintravc.txt` é o arquivo de chaves. Na tela aparecem duas linhas, `BACKUP_CHAVE_PUBLICA=…` e `BACKUP_CHAVE_ASSINATURA=…`: ponha as duas nas variáveis do servidor e limpe a tela (`cls`).
+3. Guarde o arquivo em dois lugares: com o responsável técnico (num gerenciador de senhas) e uma cópia com o sindicato (por exemplo, num pendrive no cofre).
+
+### Se uma chave se perder ou vazar
+
+| O que aconteceu | O que fazer |
+| --- | --- |
+| **O arquivo de chaves se perdeu** (as duas cópias) | **Nenhuma cópia antiga pode ser aberta.** Gere chaves novas na hora, troque as duas variáveis e rode `backup agora` e `backup arquivos`. |
+| **A chave de assinatura se perdeu** (o servidor quebrou, por exemplo) | As cópias antigas continuam valendo: quem confere é o arquivo de chaves. Gere chaves novas, troque as duas variáveis e rode `backup agora` e `backup arquivos`. |
+| **A chave de assinatura vazou**, ou o servidor foi invadido | Gere chaves novas, troque as duas variáveis e rode `backup agora` e `backup arquivos`. Das cópias antigas, só confie nas de **antes** do vazamento, pela data que o B2 mostra. |
+| **O arquivo de chaves vazou** | Quem o tiver abre as cópias, mas não consegue assinar uma falsa. Gere chaves novas e troque as duas variáveis. |
+
+Depois de qualquer troca, **guarde também o arquivo antigo por 12 meses**: as cópias feitas antes da troca só abrem com ele. Elas somem sozinhas com a rotação.
 
 ## Restauração, passo a passo
 
 Faça sempre num banco **novo**, nunca por cima do banco do sistema. O comando recusa o banco do `DATABASE_URL` e qualquer banco que já exista. Recuperar a produção de verdade é outra coisa: combine com o sindicato antes.
 
-Tudo roda dentro do container do backup, então funciona no Windows sem instalar nada além do Docker. Os exemplos abaixo são para o **Prompt de Comando (cmd)**, na pasta do projeto, com a chave privada em `%USERPROFILE%\chave-teste.txt` (a sua pasta de usuário) e o Postgres do docker compose.
+Tudo roda dentro do container do backup, então funciona no Windows sem instalar nada além do Docker. Os exemplos abaixo são para o **Prompt de Comando (cmd)**, na pasta do projeto, com o arquivo de chaves em `%USERPROFILE%\chave-teste.txt` (a sua pasta de usuário) e o Postgres do docker compose.
 
 ### 1. Veja as posições disponíveis
 
@@ -174,10 +200,10 @@ O `%USERPROFILE:\=/%` troca as barras `\` por `/` (vira `C:/Users/<você>`): o `
 
 O comando:
 
-1. baixa a posição;
-2. abre com a chave (`/chave.txt`, montada só para leitura e só durante o comando);
-3. confere se a cópia está inteira;
-4. cria o banco `sintravc_restaurado` e restaura;
+1. baixa a posição e a assinatura dela;
+2. confere a assinatura com o arquivo de chaves (`/chave.txt`, montado só para leitura e só durante o comando) e mostra **a data em que a cópia foi feita**;
+3. abre a cópia e confere se está inteira;
+4. cria o banco `sintravc_restaurado` e restaura com o usuário `sintravc_restauracao`, que não é administrador e só é dono dos bancos restaurados;
 5. mostra os números do banco restaurado ao lado dos do banco de origem: parâmetros, registros da Atividade e a data da última atividade (até onde a cópia vai);
 6. apaga a cópia aberta;
 7. mostra o comando pronto para apagar o banco de teste.
@@ -196,6 +222,15 @@ Para apagar o banco de teste depois de conferir:
   docker compose exec postgres psql -U sintravc -c "DROP DATABASE sintravc_restaurado"
 ```
 
+**Confira a data que aparece em “Assinatura conferida”.** Ela vem da assinatura e não pode ser alterada; a data da lista do passo 1 vem do destino. Se a data assinada for mais antiga que a esperada, alguém pode ter posto uma cópia velha no lugar da nova: avise o responsável técnico.
+
+Se aparecer **“Recusado: a assinatura … não confere”** ou **“está sem assinatura”**, não insista com essa posição:
+
+1. use outra posição;
+2. veja se o último backup parou no meio (`docker compose logs backup`): isso também deixa a posição sem assinatura válida;
+3. se a cópia for de antes de uma troca de chaves, use o arquivo de chaves antigo;
+4. se nada disso explicar, trate como invasão do destino: troque a senha da conta do B2 e a chave de aplicação, e procure a versão anterior (veja “Recuperar uma versão escondida”).
+
 Se algo falhar depois de criar o banco, ele apaga o banco criado. Chave errada para essa cópia, posição que não existe ou banco que já existe: recusa sem mexer em nada.
 
 ### 3. Confira
@@ -205,8 +240,10 @@ Os parâmetros devem ser iguais. A Atividade da origem pode ter mais registros e
 Se precisar olhar mais de perto, abra o banco restaurado:
 
 ```bat
-docker compose exec postgres psql -U sintravc -d sintravc_restaurado
+docker compose exec postgres psql -U sintravc_restauracao -d sintravc_restaurado
 ```
+
+Use sempre o usuário `sintravc_restauracao`, e não o `sintravc`: assim, nada que esteja dentro da cópia roda como administrador.
 
 ### 4. Apague o banco de teste
 
@@ -224,27 +261,37 @@ Depois, registre o teste na tabela do fim deste documento.
    ```bat
    docker compose --profile backup run --rm backup rclone lsf -R destino:sintravc/arquivos-apagados
    ```
-2. Ponha de volta no bucket, no mesmo caminho, para os links do site voltarem a funcionar (troque a data e o caminho pelos que apareceram no passo 1, e `sintravc` pelo `S3_BUCKET` do ambiente):
+2. Recupere com o caminho que apareceu no passo 1 (troque a data e o caminho):
    ```bat
-   docker compose --profile backup run --rm backup rclone copyto destino:sintravc/arquivos-apagados/2026-12-13/midia/2026/12/foto.jpg arquivos:sintravc/midia/2026/12/foto.jpg
+   docker compose --profile backup run --rm -v "%USERPROFILE:\=/%/chave-teste.txt:/chave.txt:ro" backup recuperar arquivos-apagados/2026-12-13/midia/2026/12/foto.jpg
    ```
+   O comando calcula o hash do arquivo e procura o mesmo hash e o mesmo caminho nas listas assinadas. Só se achar, põe o arquivo de volta no bucket, no mesmo caminho, e os links do site voltam a funcionar.
+
    Se o arquivo foi apagado só do bucket, isso basta. Se a mídia também foi excluída no painel, envie de novo pela Mídia.
 
-Um arquivo que ainda existe no bucket está na pasta `arquivos/`, no mesmo caminho.
+Para um arquivo que ainda está na cópia atual, use a pasta `arquivos/`: `backup recuperar arquivos/midia/2026/12/foto.jpg`.
+
+Se aparecer **“não é igual ao original em nenhuma lista assinada”**, o arquivo foi trocado, ou a lista dele foi assinada com chaves antigas (tente com o arquivo de chaves antigo). **Não copie à mão com o `backup rclone`:** peça o original a quem enviou.
 
 ### Caminho manual (com as ferramentas instaladas)
 
-Para quem tiver age e o cliente do Postgres 18 (`pg_restore`, `psql`) instalados, sem o container. A cópia pode ser baixada pelo painel do Backblaze (*Browse Files*, no bucket, pasta `banco`) ou pelo rclone:
+Para quem tiver age, minisign e o cliente do Postgres 18 (`pg_restore`, `psql`) instalados, sem o container. A cópia pode ser baixada pelo painel do Backblaze (*Browse Files*, no bucket, pasta `banco`) ou pelo rclone:
 
 ```sh
 rclone copyto destino:sintravc/banco/diaria-2.dump.age backup.dump.age     # ou baixe pelo painel do Backblaze
+rclone copyto destino:sintravc/banco/diaria-2.dump.age.minisig backup.dump.age.minisig
+# Pare se não aparecer "Signature and comment signature verified", ou se o "Trusted comment" for de outra posição ou data.
+# A chave RW... é a da linha "# assinatura:" do arquivo de chaves.
+minisign -V -P RW... -m backup.dump.age -x backup.dump.age.minisig
 age --decrypt --identity chave-backup-sintravc.txt --output backup.dump backup.dump.age
 pg_restore --list backup.dump > /dev/null                                   # confere se a cópia está inteira
-psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE DATABASE sintravc_restaurado"
-pg_restore --no-owner --exit-on-error --dbname "postgres://usuario:senha@servidor:5432/sintravc_restaurado" backup.dump
-psql "postgres://usuario:senha@servidor:5432/sintravc_restaurado" -c "SELECT count(*) FROM parametro" -c "SELECT max(quando) FROM atividade"
+psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE ROLE sintravc_restauracao LOGIN PASSWORD 'outra-senha'" -c "CREATE DATABASE sintravc_restaurado OWNER sintravc_restauracao"
+pg_restore --no-owner --exit-on-error --dbname "postgres://sintravc_restauracao:outra-senha@servidor:5432/sintravc_restaurado" backup.dump
+psql "postgres://sintravc_restauracao:outra-senha@servidor:5432/sintravc_restaurado" -c "SELECT count(*) FROM parametro" -c "SELECT max(quando) FROM atividade"
 rm backup.dump                                                              # não deixe a cópia aberta no disco
 ```
+
+Se o usuário `sintravc_restauracao` já existir, troque o `CREATE ROLE` por `ALTER ROLE`.
 
 O `pnpm teste:backup` usa o comando `restaurar` em todo PR (job “Backup e restauração” do CI).
 
