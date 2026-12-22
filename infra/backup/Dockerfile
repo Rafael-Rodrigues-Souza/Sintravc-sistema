@@ -2,7 +2,7 @@
 # A imagem do Postgres traz o pg_dump da mesma versão do banco (18).
 FROM postgres:18.6-alpine
 
-RUN apk add --no-cache age rclone curl tzdata
+RUN apk add --no-cache age minisign rclone curl tzdata
 
 # O cron segue o horário da Bahia: 03h00 de lá.
 ENV TZ=America/Bahia
