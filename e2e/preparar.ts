@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import postgres from "postgres";
 
-import { ambienteE2E } from "../playwright.config";
+import { ambienteE2E, BANCO_E2E_ADMIN } from "../playwright.config";
 import { apagarBancoE2E } from "./apagar-banco";
 import { FACEBOOK_DE_TESTE } from "./dados-do-site";
 
@@ -19,7 +19,7 @@ import { FACEBOOK_DE_TESTE } from "./dados-do-site";
  * o bucket da Mídia dos testes (sintravc-e2e) no MinIO, com leitura pública como o de dev.
  */
 export default async function preparar() {
-  const url = new URL(ambienteE2E.DATABASE_URL);
+  const url = new URL(BANCO_E2E_ADMIN);
   const nome = url.pathname.slice(1);
   const admin = new URL(url);
   admin.pathname = "/postgres";
@@ -34,7 +34,7 @@ export default async function preparar() {
   await prepararBucket();
 
   const env = { ...process.env, ...ambienteE2E };
-  execSync("pnpm -s db:migrar", { env, stdio: "inherit" });
+  execSync("pnpm -s db:migrar", { env: { ...env, DATABASE_URL_ADMIN: BANCO_E2E_ADMIN }, stdio: "inherit" });
   execSync("pnpm -s tsx scripts/e2e-pessoas.ts", { env, stdio: "inherit" });
   await dadosDoSite(ambienteE2E.DATABASE_URL);
 }

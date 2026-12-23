@@ -10,10 +10,17 @@ const URL_BASE = `http://localhost:${PORTA}`;
 const BANCO_E2E =
   process.env.DATABASE_URL_E2E ??
   (() => {
-    const url = new URL(process.env.DATABASE_URL ?? "postgres://sintravc:sintravc@localhost:5432/sintravc");
+    const url = new URL(process.env.DATABASE_URL ?? "postgres://sintravc_app:sintravc_app@localhost:5432/sintravc");
     url.pathname = `${url.pathname.replace(/^\//, "")}_e2e`;
     return url.toString();
   })();
+
+/** O mesmo banco pela conexão do administrador: só para criar, apagar e migrar. O servidor não recebe (E94). */
+export const BANCO_E2E_ADMIN = (() => {
+  const url = new URL(process.env.DATABASE_URL_ADMIN ?? "postgres://sintravc:sintravc@localhost:5432/sintravc");
+  url.pathname = new URL(BANCO_E2E).pathname;
+  return url.toString();
+})();
 
 export const ambienteE2E = {
   DATABASE_URL: BANCO_E2E,

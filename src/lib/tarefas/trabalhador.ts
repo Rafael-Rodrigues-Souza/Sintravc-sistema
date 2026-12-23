@@ -80,7 +80,8 @@ export function bancoDaTransacao(tx: Transacao): Db {
  * caso de falha e, esgotadas as tentativas, registra a falha e avisa (CA-US21.11).
  */
 export async function criarTrabalhador(opcoes: OpcoesDoTrabalhador): Promise<Trabalhador> {
-  const boss = new PgBoss({ connectionString: opcoes.url, schema: "pgboss", max: 4 });
+  // O esquema vem da migração (aplicarPermissoes): o usuário do app não pode criar um (E94).
+  const boss = new PgBoss({ connectionString: opcoes.url, schema: "pgboss", createSchema: false, max: 4 });
   boss.on("error", (erro) => console.error("Fila de tarefas (pg-boss):", erro));
   const fila: Fila = {
       async agendarPublicacao(tx, { conteudoId, para }) {

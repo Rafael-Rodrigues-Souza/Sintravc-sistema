@@ -15,6 +15,11 @@ const esquemaBanco = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
+const esquemaBancoAdmin = z.object({
+  /** O administrador do banco: só para as migrações e o backup. O app nunca lê esta variável (E94). */
+  DATABASE_URL_ADMIN: z.url({ protocol: /^postgres(ql)?$/ }),
+});
+
 const esquemaEmail = z.object({
   SMTP_HOST: texto,
   SMTP_PORT: z.coerce.number().int().positive(),
@@ -94,6 +99,7 @@ function validar<T extends z.ZodType>(area: string, esquema: T, fonte: Fonte): z
 }
 
 export const lerEnvBanco = (fonte: Fonte = process.env) => validar("banco", esquemaBanco, fonte);
+export const lerEnvBancoAdmin = (fonte: Fonte = process.env) => validar("administrador do banco", esquemaBancoAdmin, fonte);
 export const lerEnvEmail = (fonte: Fonte = process.env) => validar("e-mail", esquemaEmail, fonte);
 export const lerEnvSite = (fonte: Fonte = process.env) => validar("site", esquemaSite, fonte);
 export const lerEnvAcesso = (fonte: Fonte = process.env) => validar("acesso", esquemaAcesso, fonte);

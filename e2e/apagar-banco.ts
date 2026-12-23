@@ -1,6 +1,6 @@
 import postgres from "postgres";
 
-import { ambienteE2E } from "../playwright.config";
+import { BANCO_E2E_ADMIN } from "../playwright.config";
 
 /**
  * Apaga o banco dos testes antes de o servidor subir. Assim a fila de tarefas (E44) não liga no
@@ -8,7 +8,7 @@ import { ambienteE2E } from "../playwright.config";
  * 10 s e liga quando as migrações terminam.
  */
 export async function apagarBancoE2E() {
-  const url = new URL(ambienteE2E.DATABASE_URL);
+  const url = new URL(BANCO_E2E_ADMIN);
   const nome = url.pathname.slice(1);
   const admin = new URL(url);
   admin.pathname = "/postgres";
