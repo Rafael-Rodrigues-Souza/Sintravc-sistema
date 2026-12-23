@@ -2,13 +2,13 @@ import postgres from "postgres";
 
 import { aplicarMigracoes } from "@/lib/db/migrar";
 
-import { urlBancoTeste } from "./banco-teste";
+import { urlBancoTeste, urlBancoTesteAdmin } from "./banco-teste";
 
-/** globalSetup do Vitest: recria o banco de teste do zero e aplica as migrações. */
+/** globalSetup do Vitest: o administrador recria o banco de teste e aplica as migrações; os testes usam o usuário do app (E94). */
 export default async function prepararBanco() {
   const urlTeste = new URL(urlBancoTeste());
   const nome = urlTeste.pathname.slice(1);
-  const urlAdmin = new URL(urlTeste);
+  const urlAdmin = new URL(urlBancoTesteAdmin());
   urlAdmin.pathname = "/postgres";
 
   const admin = postgres(urlAdmin.toString(), { max: 1, onnotice: () => {} });
@@ -23,5 +23,5 @@ export default async function prepararBanco() {
     await admin.end();
   }
 
-  await aplicarMigracoes(urlTeste.toString());
+  await aplicarMigracoes(urlBancoTesteAdmin(), urlTeste.toString());
 }

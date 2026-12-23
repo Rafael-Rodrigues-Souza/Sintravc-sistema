@@ -42,6 +42,7 @@ Site público, Painel de gestão e Área do associado do SINTRAVC (Sindicato dos
 
 - **Permissões sempre no servidor** (spec §11 T2; RNF01). Toda *server action* e rota passa pela mesma função `pode(pessoa, acao, recurso)`, que também monta o menu. Esconder o botão não basta. A matriz está no spec §4.
 - **Auditoria na mesma transação** (spec §11 T1; RNF04). Toda ação relevante chama `registrarAtividade()` dentro da transação da própria ação. A tabela Atividade é só inserção (UPDATE e DELETE bloqueados por trigger).
+- **O app não usa o administrador do banco** (E94). `DATABASE_URL` é o usuário do app, e `DATABASE_URL_ADMIN` serve só para as migrações e o backup. Tabela nova ganha a permissão no `pnpm db:migrar`.
 - Datas são guardadas em UTC e exibidas em America/Bahia (RNF06). Prazos (2 h antes, 23h59) são calculados nesse fuso.
 - Agendamento: capacidade e limite conferidos na mesma transação, com lock por (serviço, início) (RNF05).
 - A API do sindicato fica atrás da interface `ApiSindicato`, com uma versão real e uma simulada (spec §11 T5).

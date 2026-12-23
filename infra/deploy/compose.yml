@@ -1,6 +1,7 @@
 # Homologação e produção no servidor (E81; docs/implantacao.md). Quem usa é o implantar.sh:
-#   docker compose -f infra/deploy/compose.yml --env-file /opt/sintravc/<ambiente>.env ...
-# Os valores e os segredos ficam só no arquivo do servidor (modelo em ambiente.exemplo).
+#   docker compose -f infra/deploy/compose.yml --env-file /opt/sintravc/<ambiente>.env --env-file /opt/sintravc/<ambiente>.admin.env ...
+# Os valores e os segredos ficam só nos arquivos do servidor (modelos em ambiente.exemplo e ambiente.admin.exemplo).
+# O <ambiente>.admin.env tem os segredos do administrador do banco e do backup: nunca vai para o app (E94).
 
 name: sintravc-${AMBIENTE:?falta AMBIENTE no arquivo do ambiente}
 
@@ -54,7 +55,9 @@ services:
   migrar:
     profiles: ["implantar"]
     image: sintravc-${AMBIENTE}-migrar:nova
-    env_file: /opt/sintravc/${AMBIENTE}.env
+    env_file:
+      - /opt/sintravc/${AMBIENTE}.env
+      - /opt/sintravc/${AMBIENTE}.admin.env
     depends_on:
       postgres:
         condition: service_healthy
@@ -125,7 +128,11 @@ services:
     build: ../backup
     <<: *logs
     restart: unless-stopped
-    env_file: /opt/sintravc/${AMBIENTE}.env
+    env_file:
+      - /opt/sintravc/${AMBIENTE}.env
+      - /opt/sintravc/${AMBIENTE}.admin.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL_ADMIN:?falta DATABASE_URL_ADMIN no arquivo admin do ambiente}
     depends_on:
       postgres:
         condition: service_healthy

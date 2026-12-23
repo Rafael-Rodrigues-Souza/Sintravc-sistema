@@ -1,8 +1,12 @@
 import { eq, sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { banco } from "@/lib/db";
 import { atividade } from "@/lib/db/schema";
+import { urlBancoTesteAdmin } from "@/testes/banco-teste";
+import { erroDoBanco } from "@/testes/erro-do-banco";
 
 import { registrarAtividade } from ".";
 
@@ -15,17 +19,6 @@ const exemplo = {
 
 async function registrarUm(acao: string) {
   return banco().transaction((tx) => registrarAtividade(tx, { ...exemplo, acao }));
-}
-
-/** O Drizzle embrulha o erro do Postgres; a mensagem do trigger fica em `cause`. */
-async function erroDoBanco(consulta: Promise<unknown>): Promise<string> {
-  try {
-    await consulta;
-  } catch (erro) {
-    const causa = erro instanceof Error && erro.cause instanceof Error ? erro.cause : erro;
-    return causa instanceof Error ? causa.message : String(causa);
-  }
-  throw new Error("a consulta deveria ter falhado");
 }
 
 async function buscarPorAcao(acao: string) {
@@ -75,22 +68,27 @@ describe("registrarAtividade", () => {
 });
 
 describe("Atividade é só inserção (RN18)", () => {
+  // O usuário do app nem tem permissão (E94; permissoes.int.test.ts). Aqui, o gatilho barra até o administrador.
+  const conexao = postgres(urlBancoTesteAdmin(), { max: 1, onnotice: () => {} });
+  const admin = drizzle(conexao);
+  afterAll(() => conexao.end());
+
   it("recusa UPDATE por SQL direto", async () => {
     await registrarUm("teste.update");
-    expect(await erroDoBanco(banco().execute(sql`UPDATE atividade SET motivo = 'alterado' WHERE acao = 'teste.update'`))).toMatch(/só inserção/);
+    expect(await erroDoBanco(admin.execute(sql`UPDATE atividade SET motivo = 'alterado' WHERE acao = 'teste.update'`))).toMatch(/só inserção/);
     const [registro] = await buscarPorAcao("teste.update");
     expect(registro?.motivo).toBeNull();
   });
 
   it("recusa DELETE por SQL direto", async () => {
     await registrarUm("teste.delete");
-    expect(await erroDoBanco(banco().execute(sql`DELETE FROM atividade WHERE acao = 'teste.delete'`))).toMatch(/só inserção/);
+    expect(await erroDoBanco(admin.execute(sql`DELETE FROM atividade WHERE acao = 'teste.delete'`))).toMatch(/só inserção/);
     expect(await buscarPorAcao("teste.delete")).toHaveLength(1);
   });
 
   it("recusa TRUNCATE", async () => {
     await registrarUm("teste.truncate");
-    expect(await erroDoBanco(banco().execute(sql`TRUNCATE atividade`))).toMatch(/só inserção/);
+    expect(await erroDoBanco(admin.execute(sql`TRUNCATE atividade`))).toMatch(/só inserção/);
     expect(await buscarPorAcao("teste.truncate")).toHaveLength(1);
   });
 });

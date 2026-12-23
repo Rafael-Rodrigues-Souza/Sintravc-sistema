@@ -83,7 +83,7 @@ services:
     environment:
       # Só os endereços mudam dentro da rede do compose; o resto vem do .env.local.
       URL_SITE: http://localhost:3000
-      DATABASE_URL: postgres://sintravc:sintravc@postgres:5432/sintravc
+      DATABASE_URL: postgres://sintravc_app:sintravc_app@postgres:5432/sintravc
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_SECURE: "false"
@@ -121,6 +121,7 @@ services:
       - path: .env.local
         required: false
     environment:
+      # O administrador do banco: o usuário do app não copia tudo nem cria bancos (E94).
       DATABASE_URL: postgres://sintravc:sintravc@postgres:5432/sintravc
       BACKUP_ALERTA_EMAIL: tecnico@sintravc.local
       BACKUP_DESTINO_PASTA: sintravc

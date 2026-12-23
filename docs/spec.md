@@ -419,7 +419,7 @@ Pode vetar qualquer um. Os itens seguem convenções de mercado ou a direção j
 
 ## 11. Notas técnicas para os tickets
 
-- **T1 · Auditoria.** Grave a Atividade na mesma transação da ação. Use uma função `registrarAtividade()` única. Bloqueie UPDATE e DELETE com trigger.
+- **T1 · Auditoria.** Grave a Atividade na mesma transação da ação. Use uma função `registrarAtividade()` única. Bloqueie UPDATE e DELETE com trigger. O usuário do app no banco também não tem essas permissões, nem é administrador (E94).
 - **T2 · Permissões.** Faça uma camada `pode(pessoa, acao, recurso)` usada pelas *server actions* e pelas rotas, com testes por perfil (§4). O menu usa a mesma função.
 - **T3 · Avisos em massa.** `AvisoAssociado` com `para = todos` + `LeituraAviso`. O contador do sino é igual aos avisos dos últimos 90 dias menos os lidos.
 - **T4 · Parâmetros.** Guarde os valores das tabelas de parâmetros (`regras-de-negocio.md` §3) numa tabela `Parametro`, lida com cache. Só o ADM altera, e pelo banco; não há tela nesta versão.

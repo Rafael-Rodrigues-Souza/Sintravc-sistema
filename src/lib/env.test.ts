@@ -6,7 +6,7 @@ import { lerEnvAcesso, lerEnvArmazenamento, lerEnvBanco, lerEnvEmail, lerEnvSite
 
 // Valores do .env.example (desenvolvimento: Mailpit e MinIO).
 const desenvolvimento = {
-  DATABASE_URL: "postgres://sintravc:sintravc@localhost:5432/sintravc",
+  DATABASE_URL: "postgres://sintravc_app:sintravc_app@localhost:5432/sintravc",
   SMTP_HOST: "localhost",
   SMTP_PORT: "1025",
   SMTP_SECURE: "false",

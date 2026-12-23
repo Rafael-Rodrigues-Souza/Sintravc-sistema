@@ -1,0 +1,16 @@
+# Modelo do /opt/sintravc/<ambiente>.admin.env no servidor (E94; docs/implantacao.md).
+# Segredos do administrador do banco e do backup: só a migração e o backup leem. O app não recebe.
+# Copie, preencha e proteja:  chmod 600 /opt/sintravc/homolog.admin.env
+
+# --- Administrador do banco -------------------------------------------------------
+# Gere com:  openssl rand -hex 24   (só letras e números: vai dentro da DATABASE_URL_ADMIN)
+# Num servidor que já tem banco, use a senha atual: o Postgres só lê esta variável ao criar o banco.
+POSTGRES_PASSWORD=
+DATABASE_URL_ADMIN=postgres://sintravc:A_MESMA_SENHA@postgres:5432/sintravc
+
+# --- Backup (só produção, #103; docs/backup.md e .env.example) ---------------------
+# BACKUP_CHAVE_PUBLICA=age1...
+# BACKUP_CHAVE_ASSINATURA=...
+# BACKUP_ALERTA_EMAIL=...
+# BACKUP_DESTINO_PASTA=...
+# RCLONE_CONFIG_DESTINO_...=...

@@ -89,7 +89,8 @@ jobs:
           - 8025:8025
 
     env:
-      DATABASE_URL: postgres://sintravc:sintravc@localhost:5432/sintravc
+      DATABASE_URL: postgres://sintravc_app:sintravc_app@localhost:5432/sintravc
+      DATABASE_URL_ADMIN: postgres://sintravc:sintravc@localhost:5432/sintravc
       URL_SITE: http://localhost:3000
       # Só para o CI. Em homologação e produção, cada ambiente tem a sua (E36).
       BETTER_AUTH_SECRET: chave-do-ci-apenas-para-testes-com-mais-de-32-caracteres
@@ -162,7 +163,8 @@ jobs:
           - 8025:8025
 
     env:
-      DATABASE_URL: postgres://sintravc:sintravc@localhost:5432/sintravc
+      DATABASE_URL: postgres://sintravc_app:sintravc_app@localhost:5432/sintravc
+      DATABASE_URL_ADMIN: postgres://sintravc:sintravc@localhost:5432/sintravc
       URL_SITE: http://localhost:3000
       # Só para o CI. Em homologação e produção, cada ambiente tem a sua (E36).
       BETTER_AUTH_SECRET: chave-do-ci-apenas-para-testes-com-mais-de-32-caracteres
@@ -225,7 +227,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DATABASE_URL: postgres://sintravc:sintravc@localhost:5432/sintravc
+      DATABASE_URL: postgres://sintravc_app:sintravc_app@localhost:5432/sintravc
+      DATABASE_URL_ADMIN: postgres://sintravc:sintravc@localhost:5432/sintravc
 
     steps:
       - uses: actions/checkout@v7
