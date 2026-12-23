@@ -284,7 +284,8 @@ restaurar() {
   psql -q "$SERVIDOR/postgres" -c "CREATE DATABASE $destino OWNER $USUARIO_RESTAURACAO" > /dev/null
   criado="$destino"
   etapa="restauração (pg_restore)"
-  pg_restore --no-owner --exit-on-error --dbname "$restaurado_url" "$TMP/banco.dump"
+  # Sem as permissões da cópia: o usuário do app pode não existir aqui. A migração aplica de novo (E94).
+  pg_restore --no-owner --no-acl --exit-on-error --dbname "$restaurado_url" "$TMP/banco.dump"
   criado=""
   etapa="comparação com o banco de origem"
   numeros="SELECT (SELECT count(*) FROM parametro), (SELECT count(*) FROM atividade), (SELECT coalesce(to_char(max(quando) AT TIME ZONE 'America/Bahia', 'DD/MM/YYYY HH24:MI'), '- -') FROM atividade)"

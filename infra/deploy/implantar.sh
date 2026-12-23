@@ -5,16 +5,22 @@
 #
 # Ordem: monta a imagem, faz o backup (só produção), migra o banco e só então troca o app.
 # Se o backup ou a migração falham, o app que está no ar nem é tocado. Se a versão nova não fica
-# saudável, volta a anterior. Os segredos vêm de /opt/sintravc/<ambiente>.env (docs/implantacao.md).
+# saudável, volta a anterior. Os segredos vêm de /opt/sintravc/<ambiente>.env e, os do
+# administrador do banco e do backup, de /opt/sintravc/<ambiente>.admin.env (E94; docs/implantacao.md).
 set -eu
 
 AMBIENTE="${1:?Uso: implantar.sh homolog|producao}"
 ARQUIVO="/opt/sintravc/$AMBIENTE.env"
+ADMIN="/opt/sintravc/$AMBIENTE.admin.env"
 IMAGEM="sintravc-$AMBIENTE"
 VERSAO="$(git rev-parse --short HEAD)"
 
 [ -r "$ARQUIVO" ] || { echo "Falta $ARQUIVO (modelo em infra/deploy/ambiente.exemplo)."; exit 1; }
-dc() { docker compose -f infra/deploy/compose.yml --env-file "$ARQUIVO" "$@"; }
+[ -r "$ADMIN" ] || { echo "Falta $ADMIN (modelo em infra/deploy/ambiente.admin.exemplo)."; exit 1; }
+# O app recebe o $ARQUIVO inteiro: os segredos do administrador e do backup não podem estar nele.
+sobrando="$(grep -oE '^(POSTGRES_PASSWORD|DATABASE_URL_ADMIN|BACKUP_[A-Z_]*|RCLONE_[A-Z_]*)=' "$ARQUIVO" | tr -d '=' | tr '\n' ' ')"
+[ -z "$sobrando" ] || { echo "Passe de $ARQUIVO para $ADMIN: $sobrando"; exit 1; }
+dc() { docker compose -f infra/deploy/compose.yml --env-file "$ARQUIVO" --env-file "$ADMIN" "$@"; }
 
 echo "== Montando a versão $VERSAO"
 docker build --target migrar -t "$IMAGEM-migrar:nova" .

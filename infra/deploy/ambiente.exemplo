@@ -25,9 +25,10 @@ SENHA_USUARIO=sintravc
 SENHA_HASH='$2a$14$...'
 
 # --- Banco ----------------------------------------------------------------------
+# O usuário do app, sem poderes de administrador (E94). A migração cria o usuário com esta senha.
 # Gere com:  openssl rand -hex 24   (só letras e números: vai dentro da DATABASE_URL)
-POSTGRES_PASSWORD=
-DATABASE_URL=postgres://sintravc:A_MESMA_SENHA@postgres:5432/sintravc
+# A senha do administrador fica no <ambiente>.admin.env (modelo em ambiente.admin.exemplo), nunca aqui.
+DATABASE_URL=postgres://sintravc_app:SENHA_DO_APP@postgres:5432/sintravc
 
 # --- Acesso da equipe (E36) -----------------------------------------------------
 # Gere com:  openssl rand -base64 32   Uma por ambiente.
@@ -61,8 +62,3 @@ S3_URL_PUBLICA=https://homolog.IP-COM-HIFENS.sslip.io/arquivos/sintravc
 
 # --- YouTube (E61, opcional) -----------------------------------------------------
 YOUTUBE_API_KEY=
-
-# --- Backup (só produção, #103; docs/backup.md e .env.example) ---------------------
-# BACKUP_CHAVE_PUBLICA=age1...
-# BACKUP_CHAVE_ASSINATURA=...
-# BACKUP_ALERTA_EMAIL=...

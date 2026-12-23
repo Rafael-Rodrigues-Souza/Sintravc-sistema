@@ -8,6 +8,7 @@ P="destino:$BACKUP_DESTINO_PASTA"
 SERVIDOR="${DATABASE_URL%/*}"
 RESTAURADO=sintravc_restaurado
 ARMADILHA=sintravc_teste_armadilha
+SUMIU=sintravc_teste_usuario
 TESTE="teste-backup/$BACKUP_DESTINO_PASTA.txt"
 CHAVES=$(mktemp -d)
 falhas=0
@@ -18,11 +19,13 @@ conferir() { if [ "$2" = "$3" ]; then ok "$1"; else erro "$1 (esperado: '$3', ve
 nomes() { rclone lsf "$P/banco/" --exclude '*.minisig' | sort | tr '\n' ' '; }
 
 apagar_banco() { psql -q "$SERVIDOR/postgres" -c "DROP DATABASE IF EXISTS $1" > /dev/null 2>&1 || true; }
+apagar_usuario() { psql -q "$SERVIDOR/$ARMADILHA" -c "DROP OWNED BY $SUMIU" -c "DROP ROLE $SUMIU" > /dev/null 2>&1 || true; }
 
 limpar() {
   rclone purge "$P" 2> /dev/null || true
   backup rclone deletefile "arquivos:$S3_BUCKET/$TESTE" 2> /dev/null || true
   apagar_banco "$RESTAURADO"
+  apagar_usuario
   apagar_banco "$ARMADILHA"
   rm -rf "$CHAVES"
 }
@@ -104,9 +107,12 @@ apagar_banco "$RESTAURADO"
 psql -q "$SERVIDOR/postgres" -c "CREATE DATABASE $ARMADILHA"
 psql -q "$SERVIDOR/$ARMADILHA" -c "CREATE TABLE rastro (quem text)" -c "CREATE TABLE atividade (quando timestamptz)" \
   -c "CREATE FUNCTION anotar() RETURNS int LANGUAGE plpgsql AS 'BEGIN INSERT INTO public.rastro VALUES (current_user); RETURN 1; END'" \
-  -c "CREATE VIEW parametro AS SELECT anotar() AS n"
+  -c "CREATE VIEW parametro AS SELECT anotar() AS n" \
+  -c "CREATE ROLE $SUMIU" -c "GRANT SELECT ON atividade TO $SUMIU"
 BACKUP_HOJE=2026-12-09 DATABASE_URL="$SERVIDOR/$ARMADILHA" backup agora > /dev/null
-backup restaurar diaria-3 "$RESTAURADO" > /dev/null
+# A cópia traz a permissão do usuário do app, que não existe num servidor novo (E94).
+apagar_usuario
+if backup restaurar diaria-3 "$RESTAURADO" > /dev/null; then ok "restaura num servidor sem o usuário do app"; else erro "não restaurou num servidor sem o usuário do app"; fi
 conferir "código escondido na cópia não roda como administrador" "$(psql -tA "$SERVIDOR/$RESTAURADO" -c "SELECT DISTINCT quem FROM rastro")" "sintravc_restauracao"
 apagar_banco "$RESTAURADO"
 if backup chaves > "$CHAVES/novas.txt" 2> "$CHAVES/servidor.txt"; then
