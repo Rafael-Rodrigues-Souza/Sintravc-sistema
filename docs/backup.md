@@ -49,9 +49,11 @@ No desenvolvimento e no CI, o destino é o serviço `servidor-backup-simulado` (
 
 ## Variáveis
 
+No servidor, as `BACKUP_*` e as `RCLONE_*` ficam no `<ambiente>.admin.env`, que o app não recebe (E94, `implantacao.md`).
+
 | Variável | Para quê |
 | --- | --- |
-| `DATABASE_URL` | Banco de onde sai a cópia. |
+| `DATABASE_URL` | Banco de onde sai a cópia, com o **administrador** do banco. No servidor, o compose põe aqui a `DATABASE_URL_ADMIN` (E94). |
 | `BACKUP_CHAVE_PUBLICA` | Chave **pública** do age (`age1…`). |
 | `BACKUP_CHAVE_ASSINATURA` | Chave que **assina** as cópias (E93). É secreta: fica só nas variáveis do servidor. Sem ela, o backup não roda. |
 | `BACKUP_ALERTA_EMAIL` | Quem recebe o aviso de falha (o responsável técnico). |
@@ -165,6 +167,8 @@ Depois de qualquer troca, **guarde também o arquivo antigo por 12 meses**: as c
 ## Restauração, passo a passo
 
 Faça sempre num banco **novo**, nunca por cima do banco do sistema. O comando recusa o banco do `DATABASE_URL` e qualquer banco que já exista. Recuperar a produção de verdade é outra coisa: combine com o sindicato antes.
+
+A restauração não traz as permissões do usuário do app (E94). Para o sistema usar um banco restaurado, aponte a `DATABASE_URL` e a `DATABASE_URL_ADMIN` para ele e rode a migração (`pnpm db:migrar`): ela cria o usuário, se faltar, e aplica as permissões.
 
 Tudo roda dentro do container do backup, então funciona no Windows sem instalar nada além do Docker. Os exemplos abaixo são para o **Prompt de Comando (cmd)**, na pasta do projeto, com o arquivo de chaves em `%USERPROFILE%\chave-teste.txt` (a sua pasta de usuário) e o Postgres do docker compose.
 
@@ -286,7 +290,7 @@ minisign -V -P RW... -m backup.dump.age -x backup.dump.age.minisig
 age --decrypt --identity chave-backup-sintravc.txt --output backup.dump backup.dump.age
 pg_restore --list backup.dump > /dev/null                                   # confere se a cópia está inteira
 psql "postgres://usuario:senha@servidor:5432/postgres" -c "CREATE ROLE sintravc_restauracao LOGIN PASSWORD 'outra-senha'" -c "CREATE DATABASE sintravc_restaurado OWNER sintravc_restauracao"
-pg_restore --no-owner --exit-on-error --dbname "postgres://sintravc_restauracao:outra-senha@servidor:5432/sintravc_restaurado" backup.dump
+pg_restore --no-owner --no-acl --exit-on-error --dbname "postgres://sintravc_restauracao:outra-senha@servidor:5432/sintravc_restaurado" backup.dump
 psql "postgres://sintravc_restauracao:outra-senha@servidor:5432/sintravc_restaurado" -c "SELECT count(*) FROM parametro" -c "SELECT max(quando) FROM atividade"
 rm backup.dump                                                              # não deixe a cópia aberta no disco
 ```

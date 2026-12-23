@@ -10,7 +10,7 @@ Como a homologação e a produção vão ao ar (E28, E81). Decisões em `decisoe
 - O runner chama `infra/deploy/implantar.sh <ambiente>`, nesta ordem:
   1. monta as imagens `migrar` e `app` (`Dockerfile`);
   2. só na produção: `backup agora` (`backup.md`);
-  3. aplica as migrações com a imagem nova;
+  3. aplica as migrações com a imagem nova, e com elas as permissões do usuário do app (E94);
   4. troca o app e espera o `/api/saude` responder.
 - Se o backup ou a migração falham, o app que está no ar **nem é tocado**. Se o app novo não responde em 2 minutos, **volta sozinho** a versão anterior. Nos dois casos, o job fica vermelho na aba Actions.
 - Na frente de tudo fica o **Caddy** (`infra/deploy/Caddyfile`), com HTTPS automático e a senha da homologação. Enquanto não há domínio (D14), o endereço é do **sslip.io**, que transforma o IP em nome: `homolog.203-0-113-10.sslip.io` aponta para `203.0.113.10`. Ele também limita o tamanho do que o navegador manda: 11 MB no geral e 2 KB nas “Mais lidas” (E89). Se o limite da Mídia (`midia.tamanho_maximo_bytes`) passar de 10 MB, aumente o `max_size` no `Caddyfile` junto.
@@ -65,16 +65,19 @@ sudo chown github-runner: /opt/sintravc && sudo chmod 700 /opt/sintravc
 
 Quem está no grupo `docker` tem o mesmo poder que o root no servidor. Por isso o runner tem usuário próprio, só para isso.
 
-### 4. Arquivo do ambiente
+### 4. Arquivos do ambiente
+
+São dois (E94). O app recebe só o primeiro; o segundo tem os segredos do administrador do banco e do backup, e só a migração e o backup leem. O deploy para se faltar um deles ou se um segredo do segundo estiver no primeiro.
 
 ```sh
 sudo -iu github-runner
 nano /opt/sintravc/homolog.env      # cole o infra/deploy/ambiente.exemplo e preencha
-chmod 600 /opt/sintravc/homolog.env
+nano /opt/sintravc/homolog.admin.env   # cole o infra/deploy/ambiente.admin.exemplo e preencha
+chmod 600 /opt/sintravc/homolog.env /opt/sintravc/homolog.admin.env
 ```
 
 - `SITE_HOST` e `URL_SITE`: o IP público da VPS com hífens (console da Oracle › Instances).
-- Senhas: gere cada uma com `openssl rand -hex 24`. A do Postgres vai também dentro da `DATABASE_URL`; a do MinIO também no `S3_CHAVE_SECRETA`.
+- Senhas: gere cada uma com `openssl rand -hex 24`. A do usuário do app vai dentro da `DATABASE_URL`; a do administrador, na `POSTGRES_PASSWORD` e dentro da `DATABASE_URL_ADMIN`; a do MinIO também no `S3_CHAVE_SECRETA`.
 - `BETTER_AUTH_SECRET`: `openssl rand -base64 32`, só desta homologação (E36).
 - `SENHA_HASH`, entre aspas simples:
 
@@ -110,7 +113,7 @@ Crie a primeira conta do painel pelo próprio servidor:
 
 ```sh
 sudo -iu github-runner
-homolog() { docker compose -f ~/actions-runner/_work/Sintravc-sistema/Sintravc-sistema/infra/deploy/compose.yml --env-file /opt/sintravc/homolog.env "$@"; }
+homolog() { docker compose -f ~/actions-runner/_work/Sintravc-sistema/Sintravc-sistema/infra/deploy/compose.yml --env-file /opt/sintravc/homolog.env --env-file /opt/sintravc/homolog.admin.env "$@"; }
 homolog --profile implantar run --rm migrar pnpm criar-admin --email ana@exemplo.com --nome "Ana Souza"
 ```
 
@@ -146,11 +149,25 @@ homolog up -d --wait --force-recreate --no-deps app
 
 A migração não volta: o código antigo roda sobre o banco novo. Por isso as migrações só acrescentam (coluna nova, tabela nova); apagar ou renomear vem numa versão seguinte, quando ninguém mais usa.
 
+### Tirar o administrador do app (uma vez só, E94)
+
+Para um servidor que já estava no ar com o app entrando como administrador. Faça **pouco antes** do merge que traz a E94, como `github-runner`:
+
+1. Copie o arquivo atual, para poder voltar: `cp -p /opt/sintravc/homolog.env /opt/sintravc/homolog.env.antes`.
+2. Crie o `/opt/sintravc/homolog.admin.env` pelo modelo `infra/deploy/ambiente.admin.exemplo`. A `POSTGRES_PASSWORD` é **a mesma de hoje**, e a `DATABASE_URL_ADMIN` é igual à `DATABASE_URL` de hoje. Proteja com `chmod 600`.
+3. No `homolog.env`, apague a linha `POSTGRES_PASSWORD`, gere uma senha nova (`openssl rand -hex 24`) e troque a `DATABASE_URL` por `postgres://sintravc_app:<senha nova>@postgres:5432/sintravc`.
+4. **Não reinicie nem recrie o app até o deploy:** o usuário novo só passa a existir na migração. O que está no ar continua com a conexão antiga.
+5. Faça o merge. O deploy cria o usuário, passa a fila para ele sem perder os agendamentos e troca o app.
+6. Confira: `homolog exec postgres psql -U sintravc -c "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'sintravc'"` mostra o `sintravc_app` (o `sintravc` é a própria consulta).
+7. Apague a cópia do passo 1, que tem a senha do administrador: `rm /opt/sintravc/homolog.env.antes`.
+
+Se a versão nova não ficar saudável, o deploy volta sozinho para a anterior, que também funciona com o usuário do app.
+
 ## Produção
 
 Mesmo caminho, com três diferenças:
 
-- arquivo `/opt/sintravc/producao.env`, com `AMBIENTE=producao`, `INDEXAR_SITE=true`, `SENHA_HASH=` vazio, `COMPOSE_PROFILES=backup`, R2 (D3), SMTP (D2) e o backup (`backup.md`, #103);
+- arquivos `/opt/sintravc/producao.env` e `/opt/sintravc/producao.admin.env` (E94). No primeiro, `AMBIENTE=producao`, `INDEXAR_SITE=true`, `SENHA_HASH=` vazio, `COMPOSE_PROFILES=backup`, R2 (D3) e SMTP (D2). No segundo, o administrador do banco e o backup (`backup.md`, #103);
 - runner com `--labels sintravc-producao`;
 - vai ao ar com uma tag: `git tag v1.0.0 && git push origin v1.0.0`.
 
