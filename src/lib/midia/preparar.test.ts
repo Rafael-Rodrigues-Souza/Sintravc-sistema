@@ -3,7 +3,8 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
-import { heicDeExemplo, heicQueDeclara, imagem, jpgComGps, office, ole, openDocument, pdf, svg, zipQueDeclara } from "@/testes/arquivos/gerar";
+import { heicDeExemplo, heicQueDeclara, imagem, jpgComGps, office, ole, openDocument, pdf, pdfAdulterado, svg, zipQueDeclara } from "@/testes/arquivos/gerar";
+import { medindoParadas } from "@/testes/medindo-paradas";
 
 import { ErroMidia } from "./erros";
 
@@ -121,6 +122,12 @@ describe("prepararArquivo · PDF e documentos (RF48, E39)", () => {
     expect(pronto).toMatchObject({ tipo: "documento", mime, extensao });
     expect(pronto.conteudo).toEqual(bytes);
   });
+
+  it.each(["odt", "ods"] as const)("aceita %s com as pastas de macro vazias (E95)", async (tipo) => {
+    const vazia = new Uint8Array();
+    const bytes = openDocument(tipo, { "Basic/": vazia, "Basic/Standard/": vazia, "Scripts/": vazia });
+    expect(await prepararArquivo({ bytes, nome: `ata.${tipo}` }, limites)).toMatchObject({ tipo: "documento", extensao: tipo });
+  });
 });
 
 describe("prepararArquivo · recusas", () => {
@@ -134,6 +141,9 @@ describe("prepararArquivo · recusas", () => {
     ["Word com macro (.docm) renomeado para .docx", "ata.docx", async () => office("docm")],
     ["Excel com macro (.xlsm)", "planilha.xlsx", async () => office("xlsm")],
     ["DOCX com vbaProject.bin escondido", "ata.docx", async () => office("docx", { comMacro: true })],
+    ["ODT com macro Basic", "ata.odt", async () => openDocument("odt", { "Basic/Standard/Module1.xml": strToU8("<x/>") })],
+    ["ODS com macro Basic", "escala.ods", async () => openDocument("ods", { "Basic/Standard/Module1.xml": strToU8("<x/>") })],
+    ["ODT com macro em Python", "ata.odt", async () => openDocument("odt", { "Scripts/python/macro.py": strToU8("x") })],
     ["Word/Excel antigo (.doc/.xls, OLE)", "ata.doc", async () => ole()],
     ["texto qualquer", "notas.txt", async () => new TextEncoder().encode("oi")],
   ])("recusa %s com a mensagem de formato", async (_caso, nome, gerar) => {
@@ -195,4 +205,14 @@ describe("prepararArquivo · arquivos adulterados (E89)", () => {
       expect((await prepararArquivo({ bytes, nome: "ata.docx" }, limites)).extensao).toBe("docx");
     }
   });
+
+  it.each([
+    ["abre 128 MB ao ser lido", "objetos"],
+    ["tem páginas em número sem fim", "arvore"],
+  ] as const)("PDF pequeno que %s: recusado no prazo, e o site continua respondendo (E95)", async (_caso, caso) => {
+    const bytes = pdfAdulterado(caso);
+    const { resultado, maiorParada } = await medindoParadas(() => prepararArquivo({ bytes, nome: "edital.pdf" }, limites).catch((e) => e));
+    expect(resultado).toMatchObject({ codigo: "formato" });
+    expect(maiorParada).toBeLessThan(500);
+  }, 15_000);
 });

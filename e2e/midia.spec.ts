@@ -8,7 +8,7 @@ import sharp from "sharp";
 
 import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { codigoTotp } from "../src/lib/acesso/totp";
-import { heicQueDeclara, office, zipQueDeclara } from "../src/testes/arquivos/gerar";
+import { heicQueDeclara, office, openDocument, pdfAdulterado, zipQueDeclara } from "../src/testes/arquivos/gerar";
 import { ambienteE2E, RESPONSIVO } from "../playwright.config";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { consultar } from "./banco";
@@ -161,6 +161,24 @@ test("E89 · foto e documento adulterados são recusados com a mensagem na tela,
   expect(
     await pedidoEmPedacos(`${baseURL}/api/midia`, 30, { cookie, origin: baseURL!, "content-type": "multipart/form-data; boundary=x" }),
   ).toBe(411);
+});
+
+test("E95 · PDF adulterado e documento com macro são recusados, e o site responde enquanto o PDF é lido", async ({ page, request }) => {
+  await entrar(page, pessoas.com);
+  await expect(page.getByRole("heading", { name: "Mídia", level: 1 })).toBeVisible();
+  const recusado = (nome: string) => expect(page.getByRole("alert").filter({ hasText: nome })).toContainText("Formato não aceito.", { timeout: 15_000 });
+
+  await enviar(page, "ata-com-macro.odt", Buffer.from(openDocument("odt", { "Basic/Standard/Module1.xml": strToU8("<x/>") })), "application/octet-stream");
+  await recusado("ata-com-macro.odt");
+  await enviar(page, "edital-pesado.pdf", Buffer.from(pdfAdulterado("objetos")), "application/pdf");
+  await recusado("edital-pesado.pdf");
+
+  // Páginas sem fim: a leitura só para no tempo máximo. Enquanto isso, o site atende.
+  const envio = page.waitForRequest((r) => r.url().endsWith("/api/midia") && r.method() === "POST");
+  await enviar(page, "edital-sem-fim.pdf", Buffer.from(pdfAdulterado("arvore")), "application/pdf");
+  await envio;
+  for (let vez = 0; vez < 5; vez++) expect((await request.get("/api/saude", { timeout: 2_000 })).ok()).toBe(true);
+  await recusado("edital-sem-fim.pdf");
 });
 
 test("CA-US27.2 · arquivo em uso não pode ser excluído e mostra onde é usado", async ({ page }) => {

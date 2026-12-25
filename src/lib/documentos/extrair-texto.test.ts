@@ -1,14 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { pdf, pdfComTexto } from "@/testes/arquivos/gerar";
+import { pdf, pdfAdulterado, pdfComTexto } from "@/testes/arquivos/gerar";
+import { medindoParadas } from "@/testes/medindo-paradas";
 
 import { extrairTextoDoPdf } from "./extrair-texto";
 
 const LIMITES = { tempoMaximoMs: 20_000, paginasMaximas: 200 };
 
 describe("extrairTextoDoPdf (P3, T08, E46)", () => {
-  afterEach(() => vi.useRealTimers());
-
   it("lê o texto de todas as páginas, na ordem", async () => {
     const bytes = await pdfComTexto(["Edital de convocação", "Assembleia geral extraordinária"]);
     const resultado = await extrairTextoDoPdf(bytes, LIMITES);
@@ -33,10 +32,14 @@ describe("extrairTextoDoPdf (P3, T08, E46)", () => {
   });
 
   it("passou do tempo máximo: desiste e volta sem texto", async () => {
-    vi.useFakeTimers();
-    const leitorLento = () => new Promise<string>(() => {});
-    const promessa = extrairTextoDoPdf(new Uint8Array(), { ...LIMITES, leitor: leitorLento });
-    await vi.advanceTimersByTimeAsync(LIMITES.tempoMaximoMs);
-    expect(await promessa).toEqual({ texto: "", temTexto: false, motivo: "tempo" });
+    const resultado = await extrairTextoDoPdf(await pdfComTexto(["Edital"]), { ...LIMITES, tempoMaximoMs: 1 });
+    expect(resultado).toEqual({ texto: "", temTexto: false, motivo: "tempo" });
   });
+
+  it("PDF pequeno cuja página abre 128 MB: volta sem texto, e o site continua respondendo (E95)", async () => {
+    const bytes = pdfAdulterado("pagina");
+    const { resultado, maiorParada } = await medindoParadas(() => extrairTextoDoPdf(bytes, LIMITES));
+    expect(resultado).toEqual({ texto: "", temTexto: false, motivo: "erro" });
+    expect(maiorParada).toBeLessThan(500);
+  }, 30_000);
 });
