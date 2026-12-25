@@ -16,7 +16,7 @@ export function edicaoDoDocumento(quem: QuemDaEquipe, sessaoEdicao: string = ran
 
 /** Um PDF enviado à Mídia (por um ADM), pronto para ser o arquivo oficial. */
 export async function pdfEnviado(quem: QuemDaEquipe, nome = "edital.pdf"): Promise<string> {
-  return (await enviarMidia({ bytes: await pdf(2), nome }, { quem, armazenamento: armazenamentoEmMemoria().armazenamento })).id;
+  return (await enviarMidia({ bytes: await pdf(2), nome }, { quem, armazenamento: armazenamentoEmMemoria().armazenamento, pdfDeDocumento: true })).id;
 }
 
 /** Número que nenhum outro teste usa (o número é único por tipo, E46). */

@@ -144,6 +144,20 @@ describe("registrarFalhaDaPublicacao (CA-US21.11, RN59, E21, E44)", () => {
     expect(await notificacoesDe(com)).toHaveLength(0);
   });
 
+  it("quem agendou foi para o Atendimento: não recebe mais; os ADMs, sim (E95)", async () => {
+    const com = await pessoaDaEquipe("COM");
+    const adm = await pessoaDaEquipe("ADM");
+    const id = await agendadaPor(com);
+    await banco().update(pessoaEquipe).set({ perfil: "ATD" }).where(eq(pessoaEquipe.id, com.id));
+    const { enviar, enviadas } = caixaDeSaida();
+
+    await registrarFalhaDaPublicacao({ conteudoId: id, para: PARA.toISOString() }, { ...FALHA, enviar, agora: DEPOIS });
+
+    expect(enviadas.map((m) => m.para)).not.toContain(await emailDe(com));
+    expect(await notificacoesDe(com)).toHaveLength(0);
+    expect(await notificacoesDe(adm)).toHaveLength(1);
+  });
+
   it("pedido velho (notícia já reagendada, publicada ou cancelada) não faz nada", async () => {
     const com = await pessoaDaEquipe("COM");
     const id = await agendadaPor(com);

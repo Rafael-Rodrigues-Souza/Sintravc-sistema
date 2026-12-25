@@ -1,3 +1,4 @@
+import { ErroQuemAgendouNaoPublica } from "./erros";
 import type { CampoObrigatorio } from "./obrigatorios";
 import { ErroFaltamCampos } from "./publicar";
 
@@ -20,5 +21,6 @@ export function motivoDaFalha(erro: unknown): string {
     const nomes = erro.rotulos ?? erro.campos.map((c) => ROTULO[c as CampoObrigatorio] ?? c);
     return `Falta preencher: ${nomes.join(", ")}.`;
   }
+  if (erro instanceof ErroQuemAgendouNaoPublica) return erro.message;
   return "O sistema tentou publicar de novo e não conseguiu.";
 }

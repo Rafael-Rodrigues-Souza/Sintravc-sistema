@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { armazenamentoS3, chaveDaVariante, type Armazenamento } from "@/lib/armazenamento";
 import { registrarAtividade } from "@/lib/atividade";
@@ -7,6 +7,7 @@ import { midia } from "@/lib/db/schema";
 import { pode, SemPermissao, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { ErroMidia } from "./erros";
+import { quemVe } from "./listar";
 import { usosDasMidias } from "./usos";
 
 /**
@@ -24,7 +25,7 @@ export async function excluirMidia(
   const armazenamento = deps.armazenamento ?? armazenamentoS3;
 
   const chaves = await banco().transaction(async (tx) => {
-    const [arquivo] = await tx.select().from(midia).where(eq(midia.id, id)).for("update");
+    const [arquivo] = await tx.select().from(midia).where(and(eq(midia.id, id), quemVe(deps.quem))).for("update");
     if (!arquivo) throw new ErroMidia("nao_encontrada", "Este arquivo não está mais na Mídia. Atualize a página.");
 
     // Primeiro o perfil; só quem pode excluir fica sabendo onde o arquivo é usado.

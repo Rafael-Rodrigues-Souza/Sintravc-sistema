@@ -1,4 +1,4 @@
-import { bigint, index, integer, pgEnum, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgEnum, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 
 import { datas, idUuid } from "./comum";
 import { pessoaEquipe } from "./equipe";
@@ -28,6 +28,8 @@ export const midia = pgTable(
     alt: text(),
     /** "Legenda e crédito", um campo só (Figma 116:2727). */
     legenda: text(),
+    /** Enviado pelo editor de documento: escondido de quem não edita documento até ir ao ar (E95, `quemVe` em listar.ts). */
+    pdfDeDocumento: boolean().notNull().default(false),
     enviadoPor: uuid()
       .notNull()
       .references(() => pessoaEquipe.id),

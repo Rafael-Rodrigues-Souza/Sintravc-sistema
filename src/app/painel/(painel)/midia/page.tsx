@@ -47,8 +47,8 @@ export default async function PaginaMidia({ searchParams }: { searchParams: Prom
   const env = lerEnvArmazenamento();
   const [lista, contagem, detalhe, limites] = await Promise.all([
     listarMidia({ filtro, busca, pagina, porPagina: POR_PAGINA }, { quem: pessoa.quem }),
-    contarMidia(),
-    ehUuid(parametros.arquivo) ? detalharMidia(parametros.arquivo) : undefined,
+    contarMidia({ quem: pessoa.quem }),
+    ehUuid(parametros.arquivo) ? detalharMidia(parametros.arquivo, { quem: pessoa.quem }) : undefined,
     limitesDaMidia(),
   ]);
 

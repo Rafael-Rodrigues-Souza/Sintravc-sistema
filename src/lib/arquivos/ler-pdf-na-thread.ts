@@ -21,7 +21,9 @@ globalThis.Uint8Array = new Proxy(Uint8Array, {
 });
 
 async function contarPaginas(): Promise<number> {
-  const { PDFDocument } = await import("pdf-lib");
+  // O arquivo único da biblioteca: abre em 55 ms, contra 650 ms dos 139 arquivos soltos, e a thread abre a cada envio.
+  // @ts-expect-error -- esse arquivo vem sem os tipos
+  const { PDFDocument }: typeof import("pdf-lib") = (await import("pdf-lib/dist/pdf-lib.min.js")).default;
   return (await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false })).getPageCount();
 }
 

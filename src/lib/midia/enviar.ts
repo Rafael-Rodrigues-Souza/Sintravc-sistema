@@ -32,6 +32,8 @@ export async function enviarMidia(
   deps: {
     quem: QuemDaEquipe;
     armazenamento?: Armazenamento;
+    /** Veio do editor de documento: só quem edita documento vê até ele ir ao ar (E95). */
+    pdfDeDocumento?: boolean;
     /** Aceita só este tipo (ex.: o PDF oficial do documento, RN12); o resto é recusado antes do S3. */
     somente?: { tipo: ArquivoPreparado["tipo"]; mensagem: string };
   },
@@ -73,6 +75,7 @@ export async function enviarMidia(
         bytes: pronto.bytes,
         paginas: pronto.paginas,
         variantes: pronto.variantes?.map((v) => v.largura),
+        pdfDeDocumento: deps.pdfDeDocumento,
         enviadoPor: deps.quem.id,
       });
       await registrarAtividade(tx, {

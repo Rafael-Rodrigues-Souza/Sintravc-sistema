@@ -8,6 +8,7 @@ import {
   ocultarConteudos,
   restaurarComoRascunho,
 } from "@/lib/conteudos/ciclo-de-vida";
+import { versoesDaNoticia } from "@/lib/conteudos/publicar";
 import { SemPermissao } from "@/lib/permissoes";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
 import { documentoCompleto, documentoSalvo, edicaoDoDocumento, pdfEnviado } from "@/testes/documentos";
@@ -130,7 +131,62 @@ describe("agendado: trocar o PDF pede cancelar o agendamento (RN12, E46)", () =>
   });
 });
 
+describe("agendado: nenhum caminho troca o PDF confirmado (E95)", () => {
+  const TROCA_RECUSADA = {
+    campo: "pdfMidiaId",
+    message: "Para trocar o PDF, cancele o agendamento antes. Ao agendar de novo, você confirma o PDF novo.",
+  };
+
+  /** Já foi ao ar com um PDF, voltou a rascunho e está agendado com outro. */
+  async function agendadoComPdfNovo() {
+    const { adm, id, dados } = await publicado();
+    await arquivarConteudos({ ids: [id] }, { quem: adm });
+    await restaurarComoRascunho({ id }, { quem: adm });
+    const revisao = async () => (await carregarDocumento(id, { quem: adm }))!.revisao;
+    const novo = { ...dados, pdfMidiaId: await pdfEnviado(adm) };
+    await salvarRascunhoDocumento({ id, tipo: "edital", revisaoBase: await revisao(), dados: novo }, edicaoDoDocumento(adm));
+    await agendarDocumento(
+      { id, revisaoBase: await revisao(), para: new Date(Date.now() + 86_400_000), confirmoOficial: true },
+      { quem: adm, fila: filaEmMemoria().fila },
+    );
+    return { adm, id, antigo: dados, novo, revisao: await revisao() };
+  }
+
+  it("restaurar uma versão com outro PDF é recusado, e o PDF confirmado fica", async () => {
+    const { adm, id, novo, revisao } = await agendadoComPdfNovo();
+    expect(await erroDe(restaurarVersaoDocumento({ id, versao: 1, revisaoBase: revisao }, { quem: adm }))).toMatchObject(TROCA_RECUSADA);
+    expect(await carregarDocumento(id, { quem: adm })).toMatchObject({ estado: "agendado", revisao, dados: { pdfMidiaId: novo.pdfMidiaId } });
+  });
+
+  it("“ficar com a minha” com outro PDF é recusado; com o mesmo PDF, grava", async () => {
+    const { adm, id, antigo, novo, revisao } = await agendadoComPdfNovo();
+    const escolher = (dados: typeof antigo) =>
+      resolverConflitoDocumento({ id, tipo: "edital", escolha: "minha", revisaoServidor: revisao, dados }, edicaoDoDocumento(adm));
+    expect(await erroDe(escolher(antigo))).toMatchObject(TROCA_RECUSADA);
+    expect(await escolher({ ...novo, resumo: "Outro resumo." })).toMatchObject({ tipo: "salvo", revisao: revisao + 1 });
+  });
+});
+
 describe("versões do documento (E31, E42, N14)", () => {
+  it.each(["minha", "servidor"] as const)("conflito em documento arquivado, “%s”: recusado, e nada muda (RN10, E95)", async (escolha) => {
+    const { adm, id, dados } = await publicado();
+    await arquivarConteudos({ ids: [id] }, { quem: adm });
+    const { revisao } = (await carregarDocumento(id, { quem: adm }))!;
+    const erro = await erroDe(
+      resolverConflitoDocumento({ id, tipo: "edital", escolha, revisaoServidor: revisao, dados: { ...dados, resumo: "Mudou." } }, edicaoDoDocumento(adm)),
+    );
+    expect(erro).toMatchObject({ message: "Este edital está arquivado. Restaure como rascunho para editar." });
+    expect(await carregarDocumento(id, { quem: adm })).toMatchObject({ estado: "arquivado", revisao, dados: { resumo: dados.resumo } });
+  });
+
+  it("o histórico de cada tipo só abre pelo caminho do próprio tipo (E95)", async () => {
+    const { adm, id } = await publicado();
+    const com = await pessoaDaEquipe("COM");
+    const noticia = await rascunhoSalvo(com, await noticiaCompleta());
+    expect(await erroDe(versoesDaNoticia(id, { quem: com }))).toMatchObject({ codigo: "nao_encontrada" });
+    expect(await erroDe(versoesDoDocumento(noticia.id, { quem: adm }))).toMatchObject({ codigo: "nao_encontrada" });
+  });
+
   it("histórico com o que mudou; restaurar uma versão volta a cópia de trabalho sem tirar a atual do ar", async () => {
     const { adm, id, dados } = await publicado();
     await salvarRascunhoDocumento({ id, tipo: "edital", revisaoBase: 1, dados: { ...dados, resumo: "Resumo novo." } }, edicaoDoDocumento(adm));

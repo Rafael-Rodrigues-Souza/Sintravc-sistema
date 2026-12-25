@@ -8,6 +8,7 @@ import { executarEntradaDoEpisodio } from "@/lib/episodios/tarefa";
 import { executarViradaDoDestaque } from "@/lib/pagina-inicial/tarefa";
 import { executarViradaDoParceiro, varrerParceiros } from "@/lib/parceiros/tarefa";
 import { executarPublicacaoAgendada, registrarFalhaDaPublicacao } from "@/lib/conteudos/publicar-agendado";
+import { ErroQuemAgendouNaoPublica } from "@/lib/conteudos/erros";
 import { motivoDaFalha } from "@/lib/conteudos/motivo-da-falha";
 import { FUSO } from "@/lib/datas";
 import type { Transacao } from "@/lib/db";
@@ -189,7 +190,8 @@ async function prepararFilas(boss: PgBoss, opcoes: OpcoesDoTrabalhador, fila: Fi
       // A fila vai junto: a notícia agendada com fixação válida agenda a T05 ao ir ao ar (E59).
       await executarPublicacaoAgendada(job.data, { fila });
     } catch (erro) {
-      if (job.retryCount < job.retryLimit) throw erro; // o pg-boss tenta de novo depois do intervalo
+      // O pg-boss tenta de novo depois do intervalo, menos quando quem agendou perdeu a permissão (E95).
+      if (job.retryCount < job.retryLimit && !(erro instanceof ErroQuemAgendouNaoPublica)) throw erro;
       console.error(`Publicação agendada falhou de vez (${job.data.conteudoId}):`, erro);
       await registrarFalhaDaPublicacao(job.data, { motivo: motivoDaFalha(erro), enviar: opcoes.enviar });
     }

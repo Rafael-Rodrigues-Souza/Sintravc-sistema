@@ -1,8 +1,8 @@
-import { and, count, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { banco } from "@/lib/db";
-import { midia, midiaUso, pessoaEquipe } from "@/lib/db/schema";
-import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
+import { conteudo, conteudoVersao, midia, midiaUso, pessoaEquipe } from "@/lib/db/schema";
+import { exigir, pode, type Quem, type QuemDaEquipe } from "@/lib/permissoes";
 
 import type { UsoDaMidia } from "./erros";
 import type { TipoMidia } from "./preparar";
@@ -30,6 +30,19 @@ export type ItemMidia = {
 
 /** Imagem sem texto alternativo (vazio ou só espaços): não pode ser publicada (RN15). */
 export const semAlt = and(eq(midia.tipo, "imagem"), or(isNull(midia.alt), sql`btrim(${midia.alt}) = ''`));
+
+/**
+ * O PDF do editor de documento só aparece para quem edita documento (E65) até estar numa versão publicada de edital
+ * ou acordo (RN08, RN12, E95). Vale para listar, contar, abrir, editar e excluir.
+ */
+export function quemVe(quem: Quem): SQL | undefined {
+  if (pode(quem, "editar", { tipo: "documento" })) return undefined;
+  const publicados = banco()
+    .select({ id: sql`${conteudoVersao.snapshot}->'dados'->>'pdfMidiaId'` })
+    .from(conteudoVersao)
+    .innerJoin(conteudo, and(eq(conteudo.id, conteudoVersao.conteudoId), ne(conteudo.tipo, "noticia")));
+  return or(eq(midia.pdfDeDocumento, false), inArray(sql`${midia.id}::text`, publicados));
+}
 
 const CONDICAO: Record<FiltroMidia, SQL | undefined> = {
   todos: undefined,
@@ -75,7 +88,7 @@ export async function listarMidia(
   exigir(quem, "ver", { tipo: "midia" });
   const porPagina = opcoes.porPagina ?? POR_PAGINA;
   const pagina = Math.max(1, opcoes.pagina ?? 1);
-  const onde = and(CONDICAO[opcoes.filtro ?? "todos"], condicaoDaBusca(opcoes.busca));
+  const onde = and(quemVe(quem), CONDICAO[opcoes.filtro ?? "todos"], condicaoDaBusca(opcoes.busca));
   const usosPorMidia = banco()
     .$with("usos_por_midia")
     .as(banco().select({ midiaId: midiaUso.midiaId, total: count().as("total") }).from(midiaUso).groupBy(midiaUso.midiaId));
@@ -97,7 +110,7 @@ export async function listarMidia(
 }
 
 /** Os números das abas: Todos, Imagens, PDFs, Documentos e Sem texto alternativo. */
-export async function contarMidia() {
+export async function contarMidia({ quem }: { quem: QuemDaEquipe }) {
   const [linha] = await banco()
     .select({
       todos: count(),
@@ -106,17 +119,21 @@ export async function contarMidia() {
       documentos: count(sql`case when ${midia.tipo} = 'documento' then 1 end`),
       semAlt: count(sql`case when ${semAlt} then 1 end`),
     })
-    .from(midia);
+    .from(midia)
+    .where(quemVe(quem));
   return linha ?? { todos: 0, imagens: 0, pdfs: 0, documentos: 0, semAlt: 0 };
 }
 
 /** O painel "Detalhes do arquivo", com a lista "Usado em". */
-export async function detalharMidia(id: string): Promise<(Omit<ItemMidia, "usos"> & { usos: UsoDaMidia[] }) | undefined> {
+export async function detalharMidia(
+  id: string,
+  { quem }: { quem: QuemDaEquipe },
+): Promise<(Omit<ItemMidia, "usos"> & { usos: UsoDaMidia[] }) | undefined> {
   const [linha] = await banco()
     .select(COLUNAS)
     .from(midia)
     .innerJoin(pessoaEquipe, eq(pessoaEquipe.id, midia.enviadoPor))
-    .where(eq(midia.id, id));
+    .where(and(eq(midia.id, id), quemVe(quem)));
   if (!linha) return undefined;
   const usos = (await usosDasMidias([id])).get(id) ?? [];
   return { ...linha, usos };
