@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { LARGURAS_DAS_VARIANTES } from "../src/lib/midia/preparar";
+import { LARGURAS_DAS_VARIANTES } from "../src/lib/armazenamento";
 
 import { consultar } from "./banco";
 import { publicarNoticiaPelaTela } from "./noticias";

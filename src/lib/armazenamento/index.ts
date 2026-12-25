@@ -26,6 +26,12 @@ export function urlPublica(chave: string, env: Pick<EnvArmazenamento, "S3_URL_PU
   return `${base}/${caminho}`;
 }
 
+/**
+ * Larguras das cópias WebP que o site usa no srcset (E71). Proteção técnica, não regra do sindicato:
+ * fica no código, e não na Parametro. Cada uma é limitada à largura da imagem, sem repetir.
+ */
+export const LARGURAS_DAS_VARIANTES = [480, 960, 1600, 2400] as const;
+
 /** Chave da cópia WebP de uma imagem da Mídia (E71): `midia/2026/12/<id>.png` → `midia/2026/12/<id>-960.webp`. */
 export function chaveDaVariante(chave: string, largura: number) {
   return `${chave.replace(/\.[^./]+$/, "")}-${largura}.webp`;

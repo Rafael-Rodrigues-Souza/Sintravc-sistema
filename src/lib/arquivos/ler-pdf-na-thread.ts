@@ -23,7 +23,9 @@ globalThis.Uint8Array = new Proxy(Uint8Array, {
 async function contarPaginas(): Promise<number> {
   // O arquivo único da biblioteca: abre em 55 ms, contra 650 ms dos 139 arquivos soltos, e a thread abre a cada envio.
   // @ts-expect-error -- esse arquivo vem sem os tipos
-  const { PDFDocument }: typeof import("pdf-lib") = (await import("pdf-lib/dist/pdf-lib.min.js")).default;
+  const arquivo = await import("pdf-lib/dist/pdf-lib.min.js");
+  // O Node e o Next entregam a biblioteca no `default`; os scripts (tsx), direto.
+  const { PDFDocument }: typeof import("pdf-lib") = arquivo.default ?? arquivo;
   return (await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false })).getPageCount();
 }
 
@@ -40,4 +42,5 @@ async function lerTexto(paginasMaximas: number): Promise<string> {
   return partes.join("\n\n");
 }
 
-parentPort!.postMessage(tarefa.tipo === "paginas" ? await contarPaginas() : await lerTexto(tarefa.paginasMaximas));
+// Sem `await` solto: os scripts (tsx) não aceitam. O erro da leitura sobe para o ler-pdf.ts.
+void (tarefa.tipo === "paginas" ? contarPaginas() : lerTexto(tarefa.paginasMaximas)).then((lido) => parentPort!.postMessage(lido));
