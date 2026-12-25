@@ -30,7 +30,7 @@ async function pdfDeExemplo(quem: QuemDaEquipe, titulo: string, n: number) {
   pagina.drawText(`Documento de exemplo ${n}`, { x: 60, y: 760, size: 22, font: fonte });
   pagina.drawText("Este PDF serve só para ver a página Documentos.", { x: 60, y: 720, size: 12, font: fonte });
   const bytes = await pdf.save();
-  return enviarMidia({ bytes, nome: `${titulo.replace(/[^\p{L}\p{N} ]/gu, "").trim()}.pdf` }, { quem });
+  return enviarMidia({ bytes, nome: `${titulo.replace(/[^\p{L}\p{N} ]/gu, "").trim()}.pdf` }, { quem, pdfDeDocumento: true });
 }
 
 type Exemplo = {
