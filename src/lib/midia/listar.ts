@@ -124,6 +124,16 @@ export async function contarMidia({ quem }: { quem: QuemDaEquipe }) {
   return linha ?? { todos: 0, imagens: 0, pdfs: 0, documentos: 0, semAlt: 0 };
 }
 
+/**
+ * Só o nome dos arquivos, sem conferir quem vê: para o anexo que já está na notícia e que a pessoa
+ * não vê na Mídia (E96). Quem chama passa só ids lidos do banco.
+ */
+export async function nomesDosArquivos(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const linhas = await banco().select({ id: midia.id, nomeArquivo: midia.nomeArquivo }).from(midia).where(inArray(midia.id, ids));
+  return new Map(linhas.map((l) => [l.id, l.nomeArquivo]));
+}
+
 /** O painel "Detalhes do arquivo", com a lista "Usado em". */
 export async function detalharMidia(
   id: string,

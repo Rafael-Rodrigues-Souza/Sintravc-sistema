@@ -7,6 +7,8 @@ export class ErroConteudo extends Error {
     mensagem: string,
     /** Com "invalido": o campo do formulário onde mostrar a mensagem. */
     readonly campo?: string,
+    /** Só para o servidor, nunca vai à tela: o arquivo existe, mas quem salva não o vê na Mídia (E96). */
+    readonly motivo?: "midia_escondida",
   ) {
     super(mensagem);
     this.name = "ErroConteudo";

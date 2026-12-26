@@ -26,7 +26,7 @@ export async function resolverConflitoNoticia(
       await registrarAtividadeNoticia(tx, "noticia.resolver_conflito", id, atual.titulo, deps, { escolha });
       return { tipo: "salvo", id, revisao: atual.revisao, salvoEm: atual.atualizadoEm, revisaoPublicada: atual.revisaoPublicada };
     }
-    const dados = await validarNoticia(tx, entrada.dados, deps.urlDoArquivo);
+    const dados = await validarNoticia(tx, entrada.dados, deps.urlDoArquivo, { quem: deps.quem, noticiaId: id });
     const salvo = await gravarPorCima(tx, id, dados, deps.quem);
     await registrarAtividadeNoticia(tx, "noticia.resolver_conflito", id, dados.titulo, deps, { escolha });
     return salvo;

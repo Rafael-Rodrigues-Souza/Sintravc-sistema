@@ -4,7 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { banco, type Transacao } from "@/lib/db";
 import { conteudo, conteudoVersao, documento, midia, pessoaEquipe } from "@/lib/db/schema";
 import { bahiaEmCampos } from "@/lib/datas";
-import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
+import { exigir, pode, type QuemDaEquipe } from "@/lib/permissoes";
 
 import type { DadosDocumento, TipoDocumento } from "./dados";
 
@@ -38,7 +38,10 @@ export type DocumentoAberto = {
 /** Lê o documento como está no servidor. A COM também vê (RF42); sem permissão de ver, nega (RNF01). */
 export async function carregarDocumento(id: string, deps: { quem: QuemDaEquipe }): Promise<DocumentoAberto | null> {
   exigir(deps.quem, "ver", { tipo: "documento" });
-  return lerDocumento(banco(), id);
+  const doc = await lerDocumento(banco(), id);
+  if (!doc || pode(deps.quem, "editar", { tipo: "documento" })) return doc;
+  // O PDF da cópia de trabalho não foi confirmado como oficial: quem só vê fica com a versão publicada (RN12, E96).
+  return { ...doc, pdf: null, dados: { ...doc.dados, pdfMidiaId: null, textoPesquisavel: "" } };
 }
 
 /** Leitura sem conferir permissão, para quem já conferiu (dentro da transação da ação). */

@@ -199,6 +199,17 @@ describe("Episódios: salvar, agendar e publicar (E61)", () => {
     expect(usos).toEqual([{ midiaId: imagem!.id, donoTipo: "episodio", donoId: id }]);
   });
 
+  it("a capa não aceita o PDF de documento que ainda não foi ao ar (E96)", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const [escondido] = await banco()
+      .insert(midia)
+      .values({ chaveR2: `teste/${randomUUID()}.pdf`, nomeArquivo: "edital.pdf", tipo: "pdf", mime: "application/pdf", bytes: 10, enviadoPor: quem.id, pdfDeDocumento: true })
+      .returning({ id: midia.id });
+    await expect(
+      salvarEpisodio({ campos: campos({ capaMidiaId: escondido!.id }), modo: "rascunho" }, { quem, fila: filaEmMemoria().fila }),
+    ).rejects.toMatchObject({ message: "Escolha uma imagem da Mídia para a capa." });
+  });
+
   it("no ar, “Salvar rascunho” não vale; editar vale na hora e vai para a Atividade", async () => {
     const { id, quem } = await publicado();
     const { fila } = filaEmMemoria();

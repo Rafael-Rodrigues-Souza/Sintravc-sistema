@@ -165,18 +165,32 @@ export function NoticiaAberta({ noticia, extras = {} }: { noticia: NoticiaParaLe
                 Fontes e anexos
               </h2>
               <ul className="flex flex-col gap-2">
-                {fontes.map((link) => (
-                  <li key={`${link.tipo}-${link.href}`}>
-                    <a
-                      href={link.href}
-                      rel="noopener noreferrer"
-                      className="mov-linha flex items-center gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie px-4 py-3 texto-corpo text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
-                    >
+                {fontes.map((link, indice) => {
+                  const conteudo = (
+                    <>
                       {link.tipo === "anexo" ? <FileText aria-hidden className="size-5 shrink-0" /> : <Link2 aria-hidden className="size-5 shrink-0" />}
                       <span className="mov-texto min-w-0 break-words">{link.titulo || link.href}</span>
-                    </a>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={`${link.tipo}-${indice}`}>
+                      {link.href ? (
+                        <a
+                          href={link.href}
+                          rel="noopener noreferrer"
+                          className="mov-linha flex items-center gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie px-4 py-3 texto-corpo text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+                        >
+                          {conteudo}
+                        </a>
+                      ) : (
+                        // Só na prévia do painel: o anexo que a pessoa não vê na Mídia, sem endereço (E96).
+                        <span className="flex items-center gap-3 rounded-[14px] border border-borda-padrao bg-fundo-superficie px-4 py-3 texto-corpo text-texto-primario">
+                          {conteudo}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ) : null}
