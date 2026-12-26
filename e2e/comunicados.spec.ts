@@ -9,7 +9,7 @@ import { bahiaEmCampos } from "../src/lib/datas";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
 import { publicarNoticiaPelaTela } from "./noticias";
-import { entrarComo, semRolagemLateral, telaEstreita, TOLERANCIA } from "./responsivo";
+import { entrarComo, linhasDoTexto, semRolagemLateral, telaEstreita, TOLERANCIA } from "./responsivo";
 
 // Comunicados (US24, CA-US01.1, CA-US01.2, CA-US24.1, CA-US24.2) pela tela, como uma pessoa faria:
 // o painel cria, agenda, publica, encerra e duplica, e o site mostra a faixa. O banco só é lido para
@@ -106,6 +106,20 @@ test("CA-US24.1 · agendar pelo modal: fica em Agendados, fora do site, com as v
 
   await page.goto("/contato");
   await expect(faixa(page)).toBeHidden();
+});
+
+test("a 1280 px, a tabela deixa o espaço para o título: até 3 linhas, com o período e o estado inteiros (E97)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const titulo = `Atendimento suspenso na sede e na subsede durante o feriado ${Date.now()}`;
+  await entrarComo(page, pessoas.com, "/painel/comunicados");
+  await page.getByRole("button", { name: "Novo comunicado" }).first().click();
+  await preencher(page, { titulo, inicio: campoDaqui(2 * DIA), fim: campoDaqui(4 * DIA) }, /^Agendar/);
+  await expect(page.getByText("Comunicado agendado")).toBeVisible();
+  await page.goto("/painel/comunicados?aba=agendados");
+  const linha = page.getByRole("row").filter({ hasText: titulo });
+  expect(await linhasDoTexto(linha.getByText(titulo))).toBeLessThanOrEqual(3);
+  for (const parte of [/^De /, /^até /]) expect(await linhasDoTexto(linha.getByText(parte)), String(parte)).toBe(1);
+  await semRolagemLateral(page);
 });
 
 test("CA-US01.1 · publicar agora: a faixa aparece em qualquer página do site, com “Saiba mais”", async ({ page }) => {

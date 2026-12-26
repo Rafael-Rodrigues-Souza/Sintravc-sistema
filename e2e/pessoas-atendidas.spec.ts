@@ -7,7 +7,7 @@ import type { PessoaDeTeste } from "../src/lib/acesso/pessoas-de-teste";
 import { agendamentosDo, amanha, atividadesDoAlvo, dependenteNoBanco, limparAgenda, MARCA_PESSOA, pessoaNoBanco, pessoaPeloNome, servicoDaAgenda } from "./agenda";
 import { alvosDeToquePequenos } from "./alvo-de-toque";
 import { apertar } from "./entrar";
-import { entrarComo, semAnimacao, semRolagemLateral } from "./responsivo";
+import { entrarComo, linhasDoTexto, semAnimacao, semRolagemLateral } from "./responsivo";
 
 // A aba Pessoas atendidas (E67) pela tela: buscar por nome sem acento, pelo celular com máscara e pela
 // matrícula; editar o titular (a Atividade leva o de/para); acrescentar e editar um dependente; e
@@ -60,6 +60,18 @@ test("acha por nome sem acento, celular com máscara e matrícula; edita o titul
   const atividades = await atividadesDoAlvo(jose.id);
   expect(atividades.map((a) => a.acao)).toEqual(["pessoa_atendida.editar"]);
   expect(atividades[0]!.detalhe).toEqual({ empresa: { de: "Viação e2e", para: "Rota Sul" } });
+});
+
+test("a 1280 px, a tabela deixa o espaço para o nome: até 3 linhas, sem rolagem lateral (E97)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // Com um serviço, aparece “Agendar”: é a linha com mais botões e menos espaço para o nome.
+  await servicoDaAgenda("Salão feminino");
+  const maria = await pessoaNoBanco("Maria Aparecida dos Santos Oliveira", { matricula: "MAT-E2E-1280", celular: "77988776655" });
+  await entrarComo(page, pessoas.admAtd, "/painel/agenda/pessoas?busca=mat-e2e-1280");
+  const linha = page.getByTestId("linha-pessoa");
+  expect(await linhasDoTexto(linha.getByText(maria.nome).first())).toBeLessThanOrEqual(3);
+  for (const texto of ["(77) 98877-6655", "MAT-E2E-1280"]) expect(await linhasDoTexto(linha.getByText(texto)), texto).toBe(1);
+  await semRolagemLateral(page);
 });
 
 test("acrescenta um dependente, edita sem celular e agenda para ele pelo botão", async ({ page }) => {

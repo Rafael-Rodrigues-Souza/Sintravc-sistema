@@ -320,7 +320,7 @@ export function AreaComunicados({
             </div>
           ) : (
             <>
-              {/* Computador e tablet deitado: tabela (165:16358). */}
+              {/* Computador e tablet deitado: tabela (165:16358). Período e Estado só com a largura do texto: o espaço fica para o título (E97). */}
               <table className="hidden w-full border-collapse lg:table">
                 <caption className="sr-only">
                   {ROTULO_DA_ABA[aba]}
@@ -334,10 +334,10 @@ export function AreaComunicados({
                     <th scope="col" className="py-3 pr-4 text-left font-[inherit]">
                       Título
                     </th>
-                    <th scope="col" className="w-[170px] py-3 pr-4 text-left font-[inherit]">
+                    <th scope="col" className="w-[1%] py-3 pr-6 text-left font-[inherit]">
                       Período
                     </th>
-                    <th scope="col" className="w-[140px] py-3 pr-4 text-left font-[inherit]">
+                    <th scope="col" className="w-[1%] py-3 pr-4 text-left font-[inherit]">
                       Estado
                     </th>
                     <th scope="col" className="w-16 py-3">
@@ -391,10 +391,10 @@ export function AreaComunicados({
                       <td className="py-4 pr-4">
                         <Titulo item={item} />
                       </td>
-                      <td className="py-4 pr-4 texto-pequeno text-texto-primario">
+                      <td className="py-4 pr-6 texto-pequeno whitespace-nowrap text-texto-primario">
                         <Periodo item={item} />
                       </td>
-                      <td className="py-4 pr-4">
+                      <td className="py-4 pr-4 whitespace-nowrap">
                         <Selo situacao={item.situacao} />
                       </td>
                       <td className="py-4 pr-5 text-right">
