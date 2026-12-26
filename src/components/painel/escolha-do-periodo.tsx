@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import { periodoDoTipo } from "@/lib/agenda/relatorio/periodo";
 import { ANO_MINIMO, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
 import { doAno, doDia, doMes, PERSONALIZADO_MAXIMO_DIAS, TIPOS_DE_PERIODO, type Periodo, type TipoDePeriodo } from "@/lib/periodo";
@@ -46,20 +47,23 @@ export const campoDoPeriodo = (idBase: string) => `${idBase}-campo`;
  * seletores, mês e ano (o `<input type="month">` não funciona no Firefox nem no Safari do computador); Ano num
  * seletor, de 2000 até o ano atual; Personalizado com “De” e “Até” e o botão “Ver período”, até 366 dias.
  * O tipo (Dia, Mês, Ano, Personalizado) fica fora, com quem usa. `idBase` dá os ids dos campos: o primeiro é
- * `campoDoPeriodo(idBase)`.
+ * `campoDoPeriodo(idBase)`. As datas avisam em `aoEscolher`; os seletores vão sozinhos para o endereço de
+ * `enderecoCom`, que troca o período do endereço recebido (E97).
  */
 export function EscolhaDoPeriodo({
   idBase,
   periodo,
   hoje,
   aoEscolher,
+  enderecoCom,
 }: {
   idBase: string;
   periodo: Periodo;
   hoje: string;
   aoEscolher: (periodo: Periodo) => void;
+  enderecoCom: (mudar: (atual: Periodo) => Periodo, base: URL) => string;
 }) {
-  const [ano, mes] = periodo.de.split("-").map(Number) as [number, number];
+  const [ano, mes] = anoEMes(periodo);
   const anoAtual = Number(hoje.slice(0, 4));
   // Do ano atual para trás; um ano futuro vindo do endereço também aparece, para o seletor mostrar o que está na tela.
   const anos = Array.from({ length: Math.max(anoAtual, ano) - ANO_MINIMO + 1 }, (_, i) => Math.max(anoAtual, ano) - i);
@@ -71,14 +75,14 @@ export function EscolhaDoPeriodo({
     case "mes":
       return (
         <span className="flex gap-2">
-          <Seletor id={campo} rotulo="Mês" valor={mes} aoMudar={(m) => aoEscolher(doMes(ano, m))} className="w-36">
+          <Seletor id={campo} rotulo="Mês" valor={mes} destino={(m, base) => enderecoCom((atual) => doMes(anoEMes(atual)[0], m), base)} className="w-36">
             {NOMES_DOS_MESES.map((nome, i) => (
               <option key={nome} value={i + 1}>
                 {nome}
               </option>
             ))}
           </Seletor>
-          <Seletor id={`${idBase}-ano`} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher(doMes(a, mes))} className="w-28">
+          <Seletor id={`${idBase}-ano`} rotulo="Ano" valor={ano} destino={(a, base) => enderecoCom((atual) => doMes(a, anoEMes(atual)[1]), base)} className="w-28">
             {anos.map((a) => (
               <option key={a} value={a}>
                 {a}
@@ -89,7 +93,7 @@ export function EscolhaDoPeriodo({
       );
     case "ano":
       return (
-        <Seletor id={campo} rotulo="Ano" valor={ano} aoMudar={(a) => aoEscolher(doAno(a))} className="w-28">
+        <Seletor id={campo} rotulo="Ano" valor={ano} destino={(a, base) => enderecoCom(() => doAno(a), base)} className="w-28">
           {anos.map((a) => (
             <option key={a} value={a}>
               {a}
@@ -102,27 +106,30 @@ export function EscolhaDoPeriodo({
   }
 }
 
+const anoEMes = (periodo: Periodo) => periodo.de.split("-").map(Number) as [number, number];
+
 function Seletor({
   id,
   rotulo,
   valor,
-  aoMudar,
+  destino,
   className,
   children,
 }: {
   id: string;
   rotulo: string;
   valor: number;
-  aoMudar: (valor: number) => void;
+  destino: (valor: number, base: URL) => string;
   className?: string;
   children: React.ReactNode;
 }) {
+  const { campo } = useSeletorNoEndereco(String(valor), (novo, base) => destino(Number(novo), base));
   return (
     <span>
       <label htmlFor={id} className="sr-only">
         {rotulo}
       </label>
-      <select id={id} value={valor} onChange={(e) => aoMudar(Number(e.target.value))} className={cn(CLASSE_DO_CAMPO_DE_DATA, className)}>
+      <select id={id} {...campo} className={cn(CLASSE_DO_CAMPO_DE_DATA, className)}>
         {children}
       </select>
     </span>

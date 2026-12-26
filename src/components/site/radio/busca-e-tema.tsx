@@ -7,28 +7,29 @@ import { useRef } from "react";
 import { AoCarregarLink, AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Input } from "@/components/ui/input";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import { RADIO_PAGINA } from "@/conteudo/site";
-import { BUSCA_MAXIMA, enderecoDoRadio, type FiltrosDoRadio } from "@/lib/episodios/filtros";
+import { BUSCA_MAXIMA, enderecoDoRadio, lerFiltrosDoRadio, type FiltrosDoRadio } from "@/lib/episodios/filtros";
 import type { TemaDoSite } from "@/lib/episodios/site";
 
 /**
- * Busca e tema (Figma 157:8436 e 157:8451; E61). Um formulário GET: Enter busca e trocar o tema envia
- * sozinho. O tema era uma fileira de chips no Figma e virou um seletor, como os de Documentos (E60),
+ * Busca e tema (Figma 157:8436 e 157:8451; E61). Um formulário GET: Enter busca e trocar o tema vale
+ * sozinho (E97), com o texto digitado. O tema era uma fileira de chips no Figma e virou um seletor, como os de Documentos (E60),
  * com “Todos os temas” e só os temas com episódio no ar; some quando não há tema. Sem JavaScript, o
  * botão “Buscar” envia tudo. Um tema da URL sem episódio aparece selecionado com (0): o seletor e a
  * lista nunca discordam.
  */
 export function BuscaETema({ filtros, temas, total }: { filtros: FiltrosDoRadio; temas: TemaDoSite[]; total: number }) {
-  const formulario = useRef<HTMLFormElement>(null);
+  const busca = useRef<HTMLInputElement>(null);
   const t = RADIO_PAGINA;
+  const { pendente, campo } = useSeletorNoEndereco(filtros.tema ?? "", (tema, base) =>
+    enderecoDoRadio({ ...lerFiltrosDoRadio({ ...Object.fromEntries(base.searchParams), tema, busca: busca.current!.value }), leva: 1 }),
+  );
   const temaDaUrlSemEpisodio = filtros.tema && !temas.some((tema) => tema.slug === filtros.tema) ? filtros.tema : null;
   const mostraTema = temas.length > 0 || !!temaDaUrlSemEpisodio;
 
   return (
     <Form
-      // Recriado a cada endereço: depois de “Limpar a busca” ou do Voltar, os campos mostram o que a URL diz.
-      key={enderecoDoRadio(filtros)}
-      ref={formulario}
       action="/radio-chofer"
       role="search"
       aria-label={t.buscaRotulo}
@@ -41,6 +42,9 @@ export function BuscaETema({ filtros, temas, total }: { filtros: FiltrosDoRadio;
         <div className="relative">
           <IconeFigma src="/site/icone-busca.svg" tamanho={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-texto-terciario" />
           <Input
+            // Recriado a cada endereço: depois de “Limpar a busca” ou do Voltar, mostra o que a URL diz.
+            key={enderecoDoRadio(filtros)}
+            ref={busca}
             id="busca-radio"
             type="search"
             name="busca"
@@ -72,8 +76,7 @@ export function BuscaETema({ filtros, temas, total }: { filtros: FiltrosDoRadio;
             <select
               id="tema-radio"
               name="tema"
-              defaultValue={filtros.tema ?? ""}
-              onChange={() => formulario.current?.requestSubmit()}
+              {...campo}
               className="h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-[14px] border border-borda-padrao bg-fundo-superficie pr-10 pl-11 texto-navegacao text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15"
             >
               <option value="">{`${t.todosOsTemas} (${total})`}</option>
@@ -93,7 +96,7 @@ export function BuscaETema({ filtros, temas, total }: { filtros: FiltrosDoRadio;
           {t.buscar}
         </button>
       </noscript>
-      <AoCarregarFormulario />
+      <AoCarregarFormulario trocando={pendente} />
     </Form>
   );
 }
