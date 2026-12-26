@@ -10,8 +10,9 @@ import { CLASSE_DO_CAMPO_DE_DATA } from "@/components/painel/escolha-do-dia";
 import { AbasDoPeriodo, campoDoPeriodo, EscolhaDoPeriodo } from "@/components/painel/escolha-do-periodo";
 import { FiltroSelect } from "@/components/painel/filtros";
 import { Button } from "@/components/ui/button";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import type { TelaDoRelatorio } from "@/lib/agenda/relatorio/dados";
-import { enderecoDoRelatorio, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
+import { enderecoDoRelatorio, lerPedido, type MudancaNoEndereco } from "@/lib/agenda/relatorio/endereco";
 import { periodoEmNumeros } from "@/lib/agenda/relatorio/periodo";
 import {
   comparecimento,
@@ -98,9 +99,22 @@ function BarraDoPeriodo({
   const { periodo } = tela;
   // Ao trocar o tipo, parte de hoje se ele estiver no período; senão, do começo do período.
   const referencia = tela.emAndamento ? tela.hoje : periodo.de;
+  const pedidoDe = (base: URL) => ({ ...lerPedido(Object.fromEntries(base.searchParams), tela.hoje), pagina: 1 });
+  const servico = useSeletorNoEndereco(tela.escolha, (novo, base) =>
+    enderecoDoRelatorio({ ...pedidoDe(base), servico: novo === escolhaPadrao(ehAtendimento) ? undefined : novo }),
+  );
   // Dia, Mês e Ano cabem na linha do tipo; o Personalizado (De, Até e o botão) fica na linha de baixo.
   const escolha = (
-    <EscolhaDoPeriodo idBase={ID_BASE_DO_PERIODO} periodo={periodo} hoje={tela.hoje} aoEscolher={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })} />
+    <EscolhaDoPeriodo
+      idBase={ID_BASE_DO_PERIODO}
+      periodo={periodo}
+      hoje={tela.hoje}
+      aoEscolher={(p) => router.push(endereco({ periodo: p, pagina: 1 }), { scroll: false })}
+      enderecoCom={(mudar, base) => {
+        const pedido = pedidoDe(base);
+        return enderecoDoRelatorio({ ...pedido, periodo: mudar(pedido.periodo) });
+      }}
+    />
   );
 
   return (
@@ -121,11 +135,7 @@ function BarraDoPeriodo({
             </label>
             <select
               id="relatorio-servico"
-              value={tela.escolha}
-              onChange={(e) => {
-                const valor = e.target.value;
-                router.push(endereco({ servico: valor === escolhaPadrao(ehAtendimento) ? undefined : valor, pagina: 1 }), { scroll: false });
-              }}
+              {...servico.campo}
               className={CLASSE_DO_SELETOR}
             >
               <option value={escolhaPadrao(ehAtendimento)}>{ehAtendimento ? "Meus serviços" : "Todos os serviços"}</option>

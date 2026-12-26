@@ -2,18 +2,18 @@
 
 import { ListFilter } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import { cn } from "@/lib/utils";
 
 type Opcao = { valor: string; rotulo: string };
 export type Filtro = { nome: string; rotulo: string; valor: string; opcoes: Opcao[] };
 
 /**
- * Filtro da lista que muda a URL na hora (os filtros ficam no endereço: o link pode ser
+ * Filtro da lista que muda a URL sozinho, pelo teclado também (E97) (os filtros ficam no endereço: o link pode ser
  * compartilhado e o Voltar do navegador mantém o filtro). Na linha do desktop, o seletor tem a
  * largura do que está escolhido (field-sizing, onde o navegador tem) e nunca passa do máximo, com o
  * valor cortado (#48): o Safari do iPad não tem field-sizing, e quem segura a linha é o máximo.
@@ -33,10 +33,14 @@ export function FiltroSelect({
   /** Além da página (que sempre volta para a 1), o que mais sai do endereço ao trocar. */
   tambemApagar?: string[];
 }) {
-  const router = useRouter();
-  const caminho = usePathname();
-  const parametros = useSearchParams();
-  const [pendente, iniciar] = useTransition();
+  // Sem rolar: a tela fica onde a pessoa estava, mesmo com o seletor no meio dela, como nos Relatórios (E86).
+  const { pendente, campo } = useSeletorNoEndereco(valor, (novo, base) => {
+    const consulta = base.searchParams;
+    if (novo) consulta.set(nome, novo);
+    else consulta.delete(nome);
+    for (const parametro of ["pagina", ...tambemApagar]) consulta.delete(parametro);
+    return `${base.pathname}${consulta.size ? `?${consulta}` : ""}`;
+  });
 
   return (
     <label
@@ -50,15 +54,7 @@ export function FiltroSelect({
       <span className="texto-pequeno text-texto-secundario">{rotulo}:</span>
       <select
         name={nome}
-        value={valor}
-        onChange={(evento) => {
-          const consulta = new URLSearchParams(parametros);
-          if (evento.target.value) consulta.set(nome, evento.target.value);
-          else consulta.delete(nome);
-          for (const parametro of ["pagina", ...tambemApagar]) consulta.delete(parametro);
-          // Sem rolar: a tela fica onde a pessoa estava, mesmo com o seletor no meio dela, como nos Relatórios (E86).
-          iniciar(() => router.push(`${caminho}${consulta.size ? `?${consulta}` : ""}`, { scroll: false }));
-        }}
+        {...campo}
         className={cn(
           "min-w-0 cursor-pointer truncate bg-transparent texto-titulo-card-pequeno text-texto-primario outline-none field-sizing-content",
           larguraTotal ? "flex-1" : "max-w-36",

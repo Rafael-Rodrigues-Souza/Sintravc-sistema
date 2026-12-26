@@ -1,16 +1,16 @@
 "use client";
 
 import Form from "next/form";
-import { useRef } from "react";
 
 import { AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
+import { enderecoACaminho, useSeletorNoEndereco } from "@/components/use-seletor";
 
 /**
  * Seletor de filtro do site (E60, E61, E62, E64): “Todas as … (N)” e cada opção com a contagem, no
- * lugar dos chips do Figma. Envia sozinho pelo GET, sem rolar a página; sem JavaScript, o botão
- * “Filtrar” envia. Recriado a cada valor (`key`), para o seletor mostrar o que a URL diz depois do
- * Voltar. Um valor da URL sem item aparece selecionado com (0): o seletor e a lista nunca discordam.
+ * lugar dos chips do Figma. Troca o endereço sozinho, pelo teclado também (E97), sem rolar a página;
+ * sem JavaScript, o botão “Filtrar” envia pelo GET. Um valor da URL sem item aparece selecionado
+ * com (0): o seletor e a lista nunca discordam.
  * Os outros filtros da página que a troca mantém vão em `manter` (campos escondidos; vazio fica fora).
  * Usado nas Últimas notícias da Home, na página Notícias e nos parceiros da página Benefícios.
  */
@@ -40,10 +40,20 @@ export function SeletorDeFiltro({
   /** Outros parâmetros da URL que a troca leva junto (na Notícias, a busca e a ordem). */
   manter?: Record<string, string>;
 }) {
-  const formulario = useRef<HTMLFormElement>(null);
+  // “Todas as …” e os outros filtros vazios ficam fora do endereço. A troca volta para a página 1.
+  const { pendente, campo } = useSeletorNoEndereco(atual ?? "", (novo) => {
+    const indo = enderecoACaminho()?.searchParams;
+    const consulta = new URLSearchParams();
+    if (novo) consulta.set(nome, novo);
+    for (const [n, v] of Object.entries(manter)) {
+      const mantido = indo ? indo.get(n) : v;
+      if (mantido) consulta.set(n, mantido);
+    }
+    return `${acao}${consulta.size ? `?${consulta}` : ""}`;
+  });
   const semItem = atual && !opcoes.some((o) => o.valor === atual) ? atual : null;
   return (
-    <Form key={atual ?? ""} ref={formulario} action={acao} scroll={false} className="flex items-end gap-3" aria-label={rotuloDoFormulario}>
+    <Form action={acao} scroll={false} className="flex items-end gap-3" aria-label={rotuloDoFormulario}>
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:w-[280px] sm:flex-none">
         <label htmlFor={id} className="texto-rotulo text-texto-primario">
           {rotulo}
@@ -53,12 +63,7 @@ export function SeletorDeFiltro({
           <select
             id={id}
             name={nome}
-            defaultValue={atual ?? ""}
-            onChange={(e) => {
-              // “Todas as …” sai do endereço (sem `?categoria=` vazio). O `key` recria o seletor com o nome.
-              if (!e.currentTarget.value) e.currentTarget.removeAttribute("name");
-              formulario.current?.requestSubmit();
-            }}
+            {...campo}
             className="h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-[14px] border border-borda-padrao bg-fundo-superficie pr-10 pl-11 texto-navegacao text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15"
           >
             <option value="">{`${rotuloDeTodas} (${total})`}</option>
@@ -76,7 +81,7 @@ export function SeletorDeFiltro({
           Filtrar
         </button>
       </noscript>
-      <AoCarregarFormulario />
+      <AoCarregarFormulario trocando={pendente} />
     </Form>
   );
 }

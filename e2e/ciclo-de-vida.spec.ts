@@ -123,6 +123,8 @@ test("CA-US22.2 · arquivar 2 em lote, desfazer pelo aviso e encontrar em Arquiv
   await page.getByRole("checkbox", { name: "Selecionar todos desta página" }).click();
   await page.getByRole("region", { name: "Ações em lote" }).getByRole("button", { name: "Arquivar" }).click();
   await page.getByRole("alertdialog", { name: "Arquivar 2 conteúdos?" }).getByRole("button", { name: "Arquivar" }).click();
+  // Com o diálogo aberto, as linhas atrás dele já não contam: sem esperar, o banco é lido antes de gravar.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(linhaDa(page, MARCA)).toHaveCount(0);
 
   // Arquivados é a última opção do seletor “Mostrar” (E86), com a contagem do banco em cada opção.

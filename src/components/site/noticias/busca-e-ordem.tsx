@@ -7,19 +7,23 @@ import { useRef } from "react";
 import { AoCarregarLink, AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Input } from "@/components/ui/input";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import { NOTICIAS_PAGINA } from "@/conteudo/site";
-import { BUSCA_MAXIMA, enderecoDaLista, type FiltrosDaUrl } from "@/lib/noticias-do-site/filtros";
+import { BUSCA_MAXIMA, enderecoDaLista, lerFiltros, type FiltrosDaUrl } from "@/lib/noticias-do-site/filtros";
 
 /**
  * Busca e ordem da página Notícias (Figma 80:807 e 80:812; E59). Um formulário GET: Enter busca,
- * e trocar a ordem envia sozinho. Sem JavaScript, o botão “Buscar” envia os dois. A categoria
- * escolhida continua; a página volta para a 1.
+ * e trocar a ordem vale sozinho (E97), com o texto digitado. Sem JavaScript, o botão “Buscar”
+ * envia os dois. A categoria escolhida continua; a página volta para a 1.
  */
 export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
-  const formulario = useRef<HTMLFormElement>(null);
+  const busca = useRef<HTMLInputElement>(null);
   const t = NOTICIAS_PAGINA;
+  const { pendente, campo } = useSeletorNoEndereco(filtros.ordem, (ordem, base) =>
+    enderecoDaLista({ ...lerFiltros({ ...Object.fromEntries(base.searchParams), ordem, busca: busca.current!.value }), pagina: 1 }),
+  );
   return (
-    <Form ref={formulario} action="/noticias" role="search" aria-label={t.buscaRotulo} className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+    <Form action="/noticias" role="search" aria-label={t.buscaRotulo} className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
       {filtros.categoria ? <input type="hidden" name="categoria" value={filtros.categoria} /> : null}
       <div className="relative w-full lg:w-[400px]">
         <label htmlFor="busca-noticias" className="sr-only">
@@ -27,6 +31,7 @@ export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
         </label>
         <IconeFigma src="/site/icone-busca.svg" tamanho={20} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-texto-terciario" />
         <Input
+          ref={busca}
           id="busca-noticias"
           type="search"
           name="busca"
@@ -55,8 +60,7 @@ export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
         <select
           id="ordem-noticias"
           name="ordem"
-          defaultValue={filtros.ordem}
-          onChange={() => formulario.current?.requestSubmit()}
+          {...campo}
           className="h-14 w-full cursor-pointer appearance-none rounded-[14px] border border-borda-padrao bg-fundo-superficie pr-11 pl-12 texto-navegacao text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15"
         >
           <option value="recentes">Mais recentes</option>
@@ -69,7 +73,7 @@ export function BuscaEOrdem({ filtros }: { filtros: FiltrosDaUrl }) {
           Buscar
         </button>
       </noscript>
-      <AoCarregarFormulario />
+      <AoCarregarFormulario trocando={pendente} />
     </Form>
   );
 }

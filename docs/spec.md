@@ -356,7 +356,7 @@ Todos os e-mails são enviados por SMTP (D2), com modelos em React Email e remet
 Valem os RNF01–RNF15 de `requisitos.md`, com os ajustes de E05, E22, E26, E28, E48, E49 e E50. Os pontos principais:
 
 - **Desempenho:** LCP abaixo de 2,5 s em 4G; páginas públicas renderizadas no servidor e revalidadas ao publicar; player do YouTube só no clique.
-- **Acessibilidade:** WCAG 2.1 AA; temas claro e escuro com os tokens do Figma.
+- **Acessibilidade:** WCAG 2.1 AA; temas claro e escuro com os tokens do Figma. Pelo teclado, o seletor de filtro troca a lista uma vez, meio segundo depois da última tecla (na hora com Enter, Tab ou ao sair do campo), sem perder o foco e com uma entrada só no Voltar (E97).
 - **Responsividade (RF10, RNF10, E48):**
   - site e painel em desktop, celular e **tablet com toque, em pé e deitado** (uma operadora usa tablet para trabalhar);
   - janela reduzida, tela dividida e notebook baixo, sem rolagem lateral, item esmagado, texto cortado ou sobreposto; em tela baixa, menus e painéis fixos rolam;

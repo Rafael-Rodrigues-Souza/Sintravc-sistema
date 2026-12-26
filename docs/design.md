@@ -78,9 +78,10 @@ Os tamanhos ficam só no objeto `RESPONSIVO` do `playwright.config.ts`. No celul
 - Sobre fundo marinho, o secundário usa os tokens `sobre-escuro-*`.
 - Botão que abre fora do site (WhatsApp) mostra o ícone e abre em outra aba.
 
-### Filtros de lista (E84, E85, E86)
+### Filtros de lista (E84, E85, E86, E97)
 
-- Filtro é seletor, nunca chip nem pílula. No painel, `FiltroSelect` (`components/painel/filtros.tsx`): rótulo à vista (“Mostrar:”, “Categoria:”), 44 px, contagem em cada opção quando ela existe, e o endereço muda na hora, sem rolar a página.
+- Filtro é seletor, nunca chip nem pílula. No painel, `FiltroSelect` (`components/painel/filtros.tsx`): rótulo à vista (“Mostrar:”, “Categoria:”), 44 px, contagem em cada opção quando ela existe, e o endereço muda sozinho, sem rolar a página.
+- Pelo teclado, a lista troca uma vez, meio segundo depois da última tecla, ou na hora com Enter, Tab ou ao sair do campo. O foco fica no seletor e a opção nova aparece na hora (E97). Todo seletor que troca a lista usa `useSeletorNoEndereco` (`components/use-seletor.ts`); nunca um `onChange` que navega direto.
 - O seletor que escolhe o que a lista mostra fica à vista também no celular, na largura toda; os outros filtros vão para a folha de filtros (E50). Abas ficam só para seções (Agendamentos, Configurações) e para trocar o modo de ver.
 
 ### Estados (E23)

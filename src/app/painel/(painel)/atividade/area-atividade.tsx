@@ -12,10 +12,11 @@ import { ICONES } from "@/components/painel/navegacao-lateral";
 import { IconeFigma } from "@/components/icone-figma";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import type { FiltrosDaAtividade, OpcoesDosFiltros, RegistroDaAtividade } from "@/lib/atividade/consulta";
 import { baixarDaResposta } from "@/lib/arquivos/baixar";
 import { dadosDaArea } from "@/lib/atividade/areas";
-import { CAMINHO_DA_ATIVIDADE, enderecoDaAtividade } from "@/lib/atividade/endereco";
+import { CAMINHO_DA_ATIVIDADE, enderecoDaAtividade, lerFiltros } from "@/lib/atividade/endereco";
 import { fraseDoRegistro, linhaDoRegistro, nomeDaAcao } from "@/lib/atividade/textos";
 import { bahiaEmCampos, NOMES_DOS_MESES, somarDias } from "@/lib/datas";
 import type { Periodo } from "@/lib/periodo";
@@ -122,7 +123,10 @@ function Filtros({
   endereco: (mudanca: Partial<FiltrosDaAtividade>) => string;
 }) {
   const router = useRouter();
-  const ir = (mudanca: Partial<FiltrosDaAtividade>) => router.push(endereco(mudanca), { scroll: false });
+  const com = (mudar: (atual: FiltrosDaAtividade) => Partial<FiltrosDaAtividade>, base: URL) => {
+    const atual = lerFiltros(Object.fromEntries(base.searchParams), hoje);
+    return enderecoDaAtividade({ ...atual, ...mudar(atual) }, hoje);
+  };
   const { periodo } = filtros;
   const referencia = periodo.de <= hoje && hoje <= periodo.ate ? hoje : periodo.de;
   const mostraServico = opcoes.servicos !== null && (filtros.area === "agenda" || filtros.area === "servicos" || Boolean(filtros.servico));
@@ -132,7 +136,7 @@ function Filtros({
   return (
     <section aria-label="Filtros" className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Seletor id="atividade-area" rotulo="Área" valor={filtros.area ?? ""} aoMudar={(v) => ir({ area: v || undefined, acao: undefined })}>
+        <Seletor id="atividade-area" rotulo="Área" valor={filtros.area ?? ""} destino={(v, base) => com(() => ({ area: v || undefined, acao: undefined }), base)}>
           <option value="">Todas as áreas</option>
           {opcoes.areas.map((a) => (
             <option key={a.id} value={a.id}>
@@ -140,7 +144,7 @@ function Filtros({
             </option>
           ))}
         </Seletor>
-        <Seletor id="atividade-acao" rotulo="Ação" valor={filtros.acao ?? ""} aoMudar={(v) => ir({ acao: v || undefined })} desligado={!filtros.area} dica={filtros.area ? undefined : "Escolha uma área para filtrar pela ação."}>
+        <Seletor id="atividade-acao" rotulo="Ação" valor={filtros.acao ?? ""} destino={(v, base) => com(() => ({ acao: v || undefined }), base)} desligado={!filtros.area} dica={filtros.area ? undefined : "Escolha uma área para filtrar pela ação."}>
           <option value="">Todas as ações</option>
           {acoes.map((a) => (
             <option key={a} value={a}>
@@ -148,7 +152,7 @@ function Filtros({
             </option>
           ))}
         </Seletor>
-        <Seletor id="atividade-pessoa" rotulo="Pessoa" valor={filtros.pessoa ?? ""} aoMudar={(v) => ir({ pessoa: v || undefined })}>
+        <Seletor id="atividade-pessoa" rotulo="Pessoa" valor={filtros.pessoa ?? ""} destino={(v, base) => com(() => ({ pessoa: v || undefined }), base)}>
           <option value="">Todas as pessoas</option>
           <option value="sistema">Sistema (tarefas automáticas)</option>
           {opcoes.pessoas.map((p) => (
@@ -158,7 +162,7 @@ function Filtros({
           ))}
         </Seletor>
         {mostraServico ? (
-          <Seletor id="atividade-servico" rotulo="Serviço" valor={filtros.servico ?? ""} aoMudar={(v) => ir({ servico: v || undefined })}>
+          <Seletor id="atividade-servico" rotulo="Serviço" valor={filtros.servico ?? ""} destino={(v, base) => com(() => ({ servico: v || undefined }), base)}>
             <option value="">Todos os serviços</option>
             {opcoes.servicos!.map((s) => (
               <option key={s.id} value={s.id}>
@@ -171,7 +175,13 @@ function Filtros({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <AbasDoPeriodo periodo={periodo} referencia={referencia} endereco={(p) => endereco({ periodo: p })} />
-        <EscolhaDoPeriodo idBase="atividade-periodo" periodo={periodo} hoje={hoje} aoEscolher={(p) => ir({ periodo: p })} />
+        <EscolhaDoPeriodo
+          idBase="atividade-periodo"
+          periodo={periodo}
+          hoje={hoje}
+          aoEscolher={(p) => router.push(endereco({ periodo: p }), { scroll: false })}
+          enderecoCom={(mudar, base) => com((atual) => ({ periodo: mudar(atual.periodo) }), base)}
+        />
       </div>
 
       {opcoes.atendida ? (
@@ -198,7 +208,7 @@ function Seletor({
   id,
   rotulo,
   valor,
-  aoMudar,
+  destino,
   desligado,
   dica,
   children,
@@ -206,11 +216,12 @@ function Seletor({
   id: string;
   rotulo: string;
   valor: string;
-  aoMudar: (valor: string) => void;
+  destino: (valor: string, base: URL) => string;
   desligado?: boolean;
   dica?: string;
   children: React.ReactNode;
 }) {
+  const { campo } = useSeletorNoEndereco(valor, destino);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className="texto-pequeno text-texto-secundario">
@@ -218,10 +229,9 @@ function Seletor({
       </label>
       <select
         id={id}
-        value={valor}
+        {...campo}
         disabled={desligado}
         aria-describedby={dica ? `${id}-dica` : undefined}
-        onChange={(e) => aoMudar(e.target.value)}
         className={cn(CLASSE_DO_SELETOR, "disabled:opacity-60")}
       >
         {children}

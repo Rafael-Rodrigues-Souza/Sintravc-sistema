@@ -7,16 +7,17 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AoCarregarLink, AoCarregarFormulario } from "@/components/ao-carregar";
 import { IconeFigma } from "@/components/icone-figma";
 import { Input } from "@/components/ui/input";
+import { useSeletorNoEndereco } from "@/components/use-seletor";
 import { DOCUMENTOS_PAGINA } from "@/conteudo/site";
 import type { SubtipoDocumento } from "@/lib/documentos/dados";
-import { ABAS, BUSCA_MAXIMA, enderecoDaAba, SUBTIPO_NA_URL, type AbaDocumentos, type FiltrosDeDocumentos } from "@/lib/documentos-do-site/filtros";
+import { ABAS, BUSCA_MAXIMA, enderecoDaAba, lerFiltros, SUBTIPO_NA_URL, type AbaDocumentos, type FiltrosDeDocumentos } from "@/lib/documentos-do-site/filtros";
 import { cn } from "@/lib/utils";
 
 /**
  * Busca, tipo e ano (Figma 73:824 / 75:1612; E60). Um formulário GET: Enter busca, e trocar o tipo
- * ou o ano envia sozinho. Os tipos eram chips no Figma e viraram um seletor igual ao do ano, por
- * decisão do Rafael (E60). Sem JavaScript, o botão “Buscar” envia tudo. A lista volta para os
- * primeiros 10.
+ * ou o ano vale sozinho (E97), com o texto digitado. Os tipos eram chips no Figma e viraram um
+ * seletor igual ao do ano, por decisão do Rafael (E60). Sem JavaScript, o botão “Buscar” envia
+ * tudo. A lista volta para os primeiros 10.
  * - celular: busca na largura toda; embaixo, tipo e ano lado a lado, metade cada;
  * - do `sm`: busca, tipo e ano na mesma linha.
  */
@@ -34,7 +35,7 @@ export function BuscaEFiltros({
   total: number;
   subtipos: { subtipo: SubtipoDocumento; total: number }[];
 }) {
-  const formulario = useRef<HTMLFormElement>(null);
+  const busca = useRef<HTMLInputElement>(null);
   const t = DOCUMENTOS_PAGINA;
   // O texto de dica longo não cabe no celular (Figma 74:1085): o curto até o `sm`.
   const [largo, setLargo] = useState(false);
@@ -48,13 +49,12 @@ export function BuscaEFiltros({
   const daAba = t[ABAS[aba].textos];
   const rotulos: Partial<Record<SubtipoDocumento, string>> = daAba.tipos;
   const idBusca = `busca-${aba}`;
-  const enviar = () => formulario.current?.requestSubmit();
+  const enderecoCom = (mudanca: { tipo: string } | { ano: string }, base: URL) =>
+    enderecoDaAba(aba, { ...lerFiltros(aba, { ...Object.fromEntries(base.searchParams), ...mudanca, busca: busca.current!.value }), mais: 1 });
+  const tipo = useSeletorNoEndereco(filtros.subtipo ? SUBTIPO_NA_URL[filtros.subtipo] : "", (valor, base) => enderecoCom({ tipo: valor }, base));
+  const ano = useSeletorNoEndereco(filtros.ano ? String(filtros.ano) : "", (valor, base) => enderecoCom({ ano: valor }, base));
   return (
     <Form
-      // Recriado a cada endereço: depois de “Limpar a busca”, “Limpar filtros” ou Voltar, os campos
-      // mostram o que a URL diz (`defaultValue` não muda num componente que continua montado).
-      key={enderecoDaAba(aba, filtros)}
-      ref={formulario}
       action={enderecoDaAba(aba, {})}
       role="search"
       aria-label={daAba.buscaRotulo}
@@ -69,6 +69,10 @@ export function BuscaEFiltros({
         </label>
         <IconeFigma src="/site/icone-busca.svg" tamanho={20} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-texto-terciario" />
         <Input
+          // Recriado a cada endereço: depois de “Limpar a busca”, “Limpar filtros” ou Voltar, mostra o que
+          // a URL diz (`defaultValue` não muda num campo que continua montado).
+          key={enderecoDaAba(aba, filtros)}
+          ref={busca}
           id={idBusca}
           type="search"
           name="busca"
@@ -103,8 +107,7 @@ export function BuscaEFiltros({
         rotulo={t.tipoRotulo}
         icone="/site/icone-filtro.svg"
         area="[grid-area:tipo]"
-        valor={filtros.subtipo ? SUBTIPO_NA_URL[filtros.subtipo] : ""}
-        aoMudar={enviar}
+        campo={tipo.campo}
       >
         <option value="">{`${t.todosOsTipos} (${total})`}</option>
         {subtipos.map((s) => (
@@ -119,8 +122,7 @@ export function BuscaEFiltros({
         rotulo={t.anoRotulo}
         icone="/site/icone-calendario.svg"
         area="[grid-area:ano]"
-        valor={filtros.ano ? String(filtros.ano) : ""}
-        aoMudar={enviar}
+        campo={ano.campo}
       >
         <option value="">{t.todosOsAnos}</option>
         {anos.map((ano) => (
@@ -134,13 +136,13 @@ export function BuscaEFiltros({
           {t.buscar}
         </button>
       </noscript>
-      <AoCarregarFormulario />
+      <AoCarregarFormulario trocando={tipo.pendente || ano.pendente} />
     </Form>
   );
 }
 
 /**
- * Um seletor que envia o formulário ao mudar, com rótulo para o leitor de tela. No celular fica sem
+ * Um seletor que troca a lista ao mudar, com rótulo para o leitor de tela. No celular fica sem
  * o ícone, para o texto caber na metade da largura, e com 44 px de altura.
  */
 function Seletor({
@@ -149,8 +151,7 @@ function Seletor({
   rotulo,
   icone,
   area,
-  valor,
-  aoMudar,
+  campo,
   children,
 }: {
   id: string;
@@ -158,8 +159,7 @@ function Seletor({
   rotulo: string;
   icone: string;
   area: string;
-  valor: string;
-  aoMudar: () => void;
+  campo: ReturnType<typeof useSeletorNoEndereco>["campo"];
   children: ReactNode;
 }) {
   return (
@@ -171,8 +171,7 @@ function Seletor({
       <select
         id={id}
         name={nome}
-        defaultValue={valor}
-        onChange={aoMudar}
+        {...campo}
         className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-full border border-borda-padrao bg-fundo-superficie pr-8 pl-3.5 text-[14px] leading-[1.2] font-semibold text-texto-primario outline-none focus-visible:border-destaque-azul focus-visible:ring-[4px] focus-visible:ring-destaque-azul/15 sm:h-14 sm:rounded-[14px] sm:pr-10 sm:pl-12 sm:texto-navegacao"
       >
         {children}
