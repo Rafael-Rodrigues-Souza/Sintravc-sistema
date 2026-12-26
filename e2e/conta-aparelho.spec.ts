@@ -53,7 +53,10 @@ test("pelo teclado: erros, desistir, sem internet e a troca; só o aparelho novo
   // Abre pelo teclado, com o cursor na senha.
   await cartao(page).focus();
   await page.keyboard.press("Enter");
+  // O Radix muda o foco um instante depois da tecla: sem esperar cada item, uma seta se perde.
+  await expect(page.getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Alterar senha" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: ITEM })).toBeFocused();
   await page.keyboard.press("Enter");

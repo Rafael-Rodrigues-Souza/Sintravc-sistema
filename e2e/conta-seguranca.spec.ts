@@ -32,6 +32,7 @@ test("Alterar senha pelo teclado: avisa os erros, troca, mantém esta sessão e 
 
   await cartao(page).focus();
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Alterar senha" })).toBeFocused();
   await page.keyboard.press("Enter");
