@@ -17,12 +17,15 @@ export function CamposNovaSenha({
   minimo,
   rotuloConfirmacao = "Confirmar senha *",
   ultimasSenhas,
+  erros,
 }: {
   pessoa: { nome: string; email: string };
   minimo: number;
   rotuloConfirmacao?: string;
   /** Mostra o item "Diferente das N últimas senhas" (equipe.senhas_anteriores_bloqueadas). */
   ultimasSenhas?: number;
+  /** A mensagem embaixo do campo, quando a tela sabe de qual deles é o erro. */
+  erros?: { senha?: string; confirmacao?: string };
 }) {
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
@@ -52,7 +55,8 @@ export function CamposNovaSenha({
         autoComplete="new-password"
         value={senha}
         onChange={(e) => setSenha(e.target.value)}
-        aria-describedby="requisitos-da-senha"
+        erro={erros?.senha}
+        aria-describedby={erros?.senha ? "senha-mensagem requisitos-da-senha" : "requisitos-da-senha"}
         required
       />
       <Campo
@@ -64,6 +68,7 @@ export function CamposNovaSenha({
         autoComplete="new-password"
         value={confirmacao}
         onChange={(e) => setConfirmacao(e.target.value)}
+        erro={erros?.confirmacao}
         required
       />
 

@@ -14,7 +14,7 @@ export function QrEChave({ chave, qrSvg }: { chave: string; qrSvg: string }) {
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="texto-rotulo text-texto-primario">Não consegue ler o QR code?</p>
         <p className="texto-pequeno text-texto-secundario">Digite esta chave no aplicativo:</p>
-        <p className="texto-titulo-card break-all text-texto-primario" data-testid="chave-totp">
+        <p className="texto-titulo-card break-words text-texto-primario" data-testid="chave-totp">
           {chaveEmGrupos}
         </p>
         <button

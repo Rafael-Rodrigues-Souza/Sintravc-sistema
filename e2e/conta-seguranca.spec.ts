@@ -54,14 +54,16 @@ test("Alterar senha pelo teclado: avisa os erros, troca, mantém esta sessão e 
 
   // Vazia, confirmação diferente e senha atual errada: o aviso e o foco no campo certo.
   await page.keyboard.press("Enter");
-  await expect(janela(page).getByText("Digite a sua senha atual.")).toBeVisible();
+  await expect(janela(page).getByRole("alert")).toContainText("Digite a sua senha atual.");
+  await expect(campo(page, "Senha atual *")).toHaveAccessibleDescription("Digite a sua senha atual.");
   await preencher(page, pessoas.contaSenha.senha, SENHA_NOVA, "OnibusNovo2028");
   await salvar(page).click();
   await expect(janela(page).getByRole("alert")).toContainText("As duas senhas não são iguais");
   await expect(campo(page, "Confirmar nova senha *")).toBeFocused();
+  await expect(campo(page, "Confirmar nova senha *")).toHaveAccessibleDescription(/As duas senhas não são iguais/);
   await preencher(page, "senha-errada-1", SENHA_NOVA);
   await salvar(page).click();
-  await expect(janela(page).getByText("Senha atual incorreta. Confira e tente de novo.")).toBeVisible();
+  await expect(janela(page).getByRole("alert")).toContainText("Senha atual incorreta. Confira e tente de novo.");
   await expect(campo(page, "Senha atual *")).toBeFocused();
   // O que foi digitado continua lá.
   await expect(campo(page, "Nova senha *")).toHaveValue(SENHA_NOVA);
@@ -70,6 +72,7 @@ test("Alterar senha pelo teclado: avisa os erros, troca, mantém esta sessão e 
   await preencher(page, pessoas.contaSenha.senha, pessoas.contaSenha.senha);
   await salvar(page).click();
   await expect(janela(page).getByRole("alert")).toContainText("Esta senha já foi usada");
+  await expect(campo(page, "Nova senha *")).toHaveAccessibleDescription(/Esta senha já foi usada.*Requisitos da senha/);
 
   // Sem internet: avisa, o botão volta, e nada se perde.
   await preencher(page, pessoas.contaSenha.senha, SENHA_NOVA);
@@ -127,7 +130,9 @@ test("Alterar senha com toque: cabe na tela, mostra o erro e fecha no Cancelar @
 
   await preencher(page, "senha-errada-1", SENHA_NOVA);
   await apertar(salvar(page), toque);
-  await expect(janela(page).getByText("Senha atual incorreta. Confira e tente de novo.")).toBeInViewport();
+  await expect(janela(page).getByRole("alert")).toBeInViewport();
+  await expect(janela(page).locator("#senha-atual-mensagem")).toHaveText("Senha atual incorreta. Confira e tente de novo.");
+  await expect(janela(page).locator("#senha-atual-mensagem")).toBeInViewport();
   await expect(campo(page, "Senha atual *")).toBeFocused();
 
   await expect(janela(page).getByRole("link", { name: "Peça uma nova senha por e-mail" })).toHaveAttribute("href", "/painel/entrar/esqueci");

@@ -66,11 +66,15 @@ test("pelo teclado: erros, desistir, sem internet e a troca; só o aparelho novo
   await senha.fill("senha-errada-1");
   await page.keyboard.press("Enter");
   await expect(passo1(page).getByRole("alert")).toContainText("Digite os 6 números");
+  await expect(passo1(page).getByLabel("Número 1 de 6")).toHaveAccessibleDescription(/Digite os 6 números/);
+  await expect(senha).not.toHaveAttribute("aria-invalid");
   await passo1(page).getByLabel("Número 1 de 6").fill(await codigoTotp(p.segredoTotp));
   await page.keyboard.press("Enter");
   await expect(passo1(page).getByRole("alert")).toContainText("Senha ou código incorretos");
   await expect(senha).toBeFocused();
   await expect(senha).toHaveValue("senha-errada-1");
+  await expect(senha).toHaveAccessibleDescription(/Senha ou código incorretos/);
+  await expect(passo1(page).getByLabel("Número 1 de 6")).toHaveAttribute("aria-invalid", "true");
 
   // O QR code aparece, e desistir com Esc devolve o foco ao cartão.
   await provarQuemE(page, p);
@@ -149,7 +153,11 @@ test("com código de recuperação; se a troca foi cancelada em outra aba, volta
   await entrarComo(page, p, "/painel");
   await abrirPeloMenu(page);
   await passo1(page).getByLabel("Senha atual *").fill(p.senha);
+  // O erro do código do aplicativo some ao escolher o de recuperação.
+  await passo1(page).getByRole("button", { name: "Continuar" }).click();
+  await expect(passo1(page).getByRole("alert")).toBeVisible();
   await passo1(page).getByRole("button", { name: "Sem o aparelho atual? Use um código de recuperação" }).click();
+  await expect(passo1(page).getByRole("alert")).toBeHidden();
   // A senha digitada fica ao trocar o tipo de código. Minúsculas e sem hífen também valem.
   await expect(passo1(page).getByLabel("Senha atual *")).toHaveValue(p.senha);
   await passo1(page).getByLabel("Código de recuperação *").fill(p.codigosRecuperacao[0]!.toLowerCase().replace("-", ""));
@@ -202,6 +210,19 @@ test("com toque: cada passo cabe na tela, e arrastar ou girar não perde os cód
   await cabeNaTela();
   await provarQuemE(page, p, segredo, toque);
   await cabeNaTela();
+  // A chave quebra a linha só entre os grupos de 4, para copiar à mão.
+  const partidos = await passo2(page)
+    .getByTestId("chave-totp")
+    .evaluate((el) => {
+      const texto = el.firstChild!;
+      return [...texto.textContent!.matchAll(/\S+/g)].filter((g) => {
+        const faixa = document.createRange();
+        faixa.setStart(texto, g.index);
+        faixa.setEnd(texto, g.index + g[0].length);
+        return faixa.getClientRects().length > 1;
+      }).length;
+    });
+  expect(partidos).toBe(0);
   const chave = await chaveNaTela(page);
   await passo2(page).getByLabel("Número 1 de 6").fill(await codigoTotp(chave));
   await apertar(passo2(page).getByRole("button", { name: "Trocar aparelho" }), toque);

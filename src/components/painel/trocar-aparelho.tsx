@@ -5,6 +5,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { acaoCancelarTroca, acaoComecarTroca, acaoConcluirTroca } from "@/app/painel/(painel)/acoes-da-conta";
+import { rolagemSuave } from "@/components/movimento";
 import { CampoCodigo } from "@/components/painel/campo-codigo";
 import { CodigosParaGuardar, GuardeiOsCodigos } from "@/components/painel/codigos-para-guardar";
 import { JanelaDaConta } from "@/components/painel/janela-da-conta";
@@ -36,7 +37,7 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
   const [comRecuperacao, setComRecuperacao] = React.useState(false);
   const [guardei, setGuardei] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
-  const [erro, setErro] = React.useState<{ texto: string; campo?: string } | null>(null);
+  const [erro, setErro] = React.useState<{ texto: string; campo?: string; codigo?: boolean } | null>(null);
   // A conexão caiu no fim do passo 2: o servidor pode ter concluído a troca sem a resposta chegar.
   const semResposta = React.useRef(false);
 
@@ -50,13 +51,13 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
   React.useEffect(() => {
     if (!erro) return;
     if (erro.campo) document.getElementById(erro.campo)?.focus();
-    document.getElementById(TOPO)?.scrollIntoView({ block: "start" });
+    document.getElementById(TOPO)?.scrollIntoView({ block: "start", behavior: rolagemSuave() });
   }, [erro]);
 
   const provar = async (dados: FormData) => {
     const r = await acaoComecarTroca(dados).catch(() => null);
     if (!r) return setErro({ texto: SEM_CONEXAO.mensagem });
-    if (!r.ok) return setErro({ texto: r.erro, campo: r.campo });
+    if (!r.ok) return setErro({ texto: r.erro, campo: r.campo, codigo: r.codigo });
     semResposta.current = false;
     setPasso({ nome: "ler", qrSvg: r.qrSvg, chave: r.chave, valeAte: r.valeAte });
   };
@@ -68,7 +69,7 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
       return setErro({ texto: SEM_CONEXAO.mensagem });
     }
     if (r.ok) return setPasso({ nome: "guardar", codigos: r.codigos });
-    if ("erro" in r) return setErro({ texto: r.erro });
+    if ("erro" in r) return setErro({ texto: r.erro, codigo: r.codigo });
     setErro({
       texto: semResposta.current
         ? "A conexão caiu no meio da troca. Se o código foi aceito, o aparelho novo já está valendo: comece de novo com um código dele, para receber os códigos de recuperação. Se não, use o aparelho antigo."
@@ -91,6 +92,8 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
     await (passo.nome === "provar" ? provar(dados) : ler(dados));
     setEnviando(false);
   };
+
+  const erroDoCodigo = erro?.codigo ? erro.texto : undefined;
 
   const desistir = () => {
     // Sem conexão, vale o prazo do servidor (10 minutos).
@@ -155,6 +158,7 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
               rotulo="Senha atual *"
               icone="/painel/icone-cadeado-campo.svg"
               autoComplete="current-password"
+              erro={erro?.campo ? erro.texto : undefined}
               required
             />
             <p className="texto-pequeno text-texto-secundario">
@@ -172,6 +176,7 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
               name="codigo"
               rotulo="Código de recuperação *"
               placeholder="XXXXX-XXXXX"
+              erro={erroDoCodigo}
               ajuda="Um dos códigos que você guardou ao ativar a verificação."
               autoComplete="one-time-code"
               autoCapitalize="characters"
@@ -184,13 +189,16 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
           ) : (
             <div className="flex flex-col gap-2">
               <p className="texto-rotulo text-texto-primario">Código do aplicativo, no aparelho atual *</p>
-              <CampoCodigo name="codigo" focar={false} />
+              <CampoCodigo name="codigo" focar={false} erro={erroDoCodigo} />
             </div>
           )}
           <button
             type="button"
             className="alvo-toque self-start text-left texto-rotulo text-destaque-azul underline underline-offset-2"
-            onClick={() => setComRecuperacao(!comRecuperacao)}
+            onClick={() => {
+              setComRecuperacao(!comRecuperacao);
+              setErro(null);
+            }}
           >
             {comRecuperacao ? "Usar o código do aplicativo" : "Sem o aparelho atual? Use um código de recuperação"}
           </button>
@@ -205,7 +213,7 @@ export function TrocarAparelho({ grande, aberto, aoFechar }: { grande: boolean; 
           <QrEChave chave={passo.chave} qrSvg={passo.qrSvg} />
           <div className="flex flex-col gap-2">
             <p className="texto-rotulo text-texto-primario">Digite o código de 6 números que aparece no aparelho novo *</p>
-            <CampoCodigo name="codigo" focar={false} invalido={Boolean(erro)} />
+            <CampoCodigo name="codigo" focar={false} erro={erroDoCodigo} />
           </div>
         </>
       ) : null}

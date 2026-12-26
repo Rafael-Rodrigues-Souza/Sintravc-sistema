@@ -5,6 +5,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { acaoAlterarSenha, type RespostaDaConta } from "@/app/painel/(painel)/acoes-da-conta";
+import { rolagemSuave } from "@/components/movimento";
 import { CamposNovaSenha } from "@/components/painel/campos-nova-senha";
 import { JanelaDaConta } from "@/components/painel/janela-da-conta";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
@@ -33,11 +34,11 @@ export function AlterarSenha({
   const [salvando, setSalvando] = React.useState(false);
   const aviso = React.useRef<HTMLDivElement>(null);
 
-  // Leva a pessoa ao erro: o campo da senha atual, ou o aviso no alto (a folha do celular rola por dentro).
+  // Leva a pessoa ao erro: o foco no campo e o aviso no alto à vista (a folha do celular rola por dentro).
   React.useEffect(() => {
     if (!erro) return;
     if (erro.campo) document.getElementById(erro.campo)?.focus();
-    if (erro.campo !== "senha-atual") aviso.current?.scrollIntoView({ block: "nearest" });
+    aviso.current?.scrollIntoView({ block: "nearest", behavior: rolagemSuave() });
   }, [erro]);
 
   const salvar = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -76,7 +77,7 @@ export function AlterarSenha({
         </>
       }
     >
-      {erro && erro.campo !== "senha-atual" ? (
+      {erro ? (
         <div ref={aviso}>
           <Alerta tipo="erro" titulo="Não foi possível alterar a senha">
             {erro.erro}
@@ -107,6 +108,7 @@ export function AlterarSenha({
         minimo={regras.minimo}
         ultimasSenhas={regras.ultimasSenhas}
         rotuloConfirmacao="Confirmar nova senha *"
+        erros={erro?.campo ? { [erro.campo]: erro.erro } : undefined}
       />
     </JanelaDaConta>
   );
