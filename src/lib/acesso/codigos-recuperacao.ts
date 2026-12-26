@@ -28,32 +28,45 @@ function novoCodigo() {
 }
 
 export async function gerarCodigosRecuperacao(pessoaId: string): Promise<string[]> {
-  const quantidade = await lerParametro("equipe.codigos_recuperacao");
   const { contexto, registro } = await registroDuasEtapas(pessoaId);
   if (!registro) throw new Error("A pessoa ainda não configurou as duas etapas: não há onde guardar os códigos.");
 
-  const codigos = new Set<string>();
-  while (codigos.size < quantidade) codigos.add(novoCodigo());
-  const lista = [...codigos];
-
+  const { lista, criptografados } = await criarCodigosRecuperacao();
   await contexto.adapter.update({
     model: "twoFactor",
     where: [{ field: "id", value: registro.id }],
-    update: {
-      backupCodes: await symmetricEncrypt({ key: contexto.secretConfig, data: JSON.stringify(lista) }),
-    },
+    update: { backupCodes: criptografados },
   });
   return lista;
 }
 
+/** Cria os códigos, sem gravar: em claro, para mostrar uma vez, e criptografados, para o banco. */
+export async function criarCodigosRecuperacao(): Promise<{ lista: string[]; criptografados: string }> {
+  const quantidade = await lerParametro("equipe.codigos_recuperacao");
+  const codigos = new Set<string>();
+  while (codigos.size < quantidade) codigos.add(novoCodigo());
+  const lista = [...codigos];
+  const { secretConfig } = await auth().$context;
+  return { lista, criptografados: await symmetricEncrypt({ key: secretConfig, data: JSON.stringify(lista) }) };
+}
+
 /** Quantos códigos de recuperação a pessoa ainda pode usar (para a Atividade). */
 export async function quantosCodigosRestam(pessoaId: string): Promise<number> {
+  return (await codigosQueRestam(pessoaId)).length;
+}
+
+/** O código de recuperação vale? Só confere, sem gastar (E98): no login, quem confere e gasta é o plugin. */
+export async function codigoDeRecuperacaoVale(pessoaId: string, codigo: string): Promise<boolean> {
+  return (await codigosQueRestam(pessoaId)).includes(codigo);
+}
+
+async function codigosQueRestam(pessoaId: string): Promise<unknown[]> {
   const contexto = await auth().$context;
   const registro = await contexto.adapter.findOne<{ backupCodes: string }>({
     model: "twoFactor",
     where: [{ field: "userId", value: pessoaId }],
   });
-  if (!registro?.backupCodes) return 0;
+  if (!registro?.backupCodes) return [];
   const lista: unknown = JSON.parse(await symmetricDecrypt({ key: contexto.secretConfig, data: registro.backupCodes }));
-  return Array.isArray(lista) ? lista.length : 0;
+  return Array.isArray(lista) ? lista : [];
 }

@@ -4,7 +4,7 @@ import { banco } from "@/lib/db";
 import { pessoaEquipe } from "@/lib/db/schema";
 import { quandoNaBahia } from "@/lib/datas";
 import type { Enviar, Mensagem } from "@/lib/email";
-import { mensagemContaBloqueadaAdm, mensagemContaBloqueadaPessoa } from "@/lib/email/modelos";
+import { mensagemAparelhoTrocado, mensagemContaBloqueadaAdm, mensagemContaBloqueadaPessoa, mensagemSenhaAlterada } from "@/lib/email/modelos";
 import { lerEnvAcesso } from "@/lib/env";
 import { NOME_DO_PERFIL, type Perfil } from "@/lib/permissoes";
 
@@ -19,6 +19,42 @@ export async function enviarSemFalhar(enviar: Enviar, mensagens: Mensagem[], mot
   const resultados = await Promise.allSettled(mensagens.map((m) => enviar(m)));
   for (const r of resultados) {
     if (r.status === "rejected") console.error(`Não consegui enviar o e-mail (${motivo}):`, r.reason);
+  }
+}
+
+/** M03 · Senha alterada, pelo link ou pelo menu da conta (RN48, E98). */
+export async function avisarSenhaAlterada(
+  email: string,
+  dados: { agora: Date; navegador: string | null; enviar: Enviar },
+): Promise<void> {
+  try {
+    const mensagem = await mensagemSenhaAlterada(email, {
+      email,
+      quando: quandoNaBahia(dados.agora),
+      onde: navegadorDe(dados.navegador),
+      urlSite: lerEnvAcesso().URL_SITE,
+    });
+    await enviarSemFalhar(dados.enviar, [mensagem], "senha alterada");
+  } catch (erro) {
+    console.error("Não consegui preparar o e-mail de senha alterada:", erro);
+  }
+}
+
+/** M15 · Aparelho das duas etapas trocado (E98). */
+export async function avisarAparelhoTrocado(
+  email: string,
+  dados: { agora: Date; navegador: string | null; enviar: Enviar },
+): Promise<void> {
+  try {
+    const mensagem = await mensagemAparelhoTrocado(email, {
+      email,
+      quando: quandoNaBahia(dados.agora),
+      onde: navegadorDe(dados.navegador),
+      urlSite: lerEnvAcesso().URL_SITE,
+    });
+    await enviarSemFalhar(dados.enviar, [mensagem], "aparelho das duas etapas trocado");
+  } catch (erro) {
+    console.error("Não consegui preparar o e-mail de aparelho trocado:", erro);
   }
 }
 

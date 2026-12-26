@@ -25,13 +25,22 @@ const DESCRICAO = "A sua foto e o seu nome no painel.";
 /** Editar perfil (US44, E78): foto e nome. No computador, janela; no celular, folha inferior (E50). */
 export function EditarPerfil({ pessoa, aberto, aoMudar }: { pessoa: PessoaDaConta; aberto: boolean; aoMudar: (aberto: boolean) => void }) {
   const grande = useTelaGrande();
+  // O Radix só devolve o foco ao DialogTrigger, e esta janela é aberta pelo menu.
+  const voltarPara = React.useRef<Element | null>(null);
   // Um formulário novo a cada abertura: o nome volta ao que está salvo e os erros somem.
   const corpo = <Corpo key={String(aberto)} pessoa={pessoa} grande={grande} aoFechar={() => aoMudar(false)} />;
 
   if (grande) {
     return (
       <Dialog open={aberto} onOpenChange={aoMudar}>
-        <DialogContent className="max-w-[480px]">
+        <DialogContent
+          className="max-w-[480px]"
+          onOpenAutoFocus={() => (voltarPara.current = document.activeElement)}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (voltarPara.current instanceof HTMLElement) voltarPara.current.focus();
+          }}
+        >
           <DialogHeader titulo={TITULO} descricao={DESCRICAO} />
           {corpo}
         </DialogContent>

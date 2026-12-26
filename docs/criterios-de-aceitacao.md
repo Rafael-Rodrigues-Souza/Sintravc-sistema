@@ -729,7 +729,7 @@ Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel p
 
 **Quando** clico ou toco no meu avatar, ou chego nele pelo teclado e aperto Enter
 
-**Então** abre um menu pequeno com Editar perfil, Tema e Sair (no celular, a folha “Sua conta”), e Esc fecha e devolve o foco ao avatar
+**Então** abre um menu pequeno com Editar perfil, Alterar senha e Trocar o aparelho das duas etapas (US45), Tema e Sair (no celular, a folha “Sua conta”), e Esc fecha e devolve o foco ao avatar
 
 **CA-US44.2 · Foto**
 
@@ -770,6 +770,58 @@ Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel p
 **Quando** confirma
 
 **Então** a foto é apagada, e a pessoa volta com as iniciais se for reativada
+
+### US45 · Cuidar da segurança da minha conta
+
+Como pessoa da equipe, quero alterar a minha senha e trocar o aparelho das duas etapas pelo menu da conta, para cuidar do meu acesso sem depender do e-mail nem do administrador (E98). · Requisitos: RF79, RF80, RNF01, RNF04
+
+**CA-US45.1 · Alterar a senha**
+
+**Dado que** estou no painel, em qualquer perfil
+
+**Quando** abro Alterar senha no menu da conta e informo a senha atual, a nova e a confirmação
+
+**Então** a senha muda, continuo conectado, as minhas outras sessões são encerradas, recebo o e-mail “senha alterada” e a troca fica na Atividade
+
+**CA-US45.2 · Senha atual errada**
+
+**Dado que** abri Alterar senha
+
+**Quando** erro a senha atual
+
+**Então** nada muda, o formulário avisa e o erro conta no mesmo limite do login (RN05)
+
+**CA-US45.3 · Conta bloqueada**
+
+**Dado que** cheguei ao limite de tentativas erradas
+
+**Quando** tento de novo, mesmo com a senha certa
+
+**Então** vejo o horário em que posso tentar de novo, e a minha sessão continua aberta
+
+**CA-US45.4 · Senha fraca ou repetida**
+
+**Dado que** abri Alterar senha
+
+**Quando** a senha nova não atende à RN47
+
+**Então** nada muda e o formulário diz o que falta; só quem acertou a senha atual fica sabendo que a nova já foi usada
+
+**CA-US45.5 · Trocar o aparelho das duas etapas**
+
+**Dado que** informei a senha atual e um código do aparelho atual ou de recuperação
+
+**Quando** leio o QR code no aparelho novo e digito o código dele
+
+**Então** só o aparelho novo passa a valer, recebo códigos de recuperação novos, mostrados uma vez, as minhas outras sessões são encerradas, recebo o e-mail “aparelho trocado” e a troca fica na Atividade
+
+**CA-US45.6 · Troca que não terminou**
+
+**Dado que** o QR code do aparelho novo está na tela
+
+**Quando** desisto, passam 10 minutos, ou um administrador desativa o meu acesso ou redefine as minhas duas etapas
+
+**Então** a troca não vale, e o segredo do QR code não serve mais
 
 ## 3. Fase 2
 

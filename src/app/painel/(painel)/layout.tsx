@@ -6,6 +6,7 @@ import { NavegacaoLateral } from "@/components/painel/navegacao-lateral";
 import { BarraDeBaixo, ProvedorDoMais, TopoMobile } from "@/components/painel/navegacao-mobile";
 import { BarraDoTopo, ProvedorDoTopo } from "@/components/painel/topo";
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
+import { lerParametro } from "@/lib/parametros";
 import { pode } from "@/lib/permissoes";
 import { itensDoMenu } from "@/lib/permissoes/menu";
 
@@ -33,8 +34,14 @@ export default async function LayoutPainel({ children }: { children: React.React
     podeCriarDocumento: pode(pessoa.quem, "criar", { tipo: "documento" }),
   };
 
+  const regrasDaSenha = {
+    email: pessoa.email,
+    minimo: await lerParametro("equipe.senha_minimo_caracteres"),
+    ultimasSenhas: await lerParametro("equipe.senhas_anteriores_bloqueadas"),
+  };
+
   return (
-    <ProvedorDaConta pessoa={menu.pessoa} sair={menu.sair}>
+    <ProvedorDaConta pessoa={menu.pessoa} regrasDaSenha={regrasDaSenha} sair={menu.sair}>
       <ProvedorDoMais grupos={menu.grupos}>
         <ProvedorDoTopo areas={menu.grupos.flatMap((g) => g.itens)} podeVerAtividade={pode(pessoa.quem, "ver", { tipo: "atividade" })}>
           <div className="flex min-h-dvh flex-col bg-fundo-pagina lg:flex-row">

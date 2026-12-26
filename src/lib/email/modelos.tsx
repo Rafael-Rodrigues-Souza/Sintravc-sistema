@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import { render } from "@react-email/render";
 
+import { AparelhoTrocado, ASSUNTO_APARELHO_TROCADO, type DadosAparelhoTrocado } from "@/emails/aparelho-trocado";
 import {
   assuntoContaBloqueadaAdm,
   assuntoContaBloqueadaPessoa,
@@ -63,6 +64,11 @@ export function mensagemContaBloqueadaAdm(para: string, dados: DadosContaBloquea
 /** M05: duas etapas redefinidas pelo administrador geral. */
 export function mensagemDuasEtapasRedefinidas(para: string, dados: DadosDuasEtapasRedefinidas): Promise<Mensagem> {
   return mensagem(para, ASSUNTO_DUAS_ETAPAS_REDEFINIDAS, <DuasEtapasRedefinidas {...dados} />);
+}
+
+/** M15: aparelho das duas etapas trocado pela própria pessoa. */
+export function mensagemAparelhoTrocado(para: string, dados: DadosAparelhoTrocado): Promise<Mensagem> {
+  return mensagem(para, ASSUNTO_APARELHO_TROCADO, <AparelhoTrocado {...dados} />);
 }
 
 /** M06: publicação agendada falhou (para quem agendou e os ADMs ativos, E44). */
