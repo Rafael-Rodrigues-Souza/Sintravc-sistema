@@ -59,7 +59,6 @@ export function ProvedorDaConta({
   children: React.ReactNode;
 }) {
   const caminho = usePathname();
-  const grande = useTelaGrande();
   const [folhaEm, setFolhaEm] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
   // `vez` muda a cada abertura: a janela abre em branco, e o conteúdo não troca enquanto ela fecha.
@@ -84,21 +83,45 @@ export function ProvedorDaConta({
       {children}
       <FolhaSuaConta />
       <EditarPerfil pessoa={pessoa} aberto={editando} aoMudar={setEditando} />
-      <AlterarSenha
-        key={senha.vez}
-        grande={grande}
+      <JanelasDeSeguranca
         nome={pessoa.nome}
-        regras={regrasDaSenha}
-        aberto={senha.aberta}
-        aoMudar={(aberta) => setSenha((s) => ({ ...s, aberta }))}
-      />
-      <TrocarAparelho
-        key={`aparelho-${aparelho.vez}`}
-        grande={grande}
-        aberto={aparelho.aberta}
-        aoFechar={() => setAparelho((a) => ({ ...a, aberta: false }))}
+        regrasDaSenha={regrasDaSenha}
+        senha={senha}
+        aoMudarSenha={(aberta) => setSenha((s) => ({ ...s, aberta }))}
+        aparelho={aparelho}
+        aoFecharAparelho={() => setAparelho((a) => ({ ...a, aberta: false }))}
       />
     </ContextoDaConta>
+  );
+}
+
+type Janela = { aberta: boolean; vez: number };
+
+/**
+ * Lê a largura da tela fora do ProvedorDaConta: ali, a mudança de largura mudaria o contexto do painel
+ * todo, e a página que ainda está chegando do servidor aparecia em dobro.
+ */
+function JanelasDeSeguranca({
+  nome,
+  regrasDaSenha,
+  senha,
+  aoMudarSenha,
+  aparelho,
+  aoFecharAparelho,
+}: {
+  nome: string;
+  regrasDaSenha: RegrasDaSenha;
+  senha: Janela;
+  aoMudarSenha: (aberta: boolean) => void;
+  aparelho: Janela;
+  aoFecharAparelho: () => void;
+}) {
+  const grande = useTelaGrande();
+  return (
+    <>
+      <AlterarSenha key={senha.vez} grande={grande} nome={nome} regras={regrasDaSenha} aberto={senha.aberta} aoMudar={aoMudarSenha} />
+      <TrocarAparelho key={`aparelho-${aparelho.vez}`} grande={grande} aberto={aparelho.aberta} aoFechar={aoFecharAparelho} />
+    </>
   );
 }
 
@@ -148,7 +171,7 @@ export function MenuDaConta() {
             <span className="wrap-break-word texto-corpo-destaque text-texto-primario">{pessoa.nome}</span>
             <span className="texto-pequeno text-texto-secundario">{NOME_DO_PERFIL[pessoa.perfil]}</span>
           </DropdownMenu.Label>
-          <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={abrirEditar}>
+          <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={() => (depoisDeFechar.current = abrirEditar)}>
             <UserPen aria-hidden className="size-[18px] text-texto-secundario" />
             Editar perfil
           </DropdownMenu.Item>
