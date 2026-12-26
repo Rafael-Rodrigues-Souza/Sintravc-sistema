@@ -15,6 +15,7 @@ export function JanelaDaConta({
   titulo,
   descricao,
   aberto,
+  travada,
   aoMudar,
   aoEnviar,
   rodape,
@@ -30,6 +31,8 @@ export function JanelaDaConta({
   titulo: string;
   descricao: string;
   aberto: boolean;
+  /** Enviando, ou com algo que só aparece uma vez: X, Esc, clique fora e arrastar não fecham. */
+  travada: boolean;
   aoMudar: (aberto: boolean) => void;
   aoEnviar: (e: React.FormEvent<HTMLFormElement>) => void;
   rodape: React.ReactNode;
@@ -40,7 +43,7 @@ export function JanelaDaConta({
 
   if (grande) {
     return (
-      <Dialog open={aberto} onOpenChange={aoMudar}>
+      <Dialog open={aberto} onOpenChange={travada ? undefined : aoMudar}>
         <DialogContent
           className="max-w-[480px]"
           onOpenAutoFocus={(e) => {
@@ -53,7 +56,7 @@ export function JanelaDaConta({
             if (voltarPara.current instanceof HTMLElement) voltarPara.current.focus();
           }}
         >
-          <DialogHeader titulo={titulo} descricao={descricao} />
+          <DialogHeader titulo={titulo} descricao={descricao} semFechar={travada} />
           <form onSubmit={aoEnviar} noValidate className="flex min-h-0 flex-col">
             <DialogBody>{children}</DialogBody>
             <DialogFooter>{rodape}</DialogFooter>
@@ -63,7 +66,7 @@ export function JanelaDaConta({
     );
   }
   return (
-    <Drawer open={aberto} onOpenChange={aoMudar} repositionInputs={false}>
+    <Drawer open={aberto} onOpenChange={aoMudar} dismissible={!travada} repositionInputs={false}>
       <DrawerContent>
         <DrawerHeader titulo={titulo} descricao={descricao} />
         <form onSubmit={aoEnviar} noValidate className="flex min-h-0 flex-col">

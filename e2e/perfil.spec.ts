@@ -48,6 +48,8 @@ test.describe("Menu da conta no computador", () => {
     await page.keyboard.press("ArrowDown");
     await expect(menu(page).getByRole("menuitem", { name: "Alterar senha" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
+    await expect(menu(page).getByRole("menuitem", { name: "Trocar o aparelho das duas etapas" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
     await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("ArrowDown");

@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { alterarSenha } from "@/lib/acesso/alterar-senha";
+import { ERRO_CODIGO_DO_APP, lerCodigoDoApp, normalizarCodigoRecuperacao } from "@/lib/acesso/codigo-digitado";
+import { qrEmDataUri } from "@/lib/acesso/duas-etapas";
 import { sessaoDaEquipe } from "@/lib/acesso/sessao-da-equipe";
 import type { RecusaDaTentativa } from "@/lib/acesso/tentativa-no-painel";
+import { cancelarTrocaDeAparelho, comecarTrocaDeAparelho, concluirTrocaDeAparelho } from "@/lib/acesso/trocar-aparelho";
 import { horaNaBahia } from "@/lib/datas";
 import { lerParametro } from "@/lib/parametros";
 
@@ -60,4 +63,82 @@ export async function acaoAlterarSenha(formulario: FormData): Promise<RespostaDa
     case "sem_sessao":
       redirect("/painel/entrar?motivo=expirada");
   }
+}
+
+export type RespostaDoComeco =
+  | { ok: true; qrSvg: string; chave: string; valeAte: string }
+  | { ok: false; erro: string; campo?: "troca-senha" };
+
+/** Trocar o aparelho, passo 1: a senha atual e um código. Devolve o QR code do aparelho novo (E98). */
+export async function acaoComecarTroca(formulario: FormData): Promise<RespostaDoComeco> {
+  const pessoa = await sessaoDaEquipe();
+  const ler = (nome: string) => String(formulario.get(nome) ?? "");
+  // O que falta preencher volta sem gastar tentativa.
+  const senha = ler("atual");
+  if (!senha) return { ok: false, erro: "Digite a sua senha atual.", campo: "troca-senha" };
+  const tipo = ler("tipo") === "recuperacao" ? "recuperacao" : "app";
+  let codigo;
+  if (tipo === "recuperacao") {
+    codigo = normalizarCodigoRecuperacao(ler("codigo"));
+    if (!codigo) return { ok: false, erro: "Digite o código como está no papel: 10 letras e números, como ABCDE-23456." };
+  } else {
+    const lido = lerCodigoDoApp(ler("codigo"));
+    if ("erro" in lido) return { ok: false, erro: lido.erro };
+    codigo = lido.codigo;
+  }
+
+  let resultado;
+  try {
+    resultado = await comecarTrocaDeAparelho(pessoa, { senha, codigo, tipo }, { cabecalhos: await headers() });
+    if (resultado.tipo === "ok") {
+      return { ok: true, qrSvg: await qrEmDataUri(resultado.uri), chave: resultado.chave, valeAte: horaNaBahia(resultado.expiraEm) };
+    }
+  } catch (erro) {
+    console.error("[conta] Falha ao começar a troca do aparelho.", erro);
+    return { ok: false, erro: FALHOU };
+  }
+  switch (resultado.tipo) {
+    case "errado":
+      return { ok: false, erro: "Senha ou código incorretos. Confira os dois e tente de novo.", campo: "troca-senha" };
+    case "bloqueada":
+    case "limite_ip":
+      return { ok: false, erro: textoDaEspera(resultado) };
+    case "sem_sessao":
+      redirect("/painel/entrar?motivo=expirada");
+  }
+}
+
+export type RespostaDoFim = { ok: true; codigos: string[] } | { ok: false; erro: string } | { ok: false; venceu: true };
+
+/** Passo 2: o código do aparelho novo. Os códigos de recuperação vêm só nesta resposta. */
+export async function acaoConcluirTroca(formulario: FormData): Promise<RespostaDoFim> {
+  const pessoa = await sessaoDaEquipe();
+  const lido = lerCodigoDoApp(String(formulario.get("codigo") ?? ""));
+  if ("erro" in lido) return { ok: false, erro: lido.erro };
+
+  let resultado;
+  try {
+    resultado = await concluirTrocaDeAparelho(pessoa, lido, { cabecalhos: await headers(), depois: after });
+  } catch (erro) {
+    console.error("[conta] Falha ao concluir a troca do aparelho.", erro);
+    return { ok: false, erro: FALHOU };
+  }
+  switch (resultado.tipo) {
+    case "ok":
+      return { ok: true, codigos: resultado.codigos };
+    case "errado":
+      return { ok: false, erro: ERRO_CODIGO_DO_APP };
+    case "bloqueada":
+    case "limite_ip":
+      return { ok: false, erro: textoDaEspera(resultado) };
+    case "pedido_vencido":
+      return { ok: false, venceu: true };
+    case "sem_sessao":
+      redirect("/painel/entrar?motivo=expirada");
+  }
+}
+
+/** Fechou a janela ou desistiu com o QR code na tela: o segredo é apagado na hora. */
+export async function acaoCancelarTroca(): Promise<void> {
+  await cancelarTrocaDeAparelho(await sessaoDaEquipe());
 }

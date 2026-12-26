@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 /**
  * Código das duas etapas (DIGITOS_TOTP números) (Figma 169:18895): uma caixa por número, avança sozinho,
  * volta com Backspace e aceita colar o código inteiro. O valor vai no campo oculto `name`.
+ * `focar` põe o cursor na primeira caixa ao aparecer: desligue onde há outra coisa para ler ou preencher antes.
  */
-export function CampoCodigo({ name, invalido }: { name: string; invalido?: boolean }) {
+export function CampoCodigo({ name, invalido, focar = true }: { name: string; invalido?: boolean; focar?: boolean }) {
   const [digitos, setDigitos] = useState<string[]>(Array(DIGITOS_TOTP).fill(""));
   const caixas = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -36,7 +37,7 @@ export function CampoCodigo({ name, invalido }: { name: string; invalido?: boole
           aria-invalid={invalido || undefined}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
-          autoFocus={i === 0}
+          autoFocus={focar && i === 0}
           maxLength={DIGITOS_TOTP}
           value={digito}
           onChange={(e) => {

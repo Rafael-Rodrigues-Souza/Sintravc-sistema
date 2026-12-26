@@ -38,7 +38,8 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
   );
 }
 
-function DialogHeader({ titulo, descricao }: { titulo: string; descricao?: string }) {
+/** `semFechar`: esconde o X enquanto a janela não pode ser fechada, sem mudar o lugar do título. */
+function DialogHeader({ titulo, descricao, semFechar = false }: { titulo: string; descricao?: string; semFechar?: boolean }) {
   return (
     <div className="flex items-start gap-4 border-b border-borda-padrao pt-6 pr-6 pb-5 pl-7">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -49,7 +50,10 @@ function DialogHeader({ titulo, descricao }: { titulo: string; descricao?: strin
       </div>
       <DialogPrimitive.Close
         aria-label="Fechar"
-        className="ao-apertar alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring"
+        className={cn(
+          "ao-apertar alvo-toque flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-borda-padrao text-texto-primario outline-none hover:bg-fundo-superficie-alt focus-visible:ring-[3px] focus-visible:ring-ring",
+          semFechar && "invisible",
+        )}
       >
         <IconeFigma src="/painel/icone-fechar.svg" tamanho={18} />
       </DialogPrimitive.Close>

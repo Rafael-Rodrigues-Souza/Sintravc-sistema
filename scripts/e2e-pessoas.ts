@@ -32,6 +32,9 @@ async function main() {
     perfilVer: await criarPessoaDeTeste({ nome: "Otávio Conta", email: "otavio@sintravc.local", perfil: "COM", senha }),
     // Segurança da conta (issue #109, E98): quem muda a própria senha.
     contaSenha: await criarPessoaDeTeste({ nome: "Sônia Senha", email: "sonia@sintravc.local", perfil: "COM", senha }),
+    // Quem troca o aparelho das duas etapas: uma pelo teclado, outra pelo toque.
+    contaAparelho: await criarPessoaDeTeste({ nome: "Nuno Aparelho", email: "nuno@sintravc.local", perfil: "COM", senha }),
+    contaToque: await criarPessoaDeTeste({ nome: "Quésia Toque", email: "quesia@sintravc.local", perfil: "COM", senha }),
   };
   mkdirSync("e2e/.dados", { recursive: true });
   writeFileSync("e2e/.dados/pessoas.json", JSON.stringify(pessoas, null, 2));

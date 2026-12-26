@@ -314,6 +314,8 @@ test("pelo teclado, no menu da conta: o tema troca animado, o menu continua aber
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Alterar senha" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Trocar o aparelho das duas etapas" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(escuro).toBeFocused();

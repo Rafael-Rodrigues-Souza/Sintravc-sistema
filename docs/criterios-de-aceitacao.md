@@ -729,7 +729,7 @@ Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel p
 
 **Quando** clico ou toco no meu avatar, ou chego nele pelo teclado e aperto Enter
 
-**Então** abre um menu pequeno com Editar perfil, Tema e Sair (no celular, a folha “Sua conta”), e Esc fecha e devolve o foco ao avatar
+**Então** abre um menu pequeno com Editar perfil, Alterar senha e Trocar o aparelho das duas etapas (US45), Tema e Sair (no celular, a folha “Sua conta”), e Esc fecha e devolve o foco ao avatar
 
 **CA-US44.2 · Foto**
 

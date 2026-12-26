@@ -62,7 +62,8 @@ export function AlterarSenha({
       titulo="Alterar senha"
       descricao="Você continua conectado aqui. As outras sessões abertas são encerradas."
       aberto={aberto}
-      aoMudar={(abrir) => !salvando && aoMudar(abrir)}
+      travada={salvando}
+      aoMudar={aoMudar}
       aoEnviar={(e) => void salvar(e)}
       rodape={
         <>

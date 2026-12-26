@@ -267,7 +267,7 @@ Os IDs do Figma estão em `analise-figma.md` §1. As correções estão em `corr
 - **Painel · administração:**
   - Atividade: lista por dia com filtros em seletores, detalhe só leitura e Exportar planilha (E73);
   - Equipe e perfis: convidar, editar, menu de ações, redefinir duas etapas, desativar (N5);
-  - Menu da conta no avatar: Editar perfil (foto e nome), Alterar senha (E98), Tema e Sair; no celular, folha “Sua conta” (E78);
+  - Menu da conta no avatar: Editar perfil (foto e nome), Alterar senha, Trocar o aparelho das duas etapas (E98), Tema e Sair; no celular, folha “Sua conta” (E78);
   - Configurações: Site, Categorias e Regras de segurança (só leitura, “Regras fixas do sistema”, RF55);
   - 403 (N1) e 500 (N2).
 - **Painel · mobile:** Visão geral, Conteúdos, Editor, Login, Comunicados. No celular e no tablet em pé, o painel segue esses frames, com a barra de baixo e o “Mais” (E49). As demais telas do painel não têm frame mobile: seguem o padrão do E50 e também não podem quebrar no celular, no tablet e em telas baixas (E48).

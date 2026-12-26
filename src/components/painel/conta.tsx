@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, KeyRound, LogOut, UserPen } from "lucide-react";
+import { ChevronsUpDown, KeyRound, LogOut, Smartphone, UserPen } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { AvatarDaPessoa, CartaoDaPessoa, type PessoaDaConta } from "@/components
 import { EditarPerfil } from "@/components/painel/editar-perfil";
 import { useFecharQuandoSumir } from "@/components/painel/use-fechar-quando-sumir";
 import { TemaNoMenu } from "@/components/painel/tema-no-menu";
+import { TrocarAparelho } from "@/components/painel/trocar-aparelho";
 import { useTelaGrande } from "@/components/painel/use-tela-grande";
 import { AlternarTemaSite } from "@/components/site/alternar-tema-site";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
@@ -17,7 +18,7 @@ import { armazemDoNavegador, limparAoSair } from "@/lib/conteudos/fila-rascunho"
 import { NOME_DO_PERFIL } from "@/lib/permissoes";
 
 /**
- * Menu da conta (US44, E78): o avatar abre Editar perfil, Alterar senha (E98), Tema e Sair. No computador, um menu pequeno
+ * Menu da conta (US44, E78): o avatar abre Editar perfil, Alterar senha, Trocar o aparelho das duas etapas (E98), Tema e Sair. No computador, um menu pequeno
  * que sobe do cartão do pé do menu lateral; no celular e no tablet em pé, a folha “Sua conta”, aberta
  * pelo avatar do topo. Sem frame no Figma: E23 e E50.
  */
@@ -31,6 +32,7 @@ type Conta = {
   mudarFolha: (aberta: boolean) => void;
   abrirEditar: () => void;
   abrirSenha: () => void;
+  abrirAparelho: () => void;
 };
 
 const ContextoDaConta = createContext<Conta | null>(null);
@@ -62,6 +64,7 @@ export function ProvedorDaConta({
   const [editando, setEditando] = useState(false);
   // `vez` muda a cada abertura: a janela abre em branco, e o conteúdo não troca enquanto ela fecha.
   const [senha, setSenha] = useState({ aberta: false, vez: 0 });
+  const [aparelho, setAparelho] = useState({ aberta: false, vez: 0 });
   const mudarFolha = useCallback((aberta: boolean) => setFolhaEm(aberta ? caminho : null), [caminho]);
   const abrirEditar = useCallback(() => {
     setFolhaEm(null);
@@ -71,9 +74,13 @@ export function ProvedorDaConta({
     setFolhaEm(null);
     setSenha(({ vez }) => ({ aberta: true, vez: vez + 1 }));
   }, []);
+  const abrirAparelho = useCallback(() => {
+    setFolhaEm(null);
+    setAparelho(({ vez }) => ({ aberta: true, vez: vez + 1 }));
+  }, []);
 
   return (
-    <ContextoDaConta value={{ pessoa, sair, folhaAberta: folhaEm === caminho, mudarFolha, abrirEditar, abrirSenha }}>
+    <ContextoDaConta value={{ pessoa, sair, folhaAberta: folhaEm === caminho, mudarFolha, abrirEditar, abrirSenha, abrirAparelho }}>
       {children}
       <FolhaSuaConta />
       <EditarPerfil pessoa={pessoa} aberto={editando} aoMudar={setEditando} />
@@ -84,6 +91,12 @@ export function ProvedorDaConta({
         regras={regrasDaSenha}
         aberto={senha.aberta}
         aoMudar={(aberta) => setSenha((s) => ({ ...s, aberta }))}
+      />
+      <TrocarAparelho
+        key={`aparelho-${aparelho.vez}`}
+        grande={grande}
+        aberto={aparelho.aberta}
+        aoFechar={() => setAparelho((a) => ({ ...a, aberta: false }))}
       />
     </ContextoDaConta>
   );
@@ -102,7 +115,7 @@ const ITEM_DO_MENU =
 
 /** O cartão do pé do menu lateral vira o botão do menu da conta (E78). */
 export function MenuDaConta() {
-  const { pessoa, sair, abrirEditar, abrirSenha } = useConta();
+  const { pessoa, sair, abrirEditar, abrirSenha, abrirAparelho } = useConta();
   // A janela abre depois que o menu fecha e devolve o foco ao cartão: assim o foco vai para o primeiro
   // campo e, ao fechar a janela, volta para o cartão.
   const depoisDeFechar = useRef<(() => void) | null>(null);
@@ -142,6 +155,10 @@ export function MenuDaConta() {
           <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={() => (depoisDeFechar.current = abrirSenha)}>
             <KeyRound aria-hidden className="size-[18px] text-texto-secundario" />
             Alterar senha
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={ITEM_DO_MENU} onSelect={() => (depoisDeFechar.current = abrirAparelho)}>
+            <Smartphone aria-hidden className="size-[18px] shrink-0 text-texto-secundario" />
+            Trocar o aparelho das duas etapas
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-2 my-1 h-px bg-borda-padrao" />
           {/* O mesmo sol e lua do site (E78): segue o aparelho até a pessoa escolher. */}
@@ -187,7 +204,7 @@ const LINHA_DA_FOLHA =
   "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-left texto-navegacao text-texto-primario outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-fundo-superficie-alt";
 
 function FolhaSuaConta() {
-  const { pessoa, sair, folhaAberta, mudarFolha, abrirEditar, abrirSenha } = useConta();
+  const { pessoa, sair, folhaAberta, mudarFolha, abrirEditar, abrirSenha, abrirAparelho } = useConta();
   // Ao girar o tablet, a folha fecha pelo botão do topo, que some da tela (useFecharQuandoSumir).
 
   return (
@@ -205,6 +222,10 @@ function FolhaSuaConta() {
           <button type="button" className={LINHA_DA_FOLHA} onClick={abrirSenha}>
             <KeyRound aria-hidden className="size-5 text-texto-secundario" />
             Alterar senha
+          </button>
+          <button type="button" className={LINHA_DA_FOLHA} onClick={abrirAparelho}>
+            <Smartphone aria-hidden className="size-5 shrink-0 text-texto-secundario" />
+            Trocar o aparelho das duas etapas
           </button>
           <div className="flex min-h-12 items-center justify-between gap-3 border-t border-borda-padrao px-3 pt-3">
             <span className="texto-navegacao text-texto-primario">Tema</span>

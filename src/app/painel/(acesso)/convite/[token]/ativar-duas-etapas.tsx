@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { toast } from "sonner";
 
 import { Eyebrow } from "@/components/painel/moldura-acesso";
 import { CampoCodigo } from "@/components/painel/campo-codigo";
+import { CodigosParaGuardar, GuardeiOsCodigos } from "@/components/painel/codigos-para-guardar";
+import { QrEChave } from "@/components/painel/qr-e-chave";
 import { comConexao } from "@/components/painel/sem-conexao";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 
 import type { EstadoConcluir, EstadoDuasEtapas } from "./acoes";
 
@@ -37,8 +36,6 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
 
   if (estado.codigos) return <GuardarCodigos token={token} codigos={estado.codigos} concluir={concluir} />;
 
-  const chaveEmGrupos = chave.match(/.{1,4}/g)?.join(" ") ?? chave;
-
   return (
     <>
       <Eyebrow>{eyebrow}</Eyebrow>
@@ -48,29 +45,7 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
         adicionar e leia o QR code.
       </p>
 
-      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <div className="size-[150px] shrink-0 overflow-hidden rounded-[12px] border border-borda-forte bg-white p-1.5">
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG gerado no servidor, em data URI */}
-          <img src={qrSvg} alt="QR code para o aplicativo autenticador" width={138} height={138} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="texto-rotulo text-texto-primario">Não consegue ler o QR code?</p>
-          <p className="texto-pequeno text-texto-secundario">Digite esta chave no aplicativo:</p>
-          <p className="texto-titulo-card break-all text-texto-primario" data-testid="chave-totp">
-            {chaveEmGrupos}
-          </p>
-          <button
-            type="button"
-            className="alvo-toque self-start texto-rotulo text-destaque-azul underline-offset-2 hover:underline"
-            onClick={async () => {
-              await navigator.clipboard.writeText(chave);
-              toast.success("Chave copiada.");
-            }}
-          >
-            Copiar chave
-          </button>
-        </div>
-      </div>
+      <QrEChave chave={chave} qrSvg={qrSvg} />
 
       <form action={enviar} className="flex flex-col gap-[18px]">
         {token ? <input type="hidden" name="token" value={token} /> : null}
@@ -95,24 +70,6 @@ export function AtivarDuasEtapas({ token, chave, qrSvg, eyebrow, confirmar, conc
 function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos: string[]; concluir: Acao<EstadoConcluir> }) {
   const [estado, enviar, enviando] = useActionState<EstadoConcluir, FormData>(comConexao(concluir), {});
   const [guardei, setGuardei] = useState(false);
-  const texto = codigos.join("\n");
-
-  function baixar() {
-    const conteudo = [
-      "SINTRAVC · Painel de gestão",
-      "Códigos de recuperação da verificação em duas etapas.",
-      "Cada código funciona uma vez. Guarde em um lugar seguro.",
-      "",
-      texto,
-      "",
-    ].join("\n");
-    const url = URL.createObjectURL(new Blob([conteudo], { type: "text/plain;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "sintravc-codigos-de-recuperacao.txt";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
 
   return (
     <>
@@ -122,33 +79,7 @@ function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos:
         Se perder o celular, use um destes códigos no lugar do código do aplicativo. Cada código funciona uma vez.
       </p>
 
-      <ul
-        aria-label="Códigos de recuperação"
-        className="grid grid-cols-1 gap-x-3 gap-y-2.5 rounded-[12px] border border-borda-padrao bg-fundo-superficie-alt p-[18px] min-[380px]:grid-cols-2"
-      >
-        {codigos.map((codigo) => (
-          <li key={codigo} className="texto-titulo-card tracking-[1px] text-texto-primario tabular-nums">
-            {codigo}
-          </li>
-        ))}
-      </ul>
-
-      <div className="flex gap-3">
-        <Button type="button" variant="secundario" className="flex-1" onClick={baixar}>
-          Baixar (.txt)
-        </Button>
-        <Button
-          type="button"
-          variant="secundario"
-          className="flex-1"
-          onClick={async () => {
-            await navigator.clipboard.writeText(texto);
-            toast.success("Códigos copiados.");
-          }}
-        >
-          Copiar
-        </Button>
-      </div>
+      <CodigosParaGuardar codigos={codigos} />
 
       <Alerta tipo="aviso" titulo="Eles não aparecem de novo">
         Sem o celular e sem os códigos, só o administrador geral pode redefinir sua verificação.{" "}
@@ -163,17 +94,7 @@ function GuardarCodigos({ token, codigos, concluir }: { token?: string; codigos:
             {estado.erro}
           </Alerta>
         ) : null}
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id="guardei"
-            name="guardei"
-            checked={guardei}
-            onCheckedChange={(valor) => setGuardei(valor === true)}
-          />
-          <Label htmlFor="guardei" className="texto-pequeno text-texto-secundario">
-            Guardei os códigos em um lugar seguro
-          </Label>
-        </div>
+        <GuardeiOsCodigos marcado={guardei} aoMudar={setGuardei} />
         <Button carregando={enviando} type="submit" className="w-full" disabled={!guardei || enviando}>
           {enviando ? "Entrando…" : "Entrar no painel"}
         </Button>
