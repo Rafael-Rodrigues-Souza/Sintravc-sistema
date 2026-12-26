@@ -46,6 +46,8 @@ test.describe("Menu da conta no computador", () => {
     await expect(page.getByRole("button", { name: /^Sua conta: /, includeHidden: true })).toHaveAttribute("aria-expanded", "true");
     await expect(menu(page).getByRole("menuitem", { name: "Editar perfil" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
+    await expect(menu(page).getByRole("menuitem", { name: "Alterar senha" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toBeFocused();
     await expect(menu(page).getByRole("menuitemradio", { name: "Tema claro" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("ArrowDown");
