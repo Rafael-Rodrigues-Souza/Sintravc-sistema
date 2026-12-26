@@ -115,7 +115,7 @@ export async function validarNoticia(
     if (escondidas.length > 0) {
       const jaEstavam = noticiaId ? await midiasJaNaNoticia(tx, noticiaId) : new Set<string>();
       // A mesma mensagem de quem não acha o arquivo: não conta que ele existe (E96).
-      if (escondidas.some((id) => !jaEstavam.has(id))) throw new ErroConteudo("invalido", ARQUIVO_FORA_DA_MIDIA, "midia_escondida");
+      if (escondidas.some((id) => !jaEstavam.has(id))) throw new ErroConteudo("invalido", ARQUIVO_FORA_DA_MIDIA, "midia", "midia_escondida");
     }
     const enderecos = new Map(existentes.map((m) => [m.id, { url: urlDoArquivo(m.chaveR2) }]));
     dados.corpo = trocarEnderecosDasImagens(dados.corpo, (id) => enderecos.get(id));

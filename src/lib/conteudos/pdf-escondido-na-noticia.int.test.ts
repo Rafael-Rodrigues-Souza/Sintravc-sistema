@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import { agendarDocumento } from "@/lib/documentos/agendar";
@@ -16,6 +18,7 @@ import { carregarNoticia } from "./carregar";
 import { restaurarVersao } from "./ciclo-de-vida";
 import { resolverConflitoNoticia } from "./conflito";
 import type { DadosNoticia } from "./dados";
+import type { ErroConteudo } from "./erros";
 import { salvarEdicaoRapida } from "./edicao-rapida";
 import { publicarNoticia } from "./publicar";
 import { salvarRascunhoNoticia } from "./salvar";
@@ -83,6 +86,17 @@ describe("Comunicação e o PDF de documento que não foi ao ar (RN12, E96)", ()
     const outro = await rascunhoDeEdital();
     await publicarDocumento({ id: outro.docId, revisaoBase: 1, confirmoOficial: true }, { quem: outro.adm });
     expect((await rascunhoSalvo(com, comAnexo(await noticiaCompleta(), outro.pdf))).tipo).toBe("salvo");
+  });
+
+  it("a recusa é igual à de um arquivo que não existe: mesmo código, mensagem e campo", async () => {
+    const { com, pdf } = await rascunhoDeEdital();
+    const { id } = await rascunhoSalvo(com, await noticiaCompleta());
+    const recusa = async (midiaId: string) => {
+      const erro = (await salvar(com, id, comAnexo(await noticiaCompleta(), midiaId)).catch((e: unknown) => e)) as ErroConteudo;
+      return { codigo: erro.codigo, mensagem: erro.message, campo: erro.campo };
+    };
+    expect(await recusa(pdf)).toEqual(await recusa(randomUUID()));
+    expect(await recusa(pdf)).toEqual({ codigo: "invalido", mensagem: NAO_ESTA, campo: "midia" });
   });
 
   it("ADM e ADM Comunicação anexam", async () => {
