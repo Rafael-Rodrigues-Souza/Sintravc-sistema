@@ -175,6 +175,7 @@ export function AreaPessoas({
         <>
           {/* Computador: tabela (sem frame no Figma, E50). Abaixo de xl as colunas não cabem com os botões. */}
           <div className="hidden overflow-hidden rounded-[20px] border border-borda-padrao bg-fundo-superficie xl:block">
+            {/* Celular e Matrícula só com a largura do texto: a 1280 px, o espaço fica para o nome (E97). */}
             <table className="w-full">
               <caption className="sr-only">Pessoas atendidas</caption>
               <thead className="bg-fundo-superficie-alt">
@@ -182,13 +183,13 @@ export function AreaPessoas({
                   <th scope="col" className="px-6 py-3 text-left font-semibold">
                     Nome
                   </th>
-                  <th scope="col" className="w-[170px] px-3 py-3 text-left font-semibold">
+                  <th scope="col" className="w-[1%] px-3 py-3 text-left font-semibold">
                     Celular
                   </th>
                   <th scope="col" className="px-3 py-3 text-left font-semibold">
                     Empresa
                   </th>
-                  <th scope="col" className="w-[130px] px-3 py-3 text-left font-semibold">
+                  <th scope="col" className="w-[1%] px-3 py-3 text-left font-semibold">
                     Matrícula
                   </th>
                   <th scope="col" className="w-[1%] px-6 py-3">
@@ -205,7 +206,7 @@ export function AreaPessoas({
                     </th>
                     <td className="px-3 py-4 align-top texto-pequeno text-texto-primario tabular-nums whitespace-nowrap">{celularEmTexto(p.celular)}</td>
                     <td className="px-3 py-4 align-top texto-pequeno break-words text-texto-primario">{p.empresa}</td>
-                    <td className="px-3 py-4 align-top texto-pequeno text-texto-primario">{p.matricula ?? "—"}</td>
+                    <td className="px-3 py-4 align-top texto-pequeno text-texto-primario whitespace-nowrap">{p.matricula ?? "—"}</td>
                     <td className="px-6 py-3 align-top">
                       <BotoesDoTitular pessoa={p} acoes={acoes} />
                     </td>
@@ -292,20 +293,23 @@ type AcoesDaPessoa = {
 
 const CLASSE_DOS_BOTOES = "flex flex-wrap gap-2 xl:flex-nowrap xl:justify-end";
 
+/** Na tabela de um notebook (xl a 2xl), os botões ficam só com o texto, para o nome caber em menos linhas (E97). */
+const ICONE_COM_FOLGA = "xl:max-2xl:hidden";
+
 function BotoesDoTitular({ pessoa, acoes }: { pessoa: PessoaDaBusca; acoes: AcoesDaPessoa }) {
   return (
     <div className={CLASSE_DOS_BOTOES}>
       {acoes.podeAgendar ? (
         <Button asChild variant="secundario" size="pequeno">
           <Link href={agendarPara(pessoa.id)}>
-            <CalendarPlus aria-hidden />
+            <CalendarPlus aria-hidden className={ICONE_COM_FOLGA} />
             Agendar<span className="sr-only"> para {pessoa.nome}</span>
           </Link>
         </Button>
       ) : null}
       {acoes.podeEditar ? (
         <Button variant="secundario" size="pequeno" onClick={(e) => acoes.editarTitular(e.currentTarget, pessoa)}>
-          <Pencil aria-hidden />
+          <Pencil aria-hidden className={ICONE_COM_FOLGA} />
           Editar<span className="sr-only"> {pessoa.nome}</span>
         </Button>
       ) : null}
@@ -325,14 +329,14 @@ function BotoesDoDependente({ titular, dependente, acoes }: { titular: PessoaDaB
       {acoes.podeAgendar ? (
         <Button asChild variant="secundario" size="pequeno">
           <Link href={agendarPara(dependente.id)}>
-            <CalendarPlus aria-hidden />
+            <CalendarPlus aria-hidden className={ICONE_COM_FOLGA} />
             Agendar<span className="sr-only"> para {dependente.nome}</span>
           </Link>
         </Button>
       ) : null}
       {acoes.podeEditar ? (
         <Button variant="secundario" size="pequeno" onClick={(e) => acoes.editarDependente(e.currentTarget, titular, dependente)}>
-          <Pencil aria-hidden />
+          <Pencil aria-hidden className={ICONE_COM_FOLGA} />
           Editar<span className="sr-only"> {dependente.nome}</span>
         </Button>
       ) : null}

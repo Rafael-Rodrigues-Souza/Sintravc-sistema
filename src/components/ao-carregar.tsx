@@ -12,8 +12,10 @@ export function AoCarregarLink() {
   return useLinkStatus().pending ? <span hidden data-carregando /> : null;
 }
 
-export function AoCarregarFormulario() {
-  return useFormStatus().pending ? <span hidden data-carregando /> : null;
+/** `trocando`: a espera de um seletor do formulário, que troca o endereço sem enviar (E97). */
+export function AoCarregarFormulario({ trocando = false }: { trocando?: boolean }) {
+  const { pending } = useFormStatus();
+  return pending || trocando ? <span hidden data-carregando /> : null;
 }
 
 /** O mesmo atraso do `--atraso-espera` (`globals.css`): a espera que acaba antes disso não aparece. */

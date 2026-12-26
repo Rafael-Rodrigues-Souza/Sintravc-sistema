@@ -10,6 +10,7 @@ import { IconeDoServico } from "@/components/icone-do-servico";
 import { EscolhaDoDia } from "@/components/painel/escolha-do-dia";
 import { SEM_CONEXAO } from "@/components/painel/sem-conexao";
 import { Button } from "@/components/ui/button";
+import { useSeletor } from "@/components/use-seletor";
 import { FILTRO_TODOS, filtroDoValor, valorDoFiltro, type FiltroAgenda } from "@/lib/agenda/filtro";
 import type { DiaDaAgenda, ItemDaAgenda, ServicoDaAgenda } from "@/lib/agenda/leitura";
 import { diaCurto, diaPorExtenso, horaDaGrade, horaFalada, NOME_DA_ORIGEM } from "@/lib/agenda/regras";
@@ -85,7 +86,6 @@ export function AreaAgenda({
 }) {
   const router = useRouter();
   const [filtroAtual, setFiltroAtual] = React.useState(filtro);
-  const [salvandoFiltro, setSalvandoFiltro] = React.useState(false);
   const porId = React.useMemo(() => new Map(servicos.map((s) => [s.id, s])), [servicos]);
   const servicosVisiveis = servicos.filter((s) => visiveis.includes(s.id));
   const [abertoId, setAbertoId] = React.useState(agendamentoInicial);
@@ -131,19 +131,26 @@ export function AreaAgenda({
     return texto ? `/painel/agenda?${texto}` : "/painel/agenda";
   };
 
+  // O seletor continua ligado enquanto grava, para o foco e as teclas não se perderem (E97): se a pessoa troca de
+  // novo, a gravação mais nova é a que vale, e a falha volta para o último filtro gravado.
+  const filtroGravado = React.useRef(filtro);
+  const gravacao = React.useRef(0);
   const mudarFiltro = async (novoFiltro: FiltroAgenda) => {
-    const anterior = filtroAtual;
+    const esta = ++gravacao.current;
     setFiltroAtual(novoFiltro);
-    setSalvandoFiltro(true);
     const r = await acaoSalvarFiltro(novoFiltro).catch(() => SEM_CONEXAO);
-    setSalvandoFiltro(false);
+    if (r.tipo !== "erro") filtroGravado.current = novoFiltro;
+    if (esta !== gravacao.current) return;
     if (r.tipo === "erro") {
-      setFiltroAtual(anterior);
+      setFiltroAtual(filtroGravado.current);
       toast.error(r.mensagem, { duration: Infinity, closeButton: true });
       return;
     }
     router.refresh();
   };
+  const seletorDoFiltro = useSeletor(valorDoFiltro(filtroAtual), (valor) => {
+    if (valor !== valorDoFiltro(filtroAtual)) void mudarFiltro(filtroDoValor(valor));
+  });
 
   const passo = semana ? 7 : 1;
 
@@ -246,9 +253,7 @@ export function AreaAgenda({
         <label className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 texto-pequeno text-texto-secundario">Mostrar</span>
           <select
-            value={valorDoFiltro(filtroAtual)}
-            disabled={salvandoFiltro}
-            onChange={(e) => void mudarFiltro(filtroDoValor(e.target.value))}
+            {...seletorDoFiltro.campo}
             className={CLASSE_DO_SELETOR}
           >
             {ehAtendimento || meusNomes.length > 0 ? <option value="meus">Meus serviços</option> : null}
