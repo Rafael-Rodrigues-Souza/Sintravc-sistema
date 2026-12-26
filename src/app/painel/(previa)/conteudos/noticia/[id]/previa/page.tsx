@@ -50,7 +50,7 @@ export default async function PaginaPrevia({
   const env = lerEnvArmazenamento();
   const [categorias, ...arquivos] = await Promise.all([
     listarCategorias(["noticias"], { quem: pessoa.quem }),
-    ...[dados.capaMidiaId, ...dados.links.map((l) => l.midiaId)].filter((m): m is string => !!m).map((m) => detalharMidia(m)),
+    ...[dados.capaMidiaId, ...dados.links.map((l) => l.midiaId)].filter((m): m is string => !!m).map((m) => detalharMidia(m, { quem: pessoa.quem })),
   ]);
   const enderecoDe = new Map(arquivos.filter((a) => !!a).map((a) => [a!.id, urlPublica(a!.chaveR2, env)]));
 

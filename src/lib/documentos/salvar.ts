@@ -72,7 +72,6 @@ export async function salvarRascunhoDocumento(
         const linha = await acompanharVersaoNoAr(tx, atual, dados, await retratoDoDocumento(tx, id));
         return { tipo: "salvo", id, revisao: linha.revisao, salvoEm: linha.atualizadoEm, revisaoPublicada: linha.revisaoPublicada };
       }
-      if (atual.estado === "agendado") await conferirPdfDoAgendado(tx, id, dados);
       const salvo = await gravarDocumentoPorCima(tx, id, tipo, dados, deps.quem);
       if (!(await sessaoJaRegistrada(tx, id, deps.sessaoEdicao))) {
         await registrarAtividadeConteudo(tx, { id, tipo, titulo: dados.titulo }, "editar", deps);
@@ -85,6 +84,7 @@ export async function salvarRascunhoDocumento(
 /**
  * O PDF confirmado como oficial ao agendar vai ao ar na hora marcada (RN12, E46). Trocar o PDF de um
  * documento agendado pediria nova confirmação; por isso a troca espera o cancelamento do agendamento.
+ * Conferido em toda gravação: salvar, restaurar versão e resolver conflito (E95).
  */
 async function conferirPdfDoAgendado(tx: Transacao, id: string, dados: DadosDocumento) {
   const [linha] = await tx.select({ pdf: documento.pdfMidiaId }).from(documento).where(eq(documento.conteudoId, id));
@@ -136,6 +136,7 @@ export async function gravarDocumentoPorCima(tx: Transacao, id: string, tipo: Ti
     .set({ titulo: dados.titulo, categoriaId: dados.categoriaId, atualizadoPor: quem.id, revisao: sql`${conteudo.revisao} + 1` })
     .where(eq(conteudo.id, id))
     .returning();
+  if (gravado!.estado === "agendado") await conferirPdfDoAgendado(tx, id, dados);
   await tx.update(documento).set(colunasDoDocumento(tipo, dados)).where(eq(documento.conteudoId, id));
   const noAr = await retratoDoDocumento(tx, id);
   await gravarUsosDoDocumento(tx, id, dados, noAr);

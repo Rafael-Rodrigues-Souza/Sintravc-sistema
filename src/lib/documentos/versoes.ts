@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import { tirarCategoriaQueSumiu } from "@/lib/categorias";
 import { banco } from "@/lib/db";
@@ -43,8 +43,12 @@ export async function versoesDoDocumento(id: string, deps: { quem: QuemDaEquipe 
       .innerJoin(pessoaEquipe, eq(pessoaEquipe.id, conteudoVersao.criadoPor))
       .where(eq(conteudoVersao.conteudoId, id))
       .orderBy(desc(conteudoVersao.versao)),
-    banco().select({ estado: conteudo.estado, versao: conteudo.versao }).from(conteudo).where(eq(conteudo.id, id)),
+    banco()
+      .select({ estado: conteudo.estado, versao: conteudo.versao })
+      .from(conteudo)
+      .where(and(eq(conteudo.id, id), inArray(conteudo.tipo, TIPOS_DE_DOCUMENTO))),
   ]);
+  if (!atual) throw new ErroConteudo("nao_encontrada", "Este documento não existe mais. Volte para Conteúdos e atualize a lista.");
   return linhas.map(({ v, nome }, i) => {
     const dados = (v.snapshot as RetratoDoDocumento).dados;
     const anterior = linhas[i + 1];
@@ -52,8 +56,8 @@ export async function versoesDoDocumento(id: string, deps: { quem: QuemDaEquipe 
       versao: v.versao,
       criadoPorNome: nome,
       criadoEm: v.criadoEm,
-      noAr: atual?.estado === "publicado" && atual.versao === v.versao,
-      voltaAoSite: atual?.estado === "oculto" && atual.versao === v.versao,
+      noAr: atual.estado === "publicado" && atual.versao === v.versao,
+      voltaAoSite: atual.estado === "oculto" && atual.versao === v.versao,
       resumo: resumirMudancasDoDocumento(anterior ? (anterior.v.snapshot as RetratoDoDocumento).dados : null, dados),
       dados,
     };
@@ -125,6 +129,7 @@ export async function resolverConflitoDocumento(
   const { id, tipo, escolha } = entrada;
   return banco().transaction(async (tx) => {
     const atual = await travarConteudo(tx, id, [tipo]);
+    if (atual.estado === "arquivado") throw conteudoArquivado(tipo);
     if (atual.revisao !== entrada.revisaoServidor) return { tipo: "conflito", servidor: (await lerDocumento(tx, id))! };
     if (escolha === "servidor") {
       await registrarAtividadeConteudo(tx, { id, tipo, titulo: atual.titulo }, "resolver_conflito", deps, { escolha });

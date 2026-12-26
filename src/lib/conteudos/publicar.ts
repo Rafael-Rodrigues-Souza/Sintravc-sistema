@@ -8,7 +8,7 @@ import type { Fila } from "@/lib/tarefas/fila";
 import { enderecoPublicoDoConteudo } from "./enderecos";
 import { lerNoticia, retratoNoAr, type NoticiaAberta, type RetratoDaNoticia } from "./carregar";
 import type { DadosNoticia } from "./dados";
-import { ErroConteudo } from "./erros";
+import { ErroConteudo, noticiaNaoEncontrada } from "./erros";
 import { aplicarFixacaoAoPublicar, type FixacaoAoPublicar } from "./fixar";
 import { jaFoiAoAr } from "./publicacao";
 import { copiaDeTrabalho, type CopiaDeTrabalho } from "./copia-de-trabalho";
@@ -243,8 +243,13 @@ export async function versoesDaNoticia(id: string, deps: { quem: QuemDaEquipe })
       .innerJoin(pessoaEquipe, eq(pessoaEquipe.id, conteudoVersao.criadoPor))
       .where(eq(conteudoVersao.conteudoId, id))
       .orderBy(desc(conteudoVersao.versao)),
-    banco().select({ estado: conteudo.estado, versao: conteudo.versao }).from(conteudo).where(eq(conteudo.id, id)),
+    banco()
+      .select({ estado: conteudo.estado, versao: conteudo.versao })
+      .from(conteudo)
+      .where(and(eq(conteudo.id, id), eq(conteudo.tipo, "noticia"))),
   ]);
+  // Só notícia: o histórico de edital e acordo tem permissão própria (RN08, E95).
+  if (!atual) throw noticiaNaoEncontrada();
   return linhas.map(({ v, nome }, i) => {
     const dados = (v.snapshot as RetratoDaNoticia).dados;
     const anterior = linhas[i + 1];
@@ -253,8 +258,8 @@ export async function versoesDaNoticia(id: string, deps: { quem: QuemDaEquipe })
       criadoPor: v.criadoPor,
       criadoPorNome: nome,
       criadoEm: v.criadoEm,
-      noAr: atual?.estado === "publicado" && atual.versao === v.versao,
-      voltaAoSite: atual?.estado === "oculto" && atual.versao === v.versao,
+      noAr: atual.estado === "publicado" && atual.versao === v.versao,
+      voltaAoSite: atual.estado === "oculto" && atual.versao === v.versao,
       resumo: resumirMudancas(anterior ? (anterior.v.snapshot as RetratoDaNoticia).dados : null, dados),
       dados,
     };

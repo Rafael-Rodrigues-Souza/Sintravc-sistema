@@ -3,34 +3,13 @@
  * envio: PDF escaneado, corrompido, grande demais ou lento volta sem texto, e a tela pede para a
  * pessoa digitar as palavras principais. Os limites vêm do Parametro (T4).
  */
-import { getDocumentProxy } from "unpdf";
+import { ErroAoLerPdf, lerTextoDoPdf } from "@/lib/arquivos/ler-pdf";
 
 import { LIMITE_TEXTO_PESQUISAVEL } from "./dados";
 
 export type TextoExtraido =
   | { texto: string; temTexto: true }
   | { texto: ""; temTexto: false; motivo: "sem_texto" | "tempo" | "erro" };
-
-/** Lê o texto das primeiras `paginasMaximas` páginas. Trocável no teste. */
-export type LeitorDePdf = (bytes: Uint8Array, paginasMaximas: number, cancelado: () => boolean) => Promise<string>;
-
-const lerComPdfJs: LeitorDePdf = async (bytes, paginasMaximas, cancelado) => {
-  // O pdf.js toma posse do buffer: passa uma cópia para não estragar os bytes do envio.
-  const doc = await getDocumentProxy(new Uint8Array(bytes));
-  try {
-    const partes: string[] = [];
-    const total = Math.min(doc.numPages, paginasMaximas);
-    for (let numero = 1; numero <= total && !cancelado(); numero++) {
-      const pagina = await doc.getPage(numero);
-      const conteudo = await pagina.getTextContent();
-      partes.push(conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" "));
-      pagina.cleanup();
-    }
-    return partes.join("\n\n");
-  } finally {
-    await doc.loadingTask.destroy();
-  }
-};
 
 /** Junta espaços e linhas em branco que o pdf.js deixa sobrando. */
 function arrumar(texto: string): string {
@@ -43,27 +22,15 @@ function arrumar(texto: string): string {
     .slice(0, LIMITE_TEXTO_PESQUISAVEL);
 }
 
+/** A leitura roda numa thread separada, com limite de memória (E95): um PDF adulterado não para o site. */
 export async function extrairTextoDoPdf(
   bytes: Uint8Array,
-  opcoes: { tempoMaximoMs: number; paginasMaximas: number; leitor?: LeitorDePdf },
+  opcoes: { tempoMaximoMs: number; paginasMaximas: number },
 ): Promise<TextoExtraido> {
-  const leitor = opcoes.leitor ?? lerComPdfJs;
-  let cancelado = false;
-  let relogio: ReturnType<typeof setTimeout> | undefined;
-  const tempo = new Promise<"tempo">((resolver) => {
-    relogio = setTimeout(() => resolver("tempo"), opcoes.tempoMaximoMs);
-  });
   try {
-    const lido = await Promise.race([leitor(bytes, opcoes.paginasMaximas, () => cancelado), tempo]);
-    if (lido === "tempo") {
-      cancelado = true;
-      return { texto: "", temTexto: false, motivo: "tempo" };
-    }
-    const texto = arrumar(lido);
+    const texto = arrumar(await lerTextoDoPdf(bytes, opcoes));
     return texto === "" ? { texto: "", temTexto: false, motivo: "sem_texto" } : { texto, temTexto: true };
-  } catch {
-    return { texto: "", temTexto: false, motivo: "erro" };
-  } finally {
-    clearTimeout(relogio);
+  } catch (erro) {
+    return { texto: "", temTexto: false, motivo: erro instanceof ErroAoLerPdf && erro.motivo === "tempo" ? "tempo" : "erro" };
   }
 }

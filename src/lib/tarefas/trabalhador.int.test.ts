@@ -6,7 +6,7 @@ import { agendarNoticia, cancelarAgendamento, reagendarConteudo } from "@/lib/co
 import { carregarNoticia } from "@/lib/conteudos/carregar";
 import { salvarRascunhoNoticia } from "@/lib/conteudos/salvar";
 import { banco } from "@/lib/db";
-import { comunicado, notificacaoEquipe } from "@/lib/db/schema";
+import { comunicado, notificacaoEquipe, pessoaEquipe } from "@/lib/db/schema";
 import type { Enviar, Mensagem } from "@/lib/email";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
@@ -97,6 +97,22 @@ describe("fila real (pg-boss): a notícia agendada entra no ar sozinha (CA-US21.
     expect(notificacoes).toHaveLength(1);
     expect(enviadas.some((m) => m.assunto.startsWith("Não foi possível publicar"))).toBe(true);
   }, 40_000);
+
+  it("quem agendou não pode mais publicar: volta a Rascunho na hora, sem tentar de novo, e avisa os ADMs (E95)", async () => {
+    const quem = await pessoaDaEquipe("COM");
+    const adm = await pessoaDaEquipe("ADM");
+    // Uma nova tentativa só viria em 10 min: se o teste passa, não houve espera.
+    const trabalhador = await ligar({ tentativas: 3, intervaloSegundos: 600 });
+    const { id } = await agendadaDaqui(quem, trabalhador, 2);
+    await banco().update(pessoaEquipe).set({ situacao: "desativada" }).where(eq(pessoaEquipe.id, quem.id));
+
+    await vi.waitFor(async () => expect(await carregarNoticia(id, { quem: adm })).toMatchObject({ estado: "rascunho", agendadoPara: null }), {
+      timeout: 15_000,
+      interval: 250,
+    });
+    expect((await atividadesDe(id)).at(-1)).toMatchObject({ acao: "noticia.agendamento_falhou", motivo: "Quem agendou não pode mais publicar" });
+    expect(await banco().select().from(notificacaoEquipe).where(eq(notificacaoEquipe.pessoaId, adm.id))).toHaveLength(1);
+  }, 30_000);
 
   it("servidor fora do ar na hora: ao voltar, publica o pedido atrasado e registra o atraso", async () => {
     const quem = await pessoaDaEquipe("COM");

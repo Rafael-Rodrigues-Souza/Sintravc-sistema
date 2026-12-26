@@ -17,7 +17,7 @@ export async function prepararEditor(quem: QuemDaEquipe, idsDeArquivos: string[]
     listarCategorias(["noticias"], { quem }),
     lerParametro("editor.salvamento_automatico_segundos"),
     limitesDaMidia(),
-    Promise.all([...new Set(idsDeArquivos)].map((id) => detalharMidia(id))),
+    Promise.all([...new Set(idsDeArquivos)].map((id) => detalharMidia(id, { quem }))),
   ]);
   const arquivos: Record<string, ArquivoConhecido> = {};
   for (const arquivo of detalhes) {

@@ -13,6 +13,14 @@ export class ErroConteudo extends Error {
   }
 }
 
+/** Na hora marcada, quem agendou está desativado ou mudou de perfil (E95). Tentar de novo não resolve. */
+export class ErroQuemAgendouNaoPublica extends Error {
+  constructor() {
+    super("Quem agendou não pode mais publicar");
+    this.name = "ErroQuemAgendouNaoPublica";
+  }
+}
+
 /** A notícia arquivada não se edita (RN10, E45): primeiro, restaurar como rascunho. */
 export const noticiaArquivada = () =>
   new ErroConteudo("invalido", "Esta notícia está arquivada. Restaure como rascunho para editar.");

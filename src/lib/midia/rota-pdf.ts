@@ -1,6 +1,11 @@
+import { and, eq } from "drizzle-orm";
+
 import type { Armazenamento } from "@/lib/armazenamento";
+import { banco } from "@/lib/db";
+import { midia } from "@/lib/db/schema";
 import { pode } from "@/lib/permissoes";
 
+import { quemVe } from "./listar";
 import { conferirPedidoDePdf, respostaDeTexto, responderPdfDaMidia } from "./responder-pdf";
 
 /**
@@ -21,5 +26,7 @@ export async function tratarPdfDaMidia(
   });
   if ("recusa" in conferido) return conferido.recusa;
   if (pedido.modo !== "abrir") return respostaDeTexto(400, "Este endereço só abre o PDF (?modo=abrir).");
+  const [visivel] = await banco().select({ id: midia.id }).from(midia).where(and(eq(midia.id, pedido.id), quemVe(conferido.quem)));
+  if (!visivel) return respostaDeTexto(404, semPdf);
   return responderPdfDaMidia({ midiaId: pedido.id, modo: "abrir", semPdf }, deps);
 }

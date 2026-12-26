@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 
 import { strToU8, zipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -130,6 +131,42 @@ export async function pdfComTexto(paginas: string[]): Promise<Uint8Array> {
   return doc.save();
 }
 
+/** PDF escrito à mão, só com os objetos: o pdf-lib monta a lista de posições sozinho ao abrir. */
+function pdfComObjetos(objetos: (string | Uint8Array)[]): Uint8Array {
+  const partes = objetos.flatMap((corpo, i) => [`${i + 1} 0 obj\n`, corpo, "\nendobj\n"]);
+  const final = `trailer\n<</Root 1 0 R/Size ${objetos.length + 1}>>\n%%EOF`;
+  return new Uint8Array(Buffer.concat(["%PDF-1.7\n", ...partes, final].map((p) => Buffer.from(p as string))));
+}
+
+/** Um trecho comprimido que, aberto, ocupa `mb` MB de espaços. */
+function trechoComprimido(mb: number, dicionario = "", comeco = ""): Uint8Array {
+  const comprimido = deflateSync(Buffer.concat([Buffer.from(comeco), Buffer.alloc(mb * 1024 * 1024, 0x20), Buffer.from("<</A 1>>")]));
+  return Buffer.concat([
+    Buffer.from(`<<${dicionario}/Filter/FlateDecode/Length ${comprimido.length}>>\nstream\n`),
+    comprimido,
+    Buffer.from("\nendstream"),
+  ]);
+}
+
+const CATALOGO = "<</Type/Catalog/Pages 2 0 R>>";
+
+/**
+ * PDFs pequenos feitos para derrubar o servidor (#152, E95):
+ * - `objetos`: um pacote de objetos que abre 128 MB já na contagem das páginas;
+ * - `pagina`: a contagem é normal, mas o texto da página abre 128 MB;
+ * - `arvore`: cada nível aponta duas vezes para o seguinte, 2^60 páginas. Contar não termina nunca.
+ */
+export function pdfAdulterado(caso: "objetos" | "pagina" | "arvore"): Uint8Array {
+  if (caso === "arvore") {
+    const niveis = Array.from({ length: 60 }, (_, i) => `<</Type/Pages/Kids[${i + 3} 0 R ${i + 3} 0 R]/Count 2>>`);
+    return pdfComObjetos([CATALOGO, ...niveis, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]>>"]);
+  }
+  const paginas = "<</Type/Pages/Kids[3 0 R]/Count 1>>";
+  return caso === "objetos"
+    ? pdfComObjetos([CATALOGO, paginas, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]>>", trechoComprimido(128, "/Type/ObjStm/N 1/First 4", "5 0 ")])
+    : pdfComObjetos([CATALOGO, paginas, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]/Resources<<>>/Contents 4 0 R>>", trechoComprimido(128)]);
+}
+
 const TIPOS_OOXML = {
   docx: ["word/document.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"],
   docm: ["word/document.xml", "application/vnd.ms-word.document.macroEnabled.main+xml"],
@@ -169,11 +206,11 @@ export function zipQueDeclara(zip: Uint8Array, itens: number, { zip64 = false } 
   return new Uint8Array(Buffer.concat([zip.subarray(0, fim), registro, zip.subarray(fim)]));
 }
 
-/** Documento do LibreOffice mínimo: o arquivo `mimetype` vem primeiro e sem compressão. */
-export function openDocument(tipo: "odt" | "ods"): Uint8Array {
+/** Documento do LibreOffice mínimo: o arquivo `mimetype` vem primeiro e sem compressão. `extras` são itens a mais no ZIP. */
+export function openDocument(tipo: "odt" | "ods", extras: Record<string, Uint8Array> = {}): Uint8Array {
   const mime =
     tipo === "odt" ? "application/vnd.oasis.opendocument.text" : "application/vnd.oasis.opendocument.spreadsheet";
-  return zipSync({ mimetype: [strToU8(mime), { level: 0 }], "content.xml": strToU8("<x/>") });
+  return zipSync({ mimetype: [strToU8(mime), { level: 0 }], "content.xml": strToU8("<x/>"), ...extras });
 }
 
 /** Cabeçalho de um arquivo OLE (Word 97–2003, .doc / .xls). */

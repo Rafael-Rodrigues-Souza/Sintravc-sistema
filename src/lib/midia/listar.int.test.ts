@@ -76,15 +76,15 @@ describe("listarMidia e contarMidia (Figma 116:2727)", () => {
     const [item] = (await listarMidia({ filtro: "pdfs", busca: marca }, { quem })).itens;
     expect(item).toMatchObject({ id: edital, tipo: "pdf", paginas: 2, enviadoPor: quem.nome, usos: 2 });
 
-    const detalhe = await detalharMidia(edital);
+    const detalhe = await detalharMidia(edital, { quem });
     expect(detalhe?.usos.map((u) => u.donoTipo)).toEqual(["documento", "noticia"]);
-    expect(await detalharMidia(randomUUID())).toBeUndefined();
+    expect(await detalharMidia(randomUUID(), { quem })).toBeUndefined();
   });
 
   it("os contadores das abas sobem com cada envio", async () => {
-    const antes = await contarMidia();
+    const antes = await contarMidia({ quem: await pessoa() });
     await lote(`c${randomUUID().slice(0, 8)}`);
-    const depois = await contarMidia();
+    const depois = await contarMidia({ quem: await pessoa() });
     expect({
       todos: depois.todos - antes.todos,
       imagens: depois.imagens - antes.imagens,

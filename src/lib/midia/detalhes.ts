@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { banco } from "@/lib/db";
@@ -6,6 +6,7 @@ import { midia } from "@/lib/db/schema";
 import { exigir, type QuemDaEquipe } from "@/lib/permissoes";
 
 import { ErroMidia } from "./erros";
+import { quemVe } from "./listar";
 
 const opcional = (maximo: number, mensagem: string) =>
   z
@@ -42,7 +43,7 @@ export async function salvarDetalhesMidia(
   const atualizados = await banco()
     .update(midia)
     .set(validado.data)
-    .where(eq(midia.id, id))
+    .where(and(eq(midia.id, id), quemVe(deps.quem)))
     .returning({ id: midia.id });
   if (atualizados.length === 0) {
     throw new ErroMidia("nao_encontrada", "Este arquivo não está mais na Mídia. Atualize a página.");

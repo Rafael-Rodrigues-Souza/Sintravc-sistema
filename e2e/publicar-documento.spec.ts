@@ -193,6 +193,26 @@ test("acordo ou convenção: abrangência, partes e vigência; agendar também p
   await expect(page.getByText("Para trocar o PDF, cancele o agendamento antes.").first()).toBeVisible();
 });
 
+test("E95 · na Mídia, a Comunicação só encontra o PDF do documento que já foi ao ar", async ({ page }) => {
+  const [agendado] = await consultar((sql) => sql<{ id: string }[]>`select id from midia where nome_arquivo = 'cct-2026-2027.pdf'`);
+  await entrar(page, pessoas.com, "/painel/midia");
+  const busca = page.getByRole("searchbox", { name: "Buscar arquivo" });
+  const arquivos = page.getByRole("list", { name: "Arquivos" }).getByRole("link");
+
+  await busca.fill("cct-2026-2027");
+  await busca.press("Enter");
+  await expect(page.getByText("Nenhum arquivo encontrado")).toBeVisible();
+  // Nem pelo endereço direto: nem os detalhes, nem o PDF.
+  await page.goto(`/painel/midia?arquivo=${agendado!.id}`);
+  await expect(arquivos.first()).toBeVisible();
+  await expect(page.getByText("cct-2026-2027.pdf")).toHaveCount(0);
+  expect((await page.request.get(`/painel/midia/${agendado!.id}/pdf?modo=abrir`)).status()).toBe(404);
+
+  await busca.fill("edital-012-2026");
+  await busca.press("Enter");
+  await expect(arquivos.filter({ hasText: "edital-012-2026.pdf" })).toHaveCount(1);
+});
+
 test("CA-US23.2 · a Comunicação abre o edital para ver e baixar, sem editar, substituir ou remover", async ({ page }) => {
   await entrar(page, pessoas.com, "/painel/conteudos?tipo=edital");
   const linha = page.getByRole("row").filter({ hasText: TITULO_EDITAL });
@@ -252,4 +272,41 @@ test("RNF06 · evento do edital às 23h30 na Bahia: continua no mesmo dia, grava
   await page.context().clearCookies();
   await entrar(page, pessoas.com, `/painel/conteudos/documento/${id}`);
   await expect(page.getByText("15/03/2027 · 23h30")).toBeVisible();
+});
+
+test("E95 · edital agendado: restaurar uma versão com outro PDF é recusado, e o PDF confirmado fica", async ({ page }) => {
+  const titulo = "Edital de convocação para a assembleia da noite";
+  await entrar(page, pessoas.adm, "/painel/conteudos?busca=assembleia+da+noite");
+  // O edital que já foi ao ar volta a rascunho, ganha um PDF novo e é agendado.
+  await page.getByRole("button", { name: `Mais ações para “${titulo}”` }).click();
+  await page.getByRole("menuitem", { name: "Arquivar" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Arquivar" }).click();
+  await expect(page.getByText("Conteúdo arquivado", { exact: false }).first()).toBeVisible();
+  await page.goto("/painel/conteudos?tipo=arquivados&busca=assembleia+da+noite");
+  await page.getByRole("button", { name: `Mais ações para “${titulo}”` }).click();
+  await page.getByRole("menuitem", { name: "Restaurar como rascunho" }).click();
+  await page.getByRole("alertdialog", { name: "Restaurar como rascunho?" }).getByRole("button", { name: "Restaurar como rascunho" }).click();
+  await expect(page.getByText("Restaurado como rascunho.")).toBeVisible();
+
+  const [edital] = await consultar((sql) => sql<{ id: string }[]>`select id from conteudo where titulo = ${titulo}`);
+  await page.goto(`/painel/conteudos/documento/${edital!.id}`);
+  await enviarPdf(page, "edital-031-2027-corrigido.pdf", ["EDITAL DE CONVOCACAO", "Texto corrigido"]);
+  await salvo(page);
+  await page.getByLabel("Agendar").check();
+  await page.getByRole("button", { name: "Agendar…" }).click();
+  const agendar = page.getByRole("alertdialog", { name: "Agendar documento oficial?" });
+  await agendar.getByLabel("Confirmo que o PDF é a versão oficial e assinada").check();
+  await agendar.getByRole("button", { name: "Agendar documento" }).click();
+  await expect(page.getByText(/Documento agendado para/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: "Histórico de versões" }).click();
+  const versoes = page.getByRole("dialog", { name: "Histórico de versões" }).getByRole("list", { name: "Versões publicadas" }).getByRole("listitem");
+  await versoes.first().getByRole("button", { name: "Restaurar como rascunho" }).click();
+  await page.getByRole("alertdialog", { name: "Restaurar a versão 1 como rascunho?" }).getByRole("button", { name: "Restaurar como rascunho" }).click();
+  await expect(page.getByText("Para trocar o PDF, cancele o agendamento antes. Ao agendar de novo, você confirma o PDF novo.")).toBeVisible();
+
+  const [pdf] = await consultar((sql) => sql<{ nome: string; estado: string }[]>`
+    select m.nome_arquivo as nome, c.estado from documento d join midia m on m.id = d.pdf_midia_id join conteudo c on c.id = d.conteudo_id where c.id = ${edital!.id}`);
+  expect(pdf).toEqual({ nome: "edital-031-2027-corrigido.pdf", estado: "agendado" });
 });

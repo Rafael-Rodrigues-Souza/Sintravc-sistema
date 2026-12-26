@@ -48,7 +48,7 @@ export async function tratarEnvioDoPdf(
     const bytes = new Uint8Array(await recebido.arquivo.arrayBuffer());
     const { id } = await enviarMidia(
       { bytes, nome: recebido.arquivo.name },
-      { quem: recebido.quem, armazenamento: deps.armazenamento, somente: { tipo: "pdf", mensagem: SO_PDF } },
+      { quem: recebido.quem, armazenamento: deps.armazenamento, pdfDeDocumento: true, somente: { tipo: "pdf", mensagem: SO_PDF } },
     );
     const [arquivo] = await banco()
       .select({ id: midia.id, nomeArquivo: midia.nomeArquivo, bytes: midia.bytes, paginas: midia.paginas })

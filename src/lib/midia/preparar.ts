@@ -1,7 +1,9 @@
 import { unzipSync } from "fflate";
 import { fileTypeFromBuffer } from "file-type";
-import { PDFDocument } from "pdf-lib";
 import sharp, { type Sharp } from "sharp";
+
+import { LARGURAS_DAS_VARIANTES } from "@/lib/armazenamento";
+import { contarPaginasDoPdf } from "@/lib/arquivos/ler-pdf";
 
 import { abrirHeic } from "./abrir-heic";
 import { ErroMidia, erroDeFormato, erroDeProcessamento, erroDeTamanho } from "./erros";
@@ -28,12 +30,6 @@ export type ArquivoPreparado = {
 };
 
 export type Variante = { largura: number; conteudo: Uint8Array };
-
-/**
- * Larguras das cópias WebP que o site usa no srcset (E71). Proteção técnica, não regra do sindicato:
- * fica no código, e não na Parametro. Cada uma é limitada à largura da imagem, sem repetir.
- */
-export const LARGURAS_DAS_VARIANTES = [480, 960, 1600, 2400] as const;
 
 type Entrada = { bytes: Uint8Array; nome: string };
 
@@ -67,7 +63,7 @@ export async function prepararArquivo(entrada: Entrada, limites: Limites): Promi
     return { ...pronto, convertidoDe: "heic" };
   }
   if (ext === "pdf") {
-    const paginas = await contarPaginas(entrada.bytes).catch(() => {
+    const paginas = await contarPaginasDoPdf(entrada.bytes, TEMPO_DA_CONTAGEM_MS).catch(() => {
       throw erroDeFormato(limites.tamanhoMaximoBytes);
     });
     return arquivoSemConversao(entrada, "pdf", "application/pdf", "pdf", { paginas });
@@ -91,13 +87,19 @@ const DOCUMENTOS = {
   ods: "application/vnd.oasis.opendocument.spreadsheet",
 } as const;
 
+/** Tempo para contar as páginas de um PDF. Proteção técnica, fora do Parametro (E71, E95). */
+const TEMPO_DA_CONTAGEM_MS = 5_000;
+
 /** Itens aceitos dentro de um documento (ZIP). Proteção técnica, fora do Parametro (E71, E89). */
 const ZIP_ITENS_MAXIMOS = 10_000;
 /** Cada item ocupa pelo menos isto na lista do ZIP: declarar mais itens do que cabem é arquivo adulterado. */
 const ZIP_BYTES_POR_ITEM = 46;
 
+/** Macro do Office (vbaProject.bin) ou do LibreOffice (um arquivo dentro de Basic/ ou Scripts/; a pasta vazia não conta, E95). */
+const ARQUIVO_DE_MACRO = /(^|[\\/])(vbaProject\.bin|(Basic|Scripts)[\\/].*[^\\/])$/i;
+
 /**
- * Macro escondida num arquivo com tipo de documento comum: qualquer vbaProject.bin dentro do ZIP.
+ * Macro escondida num arquivo com tipo de documento comum: olha os nomes de tudo o que está dentro do ZIP.
  * O unzipSync percorre a quantidade de itens que o arquivo declara (até bilhões, no ZIP64), sem conferir. Por
  * isso a contagem é feita aqui, item a item, e para no limite. Quem conta é a própria biblioteca: um leitor à
  * parte poderia discordar dela (E89).
@@ -110,7 +112,7 @@ function temMacro(bytes: Uint8Array): boolean {
     unzipSync(bytes, {
       filter: (arquivo) => {
         if (++itens > maximo) throw new Error("itens demais no ZIP");
-        if (/(^|\/)vbaProject\.bin$/i.test(arquivo.name)) achou = true;
+        if (ARQUIVO_DE_MACRO.test(arquivo.name)) achou = true;
         return false; // só olha os nomes, não descompacta nada
       },
     });
@@ -118,11 +120,6 @@ function temMacro(bytes: Uint8Array): boolean {
     return true;
   }
   return achou || itens === 0; // zero itens declarados esconderia a macro
-}
-
-async function contarPaginas(bytes: Uint8Array) {
-  const documento = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-  return documento.getPageCount();
 }
 
 function arquivoSemConversao(

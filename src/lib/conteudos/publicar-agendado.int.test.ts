@@ -1,12 +1,18 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { banco } from "@/lib/db";
+import { pessoaEquipe } from "@/lib/db/schema";
+import { agendarDocumento } from "@/lib/documentos/agendar";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
+import { documentoCompleto, documentoSalvo } from "@/testes/documentos";
 import { edicaoDe, pessoaDaEquipe } from "@/testes/equipe";
 import { atividadesDe, noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
 
 import { agendarNoticia, reagendarConteudo, cancelarAgendamento } from "./agendar";
 import { carregarNoticia } from "./carregar";
 import type { DadosNoticia } from "./dados";
+import { motivoDaFalha } from "./motivo-da-falha";
 import { executarPublicacaoAgendada } from "./publicar-agendado";
 import { ErroFaltamCampos, versoesDaNoticia } from "./publicar";
 import { salvarRascunhoNoticia } from "./salvar";
@@ -107,5 +113,29 @@ describe("executarPublicacaoAgendada: T01 (CA-US21.2, RF71, RNF13)", () => {
 
     await expect(executarPublicacaoAgendada({ conteudoId: id, para: PEDIDO_PARA }, { agora: PARA, fila: filaEmMemoria().fila })).rejects.toBeInstanceOf(ErroFaltamCampos);
     expect(await carregarNoticia(id, { quem })).toMatchObject({ estado: "agendado", versao: 0 });
+  });
+
+  it.each([
+    ["foi desativado", { situacao: "desativada" }],
+    ["mudou para um perfil que não publica", { perfil: "ATD" }],
+  ] as const)("quem agendou %s: não vai ao ar, e o motivo diz por quê (RN12, E95)", async (_caso, mudanca) => {
+    const { quem, id } = await agendada();
+    await banco().update(pessoaEquipe).set(mudanca).where(eq(pessoaEquipe.id, quem.id));
+
+    const erro = await executarPublicacaoAgendada({ conteudoId: id, para: PEDIDO_PARA }, { agora: PARA, fila: filaEmMemoria().fila }).catch((e) => e);
+
+    expect(motivoDaFalha(erro)).toBe("Quem agendou não pode mais publicar");
+    expect(await carregarNoticia(id, { quem })).toMatchObject({ estado: "agendado", versao: 0 });
+  });
+
+  it("documento: o ADM que agendou passou para a Comunicação, que publica notícia, mas não documento (RN08, E95)", async () => {
+    const adm = await pessoaDaEquipe("ADM");
+    const { id } = await documentoSalvo(adm, "edital", await documentoCompleto("edital", adm));
+    await agendarDocumento({ id, revisaoBase: 1, para: PARA, confirmoOficial: true }, { quem: adm, fila: filaEmMemoria().fila, agora: ANTES });
+    await banco().update(pessoaEquipe).set({ perfil: "COM" }).where(eq(pessoaEquipe.id, adm.id));
+
+    const erro = await executarPublicacaoAgendada({ conteudoId: id, para: PEDIDO_PARA }, { agora: PARA, fila: filaEmMemoria().fila }).catch((e) => e);
+
+    expect(motivoDaFalha(erro)).toBe("Quem agendou não pode mais publicar");
   });
 });
