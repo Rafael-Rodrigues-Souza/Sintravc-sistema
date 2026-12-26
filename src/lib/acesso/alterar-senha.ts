@@ -9,7 +9,7 @@ import { exigir } from "@/lib/permissoes";
 
 import { auth } from "./auth";
 import { avisarSenhaAlterada } from "./avisos";
-import { apagarTrocaDeAparelho, encerrarDesafios } from "./desafios";
+import { encerrarDesafios } from "./desafios";
 import { vencerLinksDeSenha } from "./nova-senha";
 import { validarSenhaDaEquipe, type RequisitoDaSenha } from "./senha";
 import { gravarSenha, senhaJaUsada } from "./senha-anterior";
@@ -25,7 +25,8 @@ export type ResultadoAlterarSenha =
   /** Desativada, ou com a sessão encerrada, no meio da troca. */
   | { tipo: "sem_sessao" };
 
-const hashAtual = async (db: Transacao | ReturnType<typeof banco>, pessoaId: string) => {
+/** O hash da senha de agora. Conferido de novo na transação: outra aba pode ter trocado a senha. */
+export const hashAtual = async (db: Transacao | ReturnType<typeof banco>, pessoaId: string) => {
   const [conta] = await db
     .select({ senhaHash: contaLogin.senhaHash })
     .from(contaLogin)
@@ -91,7 +92,6 @@ export async function alterarSenha(
     await gravarSenha(tx, pessoa.id, senhaHash);
     await tx.delete(sessao).where(and(eq(sessao.pessoaId, pessoa.id), ne(sessao.id, pessoa.sessaoId)));
     await encerrarDesafios(tx, pessoa.id);
-    await apagarTrocaDeAparelho(tx, pessoa.id);
     await vencerLinksDeSenha(tx, pessoa.id, agora);
     await registrarAtividade(tx, {
       ator: { tipo: "pessoa", id: pessoa.id },

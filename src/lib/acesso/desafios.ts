@@ -7,8 +7,10 @@ import { verificacao } from "@/lib/db/schema";
  * Apaga os desafios das duas etapas ainda abertos da pessoa (senha certa, falta o código), e a
  * contagem de tentativas de cada um. Quem estava na tela do código volta para o começo (#151, E92).
  * Os desafios são do plugin twoFactor ("2fa-…") e do Google ("2fa-google-…"): o valor é o id da pessoa.
+ * A troca de aparelho pendente sai junto (E98).
  */
 export async function encerrarDesafios(tx: Transacao, pessoaId: string) {
+  await apagarTrocaDeAparelho(tx, pessoaId);
   const apagados = await tx
     .delete(verificacao)
     .where(and(eq(verificacao.valor, pessoaId), like(verificacao.identificador, "2fa-%")))

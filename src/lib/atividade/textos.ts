@@ -58,6 +58,7 @@ const FRASE: Record<string, { texto: string; semRotulo?: boolean }> = {
   "acesso.desbloquear": { texto: "desbloqueou o acesso de" },
   "acesso.pedir_nova_senha": { texto: "pediu uma nova senha para" },
   "acesso.trocar_senha": { texto: "trocou a senha de" },
+  "acesso.trocar_aparelho": { texto: "trocou o aparelho das duas etapas de" },
   "acesso.ativar_duas_etapas": { texto: "ativou as duas etapas de" },
   "convite.enviar": { texto: "convidou" },
   "convite.reenviar": { texto: "reenviou o convite de" },

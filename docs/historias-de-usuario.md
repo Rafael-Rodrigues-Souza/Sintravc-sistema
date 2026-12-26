@@ -139,7 +139,7 @@ Cada história segue o formato **Como** <perfil>, **quero** <ação>, **para** <
 | US29 | Como **Administrador geral** , quero convidar pessoas e definir perfis e serviços, para dar a cada um só o acesso necessário. | Alta | 1 | RF51, RF52 |
 | US43 | Como **Administrador geral** , quero redefinir as duas etapas ou reenviar o convite de alguém, para ajudar quem perdeu o acesso sem abrir brechas. | Alta | 1 | RF76, RF73 |
 | US44 | Como **pessoa da equipe**, quero mudar a minha foto, o meu nome e o tema do painel pelo meu avatar, para o painel ficar do meu jeito (E78). | Baixa | 1 | RNF01, RNF04 |
-| US45 | Como **pessoa da equipe**, quero alterar a minha senha pelo menu da conta, para cuidar do meu acesso sem depender do e-mail nem do administrador (E98). | Média | 1 | RF79, RNF01, RNF04 |
+| US45 | Como **pessoa da equipe**, quero alterar a minha senha e trocar o aparelho das duas etapas pelo menu da conta, para cuidar do meu acesso sem depender do e-mail nem do administrador (E98). | Média | 1 | RF79, RF80, RNF01, RNF04 |
 
 ### 3.15 Painel: configurações
 

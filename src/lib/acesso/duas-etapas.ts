@@ -37,7 +37,11 @@ export async function dadosDoQr(
   email: string,
 ): Promise<{ uri: string; chave: string } | undefined> {
   const segredo = await segredoDe(pessoaId);
-  if (!segredo) return undefined;
+  return segredo ? qrDoSegredo(segredo, email) : undefined;
+}
+
+/** O mesmo, de um segredo que ainda não vale (troca do aparelho, E98). */
+export function qrDoSegredo(segredo: string, email: string): { uri: string; chave: string } {
   const uri = createOTP(segredo, OPCOES_TOTP).url(EMISSOR, email);
   return { uri, chave: new URL(uri).searchParams.get("secret") ?? "" };
 }
@@ -45,7 +49,10 @@ export async function dadosDoQr(
 /** O código do aplicativo confere com o segredo da pessoa? */
 export async function conferirCodigoDoApp(pessoaId: string, codigo: string): Promise<boolean> {
   const segredo = await segredoDe(pessoaId);
-  if (!segredo) return false;
+  return segredo ? codigoConfere(segredo, codigo) : false;
+}
+
+export function codigoConfere(segredo: string, codigo: string): Promise<boolean> {
   return createOTP(segredo, OPCOES_TOTP).verify(codigo.replace(/\D/g, ""));
 }
 

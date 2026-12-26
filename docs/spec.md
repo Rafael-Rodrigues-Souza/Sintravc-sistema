@@ -117,6 +117,7 @@ As regras completas estão em `regras-de-negocio.md` (RN01–RN59). Aqui fica o 
   - Login com e-mail, senha e TOTP ou código de recuperação. Também pelo Google, para quem já tem acesso e usa o mesmo e-mail: os perfis de administração digitam o código do sistema; COM e ATD, não (E91). 5 erros bloqueiam por 15 min e avisam o ADM por e-mail (RN05, E21). Tentativas ao mesmo tempo não passam do limite, e 20 erros da mesma conexão em 15 minutos, em qualquer conta, fazem aquela conexão esperar sem contar na conta de ninguém (E92).
   - Recupera a senha sozinha: link de 1 h, resposta genérica, encerra as outras sessões e envia e-mail de senha alterada (RN48). A troca pelo link libera a conta bloqueada (E38).
   - Altera a própria senha pelo menu da conta: pede a senha atual, mantém a sessão atual, encerra as outras e envia o M03. A senha atual errada conta no mesmo limite do login; a conta bloqueada não derruba a sessão aberta (E98).
+  - Troca o aparelho das duas etapas pelo menu da conta: pede a senha atual e um código do aparelho atual ou de recuperação, mostra o QR code novo por 10 minutos e só troca com o código certo do aparelho novo. No fim, gera códigos de recuperação novos, encerra as outras sessões e envia o M15 (E98).
   - Sessão: 2 h sem uso ou 12 h (E05).
   - Sempre ≥ 2 Administradores gerais ativos (RN50); ADM Comunicação e ADM Atendimento não contam (E65).
   - As três regras de segurança são fixas (C9).
@@ -349,6 +350,7 @@ Todos os e-mails são enviados por SMTP (D2), com modelos em React Email e remet
 | M12 | Agendamento remarcado | Associado | 2 | N12 |
 | M13 | Agendamento cancelado (equipe, bloqueio ou filiação), com motivo | Associado | 2 | N12 |
 | M14 | Seu acesso será excluído (conta inativa) | Associado | 2 | N15 |
+| M15 | Aparelho das duas etapas trocado (E98) | Pessoa | 1 | Sem frame, segue o M05 |
 
 ---
 
