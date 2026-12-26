@@ -213,6 +213,41 @@ test("E95 · na Mídia, a Comunicação só encontra o PDF do documento que já 
   await expect(arquivos.filter({ hasText: "edital-012-2026.pdf" })).toHaveCount(1);
 });
 
+test("E96 · a Comunicação edita a notícia com o PDF ainda fora do ar que o ADM anexou: vê o nome, sem o endereço", async ({ browser }) => {
+  // O cct-2026-2027.pdf é do acordo agendado acima: escondido da Comunicação na Mídia.
+  const adm = await browser.newPage();
+  await entrar(adm, pessoas.adm, "/painel/conteudos/noticia/nova");
+  await adm.getByLabel("Manchete").fill("Nova convenção coletiva será assinada");
+  await salvo(adm);
+  const id = idDaUrl(adm);
+  try {
+    await adm.getByRole("button", { name: "Adicionar anexo" }).click();
+    const seletor = adm.getByRole("dialog", { name: "Adicionar anexo" });
+    await seletor.getByRole("searchbox", { name: "Buscar na Mídia" }).fill("cct-2026-2027");
+    await seletor.getByRole("searchbox", { name: "Buscar na Mídia" }).press("Enter");
+    await seletor.getByRole("list", { name: "Arquivos da Mídia" }).getByRole("button", { name: /cct-2026-2027\.pdf/ }).click();
+    await seletor.getByRole("button", { name: "Usar este arquivo" }).click();
+    await salvo(adm);
+    await adm.close();
+
+    const com = await browser.newPage();
+    await entrar(com, pessoas.com, `/painel/conteudos/noticia/${id}`);
+    const anexos = com.getByRole("list", { name: "Fontes, links e anexos" });
+    await expect(anexos.getByText("cct-2026-2027.pdf · Anexo")).toBeVisible();
+    await com.getByLabel("Lide").fill("Os trabalhadores podem ler a convenção antes da assembleia.");
+    await salvo(com);
+
+    await com.getByRole("button", { name: "Pré-visualizar" }).click();
+    const fontes = com.getByRole("region", { name: "Fontes e anexos" });
+    await expect(fontes.getByRole("listitem").filter({ hasText: "cct-2026-2027.pdf" })).toBeVisible();
+    await expect(fontes.getByRole("link")).toHaveCount(0);
+    await com.close();
+  } finally {
+    await consultar((sql) => sql`delete from midia_uso where dono_id = ${id}`);
+    await consultar((sql) => sql`delete from conteudo where id = ${id}`);
+  }
+});
+
 test("CA-US23.2 · a Comunicação abre o edital para ver e baixar, sem editar, substituir ou remover", async ({ page }) => {
   await entrar(page, pessoas.com, "/painel/conteudos?tipo=edital");
   const linha = page.getByRole("row").filter({ hasText: TITULO_EDITAL });

@@ -709,7 +709,8 @@ export function EditorNoticia({
     if (estado.erro?.campo === campo) return estado.erro.mensagem;
     return ehCampoObrigatorio(campo) && faltando.has(campo) ? MENSAGEM_DO_CAMPO[campo] : undefined;
   };
-  const capa = dados.capaMidiaId ? arquivos[dados.capaMidiaId] : undefined;
+  const doArquivo = dados.capaMidiaId ? arquivos[dados.capaMidiaId] : undefined;
+  const capa = doArquivo?.url ? { ...doArquivo, url: doArquivo.url } : undefined;
   const emConflito = estado.situacao === "conflito" && estado.conflito;
   const nomeDaCategoria = categorias.find((c) => c.id === dados.categoriaId)?.nome;
   // A intenção de fixar no modal Publicar (E59): vale ao ir ao ar, se a data ainda não tiver passado.

@@ -18,6 +18,11 @@ export function noticiaParaLer(
     enderecoDe: Map<string, string>;
     /** No site, a capa com as cópias WebP (E71); a prévia do painel usa o original. */
     imagemDe?: Map<string, ImagemDoSite>;
+    /**
+     * Só a prévia do painel: o anexo que já estava na notícia e que a pessoa não vê na Mídia (id →
+     * nome do arquivo). Fica na lista sem endereço (E96). O site público não passa nada.
+     */
+    anexosSemEndereco?: Map<string, string>;
   },
 ): NoticiaParaLer {
   const url = dados.capaMidiaId ? extras.enderecoDe.get(dados.capaMidiaId) : undefined;
@@ -37,7 +42,11 @@ export function noticiaParaLer(
     palavrasChave: dados.palavrasChave,
     links: dados.links
       .filter((l) => l.visivel)
-      .map((l) => ({ tipo: l.tipo, titulo: l.titulo, href: l.midiaId ? (extras.enderecoDe.get(l.midiaId) ?? "") : (l.url ?? "") }))
-      .filter((l) => l.href),
+      .flatMap((l) => {
+        const href = l.midiaId ? (extras.enderecoDe.get(l.midiaId) ?? "") : (l.url ?? "");
+        if (href) return [{ tipo: l.tipo, titulo: l.titulo, href }];
+        const nome = l.midiaId ? extras.anexosSemEndereco?.get(l.midiaId) : undefined;
+        return nome === undefined ? [] : [{ tipo: l.tipo, titulo: l.titulo || nome, href: "" }];
+      }),
   };
 }

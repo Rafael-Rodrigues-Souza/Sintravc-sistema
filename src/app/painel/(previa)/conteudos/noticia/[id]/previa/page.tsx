@@ -12,7 +12,7 @@ import { temAlteracoesNaoPublicadas } from "@/lib/conteudos/publicacao";
 import { versoesDaNoticia } from "@/lib/conteudos/publicar";
 import { seloDaPrevia } from "@/lib/conteudos/selo-da-previa";
 import { lerEnvArmazenamento } from "@/lib/env";
-import { detalharMidia } from "@/lib/midia/listar";
+import { detalharMidia, nomesDosArquivos } from "@/lib/midia/listar";
 import { pode } from "@/lib/permissoes";
 import { ehUuid } from "@/lib/uuid";
 
@@ -53,6 +53,8 @@ export default async function PaginaPrevia({
     ...[dados.capaMidiaId, ...dados.links.map((l) => l.midiaId)].filter((m): m is string => !!m).map((m) => detalharMidia(m, { quem: pessoa.quem })),
   ]);
   const enderecoDe = new Map(arquivos.filter((a) => !!a).map((a) => [a!.id, urlPublica(a!.chaveR2, env)]));
+  // O anexo que a pessoa não vê na Mídia aparece só com o nome, sem endereço (E96).
+  const anexosSemEndereco = await nomesDosArquivos(dados.links.flatMap((l) => (l.midiaId && !enderecoDe.has(l.midiaId) ? [l.midiaId] : [])));
 
   const publicada = noticia.estado === "publicado";
   const comAlteracoes = temAlteracoesNaoPublicadas(noticia);
@@ -61,6 +63,7 @@ export default async function PaginaPrevia({
     publicadoEm: noticia.publicadoEm,
     atualizadoEm: versao ? null : comAlteracoes ? noticia.atualizadoEm : null,
     enderecoDe,
+    anexosSemEndereco,
   });
 
   return (

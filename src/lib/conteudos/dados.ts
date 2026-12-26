@@ -58,4 +58,5 @@ export function rotuloDaNoticia(titulo: string): string {
 }
 
 /** Um arquivo da Mídia que a tela do editor já conhece (capa, anexos). */
-export type ArquivoConhecido = { nomeArquivo: string; url: string };
+/** `url` null: o anexo que já estava na notícia e que a pessoa não vê na Mídia (E96). Só o nome vai à tela. */
+export type ArquivoConhecido = { nomeArquivo: string; url: string | null };
