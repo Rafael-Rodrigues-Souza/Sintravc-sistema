@@ -771,6 +771,42 @@ Como pessoa da equipe, quero mudar a minha foto, o meu nome e o tema do painel p
 
 **Então** a foto é apagada, e a pessoa volta com as iniciais se for reativada
 
+### US45 · Cuidar da segurança da minha conta
+
+Como pessoa da equipe, quero alterar a minha senha pelo menu da conta, para cuidar do meu acesso sem depender do e-mail nem do administrador (E98). · Requisitos: RF79, RNF01, RNF04
+
+**CA-US45.1 · Alterar a senha**
+
+**Dado que** estou no painel, em qualquer perfil
+
+**Quando** abro Alterar senha no menu da conta e informo a senha atual, a nova e a confirmação
+
+**Então** a senha muda, continuo conectado, as minhas outras sessões são encerradas, recebo o e-mail “senha alterada” e a troca fica na Atividade
+
+**CA-US45.2 · Senha atual errada**
+
+**Dado que** abri Alterar senha
+
+**Quando** erro a senha atual
+
+**Então** nada muda, o formulário avisa e o erro conta no mesmo limite do login (RN05)
+
+**CA-US45.3 · Conta bloqueada**
+
+**Dado que** cheguei ao limite de tentativas erradas
+
+**Quando** tento de novo, mesmo com a senha certa
+
+**Então** vejo o horário em que posso tentar de novo, e a minha sessão continua aberta
+
+**CA-US45.4 · Senha fraca ou repetida**
+
+**Dado que** abri Alterar senha
+
+**Quando** a senha nova não atende à RN47
+
+**Então** nada muda e o formulário diz o que falta; só quem acertou a senha atual fica sabendo que a nova já foi usada
+
 ## 3. Fase 2
 
 ### US09 · Ativar meu acesso com CPF e matrícula

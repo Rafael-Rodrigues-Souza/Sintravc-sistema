@@ -16,3 +16,14 @@ export async function encerrarDesafios(tx: Transacao, pessoaId: string) {
   if (apagados.length === 0) return;
   await tx.delete(verificacao).where(inArray(verificacao.identificador, apagados.map((d) => `2fa-attempts-${d.identificador}`)));
 }
+
+/**
+ * O pedido de troca do aparelho das duas etapas ainda sem confirmar (E98): o identificador leva a pessoa
+ * e a sessão, e o valor, o segredo novo criptografado. Não começa com "2fa-", que é dos desafios do login.
+ */
+export const PREFIXO_TROCA_DE_APARELHO = "trocar-aparelho:";
+
+/** Apaga os pedidos de troca de aparelho da pessoa, em qualquer sessão. */
+export async function apagarTrocaDeAparelho(tx: Transacao, pessoaId: string) {
+  await tx.delete(verificacao).where(like(verificacao.identificador, `${PREFIXO_TROCA_DE_APARELHO}${pessoaId}:%`));
+}

@@ -27,6 +27,8 @@ export type PessoaLogada = {
   foto: string | null;
   /** Para pode(), exigir() e o menu. Sempre uma pessoa da equipe. */
   quem: QuemDaEquipe;
+  /** A sessão desta requisição: a que continua aberta quando a pessoa encerra as outras (E98). Não é o token. */
+  sessaoId: string;
 };
 
 export type SessaoRecusada = {
@@ -99,6 +101,7 @@ export async function conferirSessaoDaEquipe(
     perfil: pessoa.perfil,
     foto: enderecoDaFoto(pessoa.imagem),
     quem: { tipo: "equipe", id: pessoa.id, perfil: pessoa.perfil },
+    sessaoId: resultado.session.id,
   };
 }
 

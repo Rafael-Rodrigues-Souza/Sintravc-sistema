@@ -38,11 +38,11 @@ export function assuntoContaBloqueadaAdm(nome: string) {
 export function ContaBloqueadaPessoa(dados: DadosContaBloqueada) {
   const { email, tentativas, minutos, quando, onde, urlSite } = dados;
   return (
-    <MolduraEmail previa={`Houve ${tentativas} tentativas erradas de entrar na sua conta.`} urlSite={urlSite}>
+    <MolduraEmail previa={`Houve ${tentativas} tentativas erradas de senha ou código na sua conta.`} urlSite={urlSite}>
       <TituloEmail>Acesso bloqueado por {minutos} minutos</TituloEmail>
       <ParagrafoEmail>
-        Houve {tentativas} tentativas erradas de entrar na conta {email} (senha ou código). Por segurança, o acesso
-        ficou bloqueado por {minutos} minutos.
+        Houve {tentativas} tentativas erradas de senha ou código na conta {email}. Por segurança, o acesso ficou
+        bloqueado por {minutos} minutos.
       </ParagrafoEmail>
       <CaixaEmail
         itens={[

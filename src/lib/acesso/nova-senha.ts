@@ -1,18 +1,15 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 
 import { registrarAtividade } from "@/lib/atividade";
-import { quandoNaBahia } from "@/lib/datas";
-import { banco } from "@/lib/db";
+import { banco, type Transacao } from "@/lib/db";
 import { pessoaEquipe, sessao, tokenSenha } from "@/lib/db/schema";
 import { enviarEmail, type Enviar } from "@/lib/email";
-import { mensagemRedefinirSenha, mensagemSenhaAlterada } from "@/lib/email/modelos";
-import { lerEnvAcesso } from "@/lib/env";
+import { mensagemRedefinirSenha } from "@/lib/email/modelos";
 import { lerParametro } from "@/lib/parametros";
 
 import { auth } from "./auth";
-import { enviarSemFalhar } from "./avisos";
+import { avisarSenhaAlterada } from "./avisos";
 import { encerrarDesafios } from "./desafios";
-import { navegadorDe } from "./navegador";
 import { validarSenhaDaEquipe, type RequisitoDaSenha } from "./senha";
 import { gravarSenha, senhaJaUsada } from "./senha-anterior";
 import { hashDoToken, novoToken } from "./token";
@@ -32,6 +29,16 @@ import { hashDoToken, novoToken } from "./token";
 /** Endereço da tela de nova senha. */
 export function linkDeNovaSenha(urlSite: string, token: string) {
   return `${urlSite.replace(/\/+$/, "")}/painel/nova-senha/${token}`;
+}
+
+/** Vence agora os links de nova senha ainda abertos da pessoa. */
+export async function vencerLinksDeSenha(tx: Transacao, pessoaId: string, agora: Date) {
+  await tx
+    .update(tokenSenha)
+    .set({ expiraEm: agora })
+    .where(
+      and(eq(tokenSenha.sujeito, "equipe"), eq(tokenSenha.sujeitoId, pessoaId), isNull(tokenSenha.usadoEm), gt(tokenSenha.expiraEm, agora)),
+    );
 }
 
 /**
@@ -88,17 +95,7 @@ export async function pedirNovaSenha(
       if (recente) return "aguarde" as const;
 
       // Só o link mais novo vale: os abertos vencem agora.
-      await tx
-        .update(tokenSenha)
-        .set({ expiraEm: agora })
-        .where(
-          and(
-            eq(tokenSenha.sujeito, "equipe"),
-            eq(tokenSenha.sujeitoId, pessoa.id),
-            isNull(tokenSenha.usadoEm),
-            gt(tokenSenha.expiraEm, agora),
-          ),
-        );
+      await vencerLinksDeSenha(tx, pessoa.id, agora);
       await tx
         .insert(tokenSenha)
         .values({ sujeito: "equipe", sujeitoId: pessoa.id, tokenHash: hashDoToken(token), expiraEm, criadoEm: agora });
@@ -230,16 +227,6 @@ export async function trocarSenhaPeloLink(
   if (!trocou) return { tipo: "invalido" };
 
   // Fora da transação: a senha já foi trocada, mesmo que o e-mail falhe.
-  try {
-    const mensagem = await mensagemSenhaAlterada(pessoa.email, {
-      email: pessoa.email,
-      quando: quandoNaBahia(agora),
-      onde: navegadorDe(cabecalhos.get("user-agent")),
-      urlSite: lerEnvAcesso().URL_SITE,
-    });
-    await enviarSemFalhar(enviar, [mensagem], "senha alterada");
-  } catch (erro) {
-    console.error("Não consegui preparar o e-mail de senha alterada:", erro);
-  }
+  await avisarSenhaAlterada(pessoa.email, { agora, navegador: cabecalhos.get("user-agent"), enviar });
   return { tipo: "ok" };
 }

@@ -104,6 +104,7 @@ Login da equipe com duas etapas, menu por perfil, Visão geral, notificações e
 | RF73 | Mostrar a tela “Convite expirado ou já usado” e permitir ao Administrador geral reenviar o convite. | ADM | 1 | RN46 |
 | RF74 | “Esqueci minha senha” no login da equipe: link por e-mail válido por 1 hora e de uso único, nova senha e encerramento das outras sessões. | ADM, COM, ATD | 1 | RN47, RN48 |
 | RF75 | Entrar com um código de recuperação no lugar do código do aplicativo autenticador. | ADM, COM, ATD | 1 | RN49 |
+| RF79 | Alterar a própria senha pelo menu da conta, com a senha atual, a nova e a confirmação (E98). | ADM, COM, ATD | 1 | RN05, RN47, RN48 |
 | RF77 | E-mails automáticos da equipe: convite, redefinir senha, senha alterada, conta bloqueada por tentativas (pessoa e ADM), duas etapas redefinidas e publicação agendada que falhou (E21). | SIS | 1 | RN46, RN48 |
 
 ### 2.6 M06 · Painel: conteúdos e notícias
