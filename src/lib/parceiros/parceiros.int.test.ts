@@ -182,6 +182,9 @@ describe("salvar (CA-US28.1)", () => {
 
     const pdf = await novoLogo(quem.id, { tipo: "pdf", mime: "application/pdf" });
     await expect(salvar(await campos(quem.id, { logoMidiaId: pdf }), "rascunho")).rejects.toMatchObject({ campo: "logo" });
+    // O PDF de documento que ainda não foi ao ar também (E96).
+    const escondido = await novoLogo(quem.id, { tipo: "pdf", mime: "application/pdf", pdfDeDocumento: true });
+    await expect(salvar(await campos(quem.id, { logoMidiaId: escondido }), "rascunho")).rejects.toMatchObject({ campo: "logo" });
 
     // O texto alternativo no site é “Logo de <nome>”: o logo sem alt na Mídia também publica.
     const semAlt = await novoLogo(quem.id, { alt: null });

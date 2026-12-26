@@ -14,6 +14,7 @@ import { lerParametro } from "@/lib/parametros";
 import { filaEmMemoria } from "@/lib/tarefas/fila";
 import { armazenamentoEmMemoria } from "@/testes/armazenamento-memoria";
 import { imagem, pdf } from "@/testes/arquivos/gerar";
+import { pdfEnviado } from "@/testes/documentos";
 import { pessoaDaEquipe } from "@/testes/equipe";
 import { noticiaCompleta, rascunhoSalvo } from "@/testes/noticias";
 
@@ -579,6 +580,9 @@ describe("Página inicial: Chamada (E63, #75)", () => {
     const doc = (await enviarMidia({ bytes: await pdf(1), nome: "edital.pdf" }, { quem, armazenamento })).id;
     await expect(salvar(quem, dados([chamada(doc)]))).rejects.toThrow("A foto da Chamada tem de ser uma imagem da Mídia.");
     await expect(salvar(quem, dados([chamada(randomUUID())]))).rejects.toThrow("A foto da Chamada tem de ser uma imagem da Mídia.");
+    // O PDF de documento que ainda não foi ao ar também (E96).
+    const escondido = await pdfEnviado(await pessoaDaEquipe("ADM"));
+    await expect(salvar(quem, dados([chamada(escondido)]))).rejects.toThrow("A foto da Chamada tem de ser uma imagem da Mídia.");
   });
 
   it("a foto fica presa pelo MidiaUso enquanto estiver no rascunho ou no publicado", async () => {

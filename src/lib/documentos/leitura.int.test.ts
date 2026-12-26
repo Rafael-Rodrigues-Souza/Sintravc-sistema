@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { documentoCompleto, documentoSalvo, edicaoDoDocumento, pdfEnviado } from "@/testes/documentos";
 import { pessoaDaEquipe } from "@/testes/equipe";
 
-import { versaoPublicadaDoDocumento } from "./carregar";
+import { carregarDocumento, versaoPublicadaDoDocumento } from "./carregar";
 import { publicarDocumento } from "./publicar";
 import { salvarRascunhoDocumento } from "./salvar";
 
@@ -29,5 +29,22 @@ describe("versaoPublicadaDoDocumento: o que a Comunicação vê (RF42, RN12, E46
     const adm = await pessoaDaEquipe("ADM");
     const salvo = await documentoSalvo(adm, "edital", await documentoCompleto("edital", adm));
     expect(await versaoPublicadaDoDocumento(salvo.id, { quem: await pessoaDaEquipe("COM") })).toBeNull();
+  });
+});
+
+describe("carregarDocumento: o rascunho para quem não edita documento (E96)", () => {
+  it("a Comunicação não recebe o PDF nem o texto pesquisável da cópia de trabalho; os ADMs que editam recebem", async () => {
+    const adm = await pessoaDaEquipe("ADM");
+    const dados = await documentoCompleto("edital", adm, { textoPesquisavel: "Texto do PDF ainda não assinado." });
+    const { id } = await documentoSalvo(adm, "edital", dados);
+
+    const daCom = await carregarDocumento(id, { quem: await pessoaDaEquipe("COM") });
+    expect(daCom).toMatchObject({ pdf: null, dados: { pdfMidiaId: null, textoPesquisavel: "", titulo: dados.titulo } });
+    for (const quem of [adm, await pessoaDaEquipe("ADM_COM")]) {
+      expect(await carregarDocumento(id, { quem })).toMatchObject({
+        pdf: { id: dados.pdfMidiaId },
+        dados: { pdfMidiaId: dados.pdfMidiaId, textoPesquisavel: "Texto do PDF ainda não assinado." },
+      });
+    }
   });
 });
