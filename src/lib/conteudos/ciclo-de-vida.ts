@@ -210,9 +210,12 @@ export async function restaurarVersao(
 
     // A versão antiga pode usar um arquivo que já saiu da Mídia (só a versão no ar conta como uso).
     const { dados: daVersao, categoriaRemovida } = await tirarCategoriaQueSumiu(tx, (linha.snapshot as RetratoDaNoticia).dados, "noticias");
-    const dados = await validarNoticia(tx, daVersao, deps.urlDoArquivo).catch((erro) => {
+    const dados = await validarNoticia(tx, daVersao, deps.urlDoArquivo, { quem: deps.quem, noticiaId: entrada.id }).catch((erro) => {
       if (erro instanceof ErroConteudo && erro.campo === "midia") {
         throw new ErroConteudo("invalido", "Esta versão usa um arquivo que já foi excluído da Mídia. Não dá para restaurá-la.");
+      }
+      if (erro instanceof ErroConteudo && erro.campo === "midia_escondida") {
+        throw new ErroConteudo("invalido", "Esta versão tem um PDF de documento que ainda não foi publicado. Só um administrador pode restaurá-la.");
       }
       throw erro;
     });

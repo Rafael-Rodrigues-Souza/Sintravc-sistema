@@ -44,7 +44,7 @@ export async function salvarRascunhoNoticia(
   if (!id) {
     exigir(deps.quem, "criar", { tipo: "noticia" });
     return banco().transaction(async (tx) => {
-      const criada = await criar(tx, await validarNoticia(tx, entrada.dados, deps.urlDoArquivo), deps.quem);
+      const criada = await criar(tx, await validarNoticia(tx, entrada.dados, deps.urlDoArquivo, { quem: deps.quem }), deps.quem);
       await registrarAtividadeNoticia(tx, "noticia.criar", criada.id, entrada.dados.titulo, deps);
       return criada;
     });
@@ -56,11 +56,12 @@ export async function salvarRascunhoNoticia(
     if (atual.estado === "arquivado") {
       throw noticiaArquivada();
     }
-    const dados = await validarNoticia(tx, entrada.dados, deps.urlDoArquivo);
     const servidor = (await lerNoticia(tx, id))!;
+    // O conflito vem antes dos arquivos: se outra pessoa tirou um anexo, quem salva escolhe a versão (E96).
     if (atual.revisao !== entrada.revisaoBase) {
       return { tipo: "conflito", servidor };
     }
+    const dados = await validarNoticia(tx, entrada.dados, deps.urlDoArquivo, { quem: deps.quem, noticiaId: id });
     // Nada mudou (Ctrl+S sem mexer, mudar e desfazer antes do salvamento automático): não grava,
     // não sobe a revisão e não vai para a Atividade (E47). Se a cópia já era igual à versão no ar
     // (aviso preso de antes do E47), a `revisao_publicada` acompanha.

@@ -72,7 +72,10 @@ export async function salvarEdicaoRapida(
 
     const noticia = (await lerNoticia(tx, entrada.id))!;
     if (noticia.dados.titulo !== entrada.titulo || noticia.dados.categoriaId !== entrada.categoriaId) {
-      const dados = await validarNoticia(tx, { ...noticia.dados, titulo: entrada.titulo, categoriaId: entrada.categoriaId }, deps.urlDoArquivo);
+      const dados = await validarNoticia(tx, { ...noticia.dados, titulo: entrada.titulo, categoriaId: entrada.categoriaId }, deps.urlDoArquivo, {
+        quem: deps.quem,
+        noticiaId: entrada.id,
+      });
       await gravarPorCima(tx, entrada.id, dados, deps.quem);
       await registrarAtividadeNoticia(tx, "noticia.editar", entrada.id, dados.titulo, deps, { origem: "edicao_rapida" });
       atual = await travarNoticia(tx, entrada.id);

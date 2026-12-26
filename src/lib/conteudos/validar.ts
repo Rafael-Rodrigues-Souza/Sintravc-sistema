@@ -3,7 +3,10 @@ import { z } from "zod";
 
 import type { Transacao } from "@/lib/db";
 import { categoria, midia } from "@/lib/db/schema";
+import { quemVe } from "@/lib/midia/listar";
+import type { QuemDaEquipe } from "@/lib/permissoes";
 
+import { lerNoticia, retratoNoAr } from "./carregar";
 import { limparCorpo, midiasDoCorpo, trocarEnderecosDasImagens } from "./corpo";
 import { LIMITE_LINHA_FINA, LIMITE_MANCHETE, type DadosNoticia } from "./dados";
 import { ehEnderecoDaWeb } from "./enderecos";
@@ -55,12 +58,15 @@ const esquema = z.object({
 /**
  * Confere os dados vindos da tela (não confiáveis) e devolve a versão limpa. Também confere no
  * banco: a categoria tem de ser de Notícias e as mídias têm de existir. O endereço das imagens do
- * corpo é refeito a partir da Mídia (E40).
+ * corpo é refeito a partir da Mídia (E40). O arquivo novo tem de estar à vista de quem salva na
+ * Mídia (`quemVe`, E96); o que já estava na cópia de trabalho ou no ar continua valendo. Com
+ * `noticiaId`, a notícia já tem de estar travada na transação.
  */
 export async function validarNoticia(
   tx: Transacao,
   entrada: DadosNoticia,
   urlDoArquivo: UrlDoArquivo,
+  { quem, noticiaId }: { quem: QuemDaEquipe; noticiaId?: string },
 ): Promise<DadosNoticia> {
   if (!ehJsonSimples(entrada)) {
     // Ex.: atributos do ProseMirror enviados sem conversão chegam como referência temporária do React.
@@ -98,14 +104,31 @@ export async function validarNoticia(
 
   const ids = midiasDaNoticia(dados);
   if (ids.length > 0) {
-    const existentes = await tx.select({ id: midia.id, chaveR2: midia.chaveR2 }).from(midia).where(inArray(midia.id, ids));
+    const existentes = await tx
+      .select({ id: midia.id, chaveR2: midia.chaveR2, visivel: sql<boolean>`${quemVe(quem) ?? sql`true`}` })
+      .from(midia)
+      .where(inArray(midia.id, ids));
     if (existentes.length !== ids.length) {
-      throw new ErroConteudo("invalido", "Um arquivo escolhido não está mais na Mídia. Escolha outro.", "midia");
+      throw new ErroConteudo("invalido", ARQUIVO_FORA_DA_MIDIA, "midia");
+    }
+    const escondidas = existentes.filter((m) => !m.visivel).map((m) => m.id);
+    if (escondidas.length > 0) {
+      const jaEstavam = noticiaId ? await midiasJaNaNoticia(tx, noticiaId) : new Set<string>();
+      // A mesma mensagem de quem não acha o arquivo: não conta que ele existe (E96).
+      if (escondidas.some((id) => !jaEstavam.has(id))) throw new ErroConteudo("invalido", ARQUIVO_FORA_DA_MIDIA, "midia_escondida");
     }
     const enderecos = new Map(existentes.map((m) => [m.id, { url: urlDoArquivo(m.chaveR2) }]));
     dados.corpo = trocarEnderecosDasImagens(dados.corpo, (id) => enderecos.get(id));
   }
   return dados;
+}
+
+const ARQUIVO_FORA_DA_MIDIA = "Um arquivo escolhido não está mais na Mídia. Escolha outro.";
+
+/** O que a notícia já usa no banco: a cópia de trabalho e a versão no ar (E96). */
+async function midiasJaNaNoticia(tx: Transacao, id: string) {
+  const [copia, noAr] = await Promise.all([lerNoticia(tx, id), retratoNoAr(tx, id)]);
+  return new Set([...(copia ? midiasDaNoticia(copia.dados) : []), ...(noAr ? midiasDaNoticia(noAr.dados) : [])]);
 }
 
 /** Todos os arquivos da Mídia que a notícia usa: capa, imagens do corpo e anexos (RN16). */
